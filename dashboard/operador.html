@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>GenesisPro — Operador de Apuestas</title>
+<meta name="theme-color" content="#0F172A">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root { --green:#10B981; --red:#EF4444; --gold:#F59E0B; --bg:#0F172A; --card:#1E293B; --border:#334155; --text:#E2E8F0; --muted:#94A3B8; }
+  body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:var(--bg); color:#fff; min-height:100vh; min-height:100dvh; overflow:hidden; }
+
+  /* ── LOGIN ── */
+  .login { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; height:100dvh; gap:16px; padding:20px; }
+  .login h1 { color:var(--gold); font-size:24px; margin-bottom:8px; }
+  .login input { width:100%; max-width:300px; padding:14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:#fff; font-size:16px; text-align:center; text-transform:uppercase; }
+  .login button { width:100%; max-width:300px; padding:14px; border-radius:12px; border:none; background:var(--gold); color:#000; font-size:16px; font-weight:700; cursor:pointer; }
+  .login .error { color:var(--red); font-size:14px; }
+
+  /* ── PANEL ── */
+  .panel { display:none; flex-direction:column; height:100vh; height:100dvh; }
+  .header { background:var(--card); padding:12px 16px; text-align:center; border-bottom:1px solid var(--border); flex-shrink:0; }
+  .header h2 { color:var(--gold); font-size:16px; }
+  .header .pelea-info { color:var(--muted); font-size:13px; margin-top:4px; }
+
+  .status-bar { padding:8px 16px; text-align:center; font-size:12px; font-weight:700; letter-spacing:1px; flex-shrink:0; }
+  .status-bar.abierta { background:var(--green)33; color:var(--green); }
+  .status-bar.cerrada { background:var(--red)33; color:var(--red); }
+  .status-bar.liquidada { background:#64748B33; color:var(--muted); }
+
+  .pool-display { display:flex; padding:12px; gap:10px; flex-shrink:0; }
+  .pool-side { flex:1; text-align:center; border-radius:16px; padding:12px 8px; }
+  .pool-side.verde { background:rgba(16,185,129,0.15); border:2px solid var(--green); }
+  .pool-side.rojo { background:rgba(239,68,68,0.15); border:2px solid var(--red); }
+  .pool-label { font-size:11px; text-transform:uppercase; letter-spacing:1px; opacity:0.7; }
+  .pool-name { font-size:13px; font-weight:700; margin:3px 0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pool-detail { font-size:11px; color:var(--muted); margin-bottom:4px; }
+  .pool-amount { font-size:24px; font-weight:800; }
+  .pool-side.verde .pool-amount { color:var(--green); }
+  .pool-side.rojo .pool-amount { color:var(--red); }
+
+  .pool-total { text-align:center; padding:0 16px 8px; color:var(--muted); font-size:13px; flex-shrink:0; }
+
+  .controls { flex:1; display:flex; flex-direction:column; gap:10px; padding:12px 16px; justify-content:center; overflow-y:auto; }
+
+  .btn-row { display:flex; gap:10px; }
+  .btn { flex:1; padding:16px; border-radius:16px; border:none; font-size:16px; font-weight:800; cursor:pointer; text-transform:uppercase; letter-spacing:1px; transition:transform 0.1s; }
+  .btn:active { transform:scale(0.95); }
+  .btn:disabled { opacity:0.3; cursor:not-allowed; }
+
+  .btn-abrir { background:var(--green); color:#fff; }
+  .btn-cerrar { background:var(--red); color:#fff; }
+  .btn-verde { background:var(--green); color:#fff; }
+  .btn-rojo { background:var(--red); color:#fff; }
+  .btn-tabla { background:var(--gold); color:#000; }
+  .btn-nav { background:var(--border); color:#fff; font-size:14px; padding:12px; }
+
+  .ws-indicator { position:fixed; top:8px; right:8px; width:10px; height:10px; border-radius:50%; z-index:10; }
+  .ws-indicator.connected { background:var(--green); }
+  .ws-indicator.disconnected { background:var(--red); }
+
+  .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--green); color:#fff; padding:12px 24px; border-radius:12px; font-weight:700; font-size:14px; display:none; z-index:999; white-space:nowrap; }
+  .toast.error { background:var(--red); }
+
+  /* ── RESPONSIVE: Tablet (600px+) ── */
+  @media (min-width:600px) {
+    .login h1 { font-size:32px; }
+    .login input, .login button { max-width:400px; padding:16px; font-size:18px; }
+    .header h2 { font-size:20px; }
+    .header .pelea-info { font-size:15px; }
+    .pool-display { padding:20px; gap:16px; }
+    .pool-amount { font-size:32px; }
+    .pool-name { font-size:15px; }
+    .pool-label { font-size:12px; }
+    .pool-total { font-size:15px; }
+    .controls { padding:20px 24px; gap:14px; }
+    .btn { padding:22px; font-size:20px; border-radius:20px; }
+    .btn-nav { padding:16px; font-size:16px; }
+  }
+
+  /* ── RESPONSIVE: Desktop (900px+) ── */
+  @media (min-width:900px) {
+    .panel { max-width:700px; margin:0 auto; }
+    .login input, .login button { max-width:450px; }
+    .pool-amount { font-size:36px; }
+    .btn { padding:24px; font-size:22px; }
+  }
+
+  /* ── Small phones (< 380px) ── */
+  @media (max-width:380px) {
+    .header h2 { font-size:14px; }
+    .pool-display { padding:8px; gap:8px; }
+    .pool-side { padding:10px 6px; }
+    .pool-amount { font-size:20px; }
+    .pool-name { font-size:11px; }
+    .controls { padding:8px 12px; gap:8px; }
+    .btn { padding:14px; font-size:14px; }
+    .btn-nav { padding:10px; font-size:12px; }
+  }
+
+  /* ── Landscape phone ── */
+  @media (max-height:500px) {
+    .pool-display { padding:6px; gap:6px; }
+    .pool-side { padding:6px 4px; border-radius:10px; }
+    .pool-amount { font-size:18px; }
+    .pool-label { font-size:10px; }
+    .pool-name { font-size:11px; }
+    .pool-total { padding:0 12px 4px; font-size:11px; }
+    .controls { gap:6px; padding:6px 12px; }
+    .btn { padding:12px; font-size:14px; border-radius:10px; }
+    .btn-nav { padding:8px; font-size:12px; }
+    .header { padding:6px 12px; }
+    .header h2 { font-size:14px; }
+    .header .pelea-info { font-size:11px; margin-top:2px; }
+    .status-bar { padding:4px 12px; font-size:11px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="ws-indicator disconnected" id="wsIndicator"></div>
+<div class="toast" id="toast"></div>
+
+<!-- LOGIN -->
+<div class="login" id="loginView">
+  <h1>Operador de Apuestas</h1>
+  <p style="color:var(--muted);font-size:14px;text-align:center">Panel de control para abrir/cerrar apuestas</p>
+  <input id="inputEvento" placeholder="Codigo del evento" maxlength="10">
+  <input id="inputOperador" placeholder="Codigo del operador" maxlength="10">
+  <button onclick="login()">Entrar</button>
+  <div class="error" id="loginError"></div>
+</div>
+
+<!-- PANEL -->
+<div class="panel" id="panelView">
+  <div class="header">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h2 id="eventoNombre">--</h2>
+      <button onclick="cerrarSesion()" style="background:none;border:1px solid var(--red);color:var(--red);padding:4px 12px;border-radius:8px;font-size:12px;cursor:pointer;font-weight:700;">SALIR</button>
+    </div>
+    <div class="pelea-info"><span id="peleaInfo">Pelea --</span> <span id="peleaCount" style="opacity:0.5;margin-left:8px"></span></div>
+  </div>
+
+  <div class="status-bar cerrada" id="statusBar">APUESTAS CERRADAS</div>
+
+  <div class="pool-display">
+    <div class="pool-side verde">
+      <div class="pool-label">VERDE</div>
+      <div class="pool-name" id="nombreVerde">--</div>
+      <div class="pool-detail" id="detailVerde"></div>
+      <div class="pool-amount" id="poolVerde">0</div>
+    </div>
+    <div class="pool-side rojo">
+      <div class="pool-label">ROJO</div>
+      <div class="pool-name" id="nombreRojo">--</div>
+      <div class="pool-detail" id="detailRojo"></div>
+      <div class="pool-amount" id="poolRojo">0</div>
+    </div>
+  </div>
+  <div class="pool-total">Total: <strong id="poolTotal">0</strong> pts</div>
+
+  <div class="controls">
+    <!-- Estado de la pelea -->
+    <div style="text-align:center;font-size:12px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;" id="peleaEstado">--</div>
+
+    <!-- Cargar / Iniciar pelea -->
+    <div class="btn-row">
+      <button class="btn btn-nav" id="btnCargar" onclick="cargarPelea()" style="background:var(--gold);color:#000;">CARGAR</button>
+      <button class="btn btn-nav" id="btnIniciar" onclick="iniciarPelea()" style="background:#3B82F6;color:#fff;">INICIAR</button>
+    </div>
+
+    <!-- Abrir / Cerrar apuestas -->
+    <div class="btn-row">
+      <button class="btn btn-abrir" id="btnAbrir" onclick="abrirApuesta()">ABRIR APUESTAS</button>
+      <button class="btn btn-cerrar" id="btnCerrar" onclick="cerrarApuesta()" disabled>CERRAR APUESTAS</button>
+    </div>
+
+    <!-- Resultado -->
+    <div class="btn-row">
+      <button class="btn btn-verde" id="btnVerde" onclick="marcarResultadoPelea('verde')" disabled>VERDE</button>
+      <button class="btn btn-tabla" id="btnTabla" onclick="marcarResultadoPelea('tabla')" disabled>TABLA</button>
+      <button class="btn btn-rojo" id="btnRojo" onclick="marcarResultadoPelea('rojo')" disabled>ROJO</button>
+    </div>
+
+    <!-- Navegacion peleas -->
+    <div class="btn-row">
+      <button class="btn btn-nav" id="btnPrev" onclick="navPelea(-1)">&#9664; Anterior</button>
+      <button class="btn btn-nav" id="btnNext" onclick="navPelea(1)">Siguiente &#9654;</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'https://api.genesispro.vip/api/v1';
+let token = null;
+let eventoId = null;
+let eventoNombre = '';
+let codigoEvento = '';
+let peleas = [];
+let currentPeleaIdx = 0;
+let poolEstado = 'cerrada';
+let ws = null;
+
+function showToast(msg, isError) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (isError ? ' error' : '');
+  t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 3000);
+}
+
+async function apiFetch(path, opts = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  const res = await fetch(API + path, { ...opts, headers });
+  const data = await res.json();
+  if (!data.success) throw new Error(data.error?.message || data.error || 'Error');
+  return data.data;
+}
+
+// ── SESSION PERSISTENCE ──
+function saveSession() {
+  localStorage.setItem('gp_op_session', JSON.stringify({
+    token, eventoId, eventoNombre, codigoEvento,
+  }));
+}
+
+function clearSession() {
+  localStorage.removeItem('gp_op_session');
+}
+
+function cerrarSesion() {
+  clearSession();
+  token = null;
+  eventoId = null;
+  if (ws) ws.close();
+  document.getElementById('panelView').style.display = 'none';
+  document.getElementById('loginView').style.display = 'flex';
+}
+
+async function restoreSession() {
+  const raw = localStorage.getItem('gp_op_session');
+  if (!raw) return false;
+  try {
+    const s = JSON.parse(raw);
+    if (!s.token || !s.eventoId) return false;
+
+    token = s.token;
+    eventoId = s.eventoId;
+    eventoNombre = s.eventoNombre;
+    codigoEvento = s.codigoEvento || '';
+
+    // Verify token is still valid
+    peleas = await apiFetch('/semillas/peleas/' + eventoId);
+    await enrichNames();
+    await syncPeleaCargada();
+
+    document.getElementById('eventoNombre').textContent = eventoNombre;
+    document.getElementById('loginView').style.display = 'none';
+    document.getElementById('panelView').style.display = 'flex';
+
+    renderPelea();
+    connectWS();
+    startSync();
+    return true;
+  } catch (e) {
+    // Token expired or invalid
+    clearSession();
+    token = null;
+    eventoId = null;
+    return false;
+  }
+}
+
+// ── LOGIN ──
+async function login() {
+  const ce = document.getElementById('inputEvento').value.trim();
+  const co = document.getElementById('inputOperador').value.trim();
+  if (!ce || !co) return;
+
+  try {
+    // 1. Auth operador (para apuestas)
+    const data = await apiFetch('/semillas/auth-operador', {
+      method: 'POST',
+      body: JSON.stringify({ codigoEvento: ce, codigoOperador: co }),
+    });
+    token = data.token;
+    eventoId = data.evento.id;
+    eventoNombre = data.evento.nombre;
+    codigoEvento = ce;
+
+    document.getElementById('eventoNombre').textContent = eventoNombre;
+    document.getElementById('loginView').style.display = 'none';
+    document.getElementById('panelView').style.display = 'flex';
+
+    await loadPeleas();
+    connectWS();
+    saveSession();
+  } catch (e) {
+    document.getElementById('loginError').textContent = e.message;
+  }
+}
+
+// ── LOAD PELEAS ──
+let syncInterval = null;
+
+async function loadPeleas() {
+  peleas = await apiFetch('/semillas/peleas/' + eventoId);
+  await enrichNames();
+  // Set initial fallback index
+  let idx = peleas.findIndex(p => p.estado === 'en_curso');
+  if (idx < 0) idx = peleas.findIndex(p => !p.liquidada && p.estado !== 'finalizada');
+  currentPeleaIdx = idx >= 0 ? idx : peleas.length - 1;
+  // Override with pelea cargada if exists
+  await syncPeleaCargada();
+  renderPelea();
+  startSync();
+}
+
+async function syncPeleaCargada() {
+  if (!codigoEvento) return;
+  try {
+    const res = await fetch(API + '/eventos/por-codigo/' + codigoEvento);
+    const data = await res.json();
+    if (data.success && data.data) {
+      if (data.data.pelea_cargada_at && data.data.pelea_actual) {
+        const idx = peleas.findIndex(p => Number(p.numero_pelea) === Number(data.data.pelea_actual));
+        if (idx >= 0) { currentPeleaIdx = idx; return; }
+      }
+      // No hay pelea cargada — quedarse donde está si el operador navegó manualmente
+      return;
+    }
+  } catch {}
+}
+
+let tablaPartidos = {}; // { partido_id: { puntos, victorias, derrotas, tablas } }
+
+async function enrichNames() {
+  // Peleas publicas (nombres, pesos, anillos)
+  try {
+    const res = await fetch(API + '/peleas/publico/evento/' + eventoId);
+    const data = await res.json();
+    if (data.success) {
+      const map = {};
+      (data.data || []).forEach(p => { map[p.id] = p; });
+      peleas.forEach(p => {
+        const full = map[p.id];
+        if (full) {
+          p.partido_verde_nombre = full.partido_verde_nombre;
+          p.partido_rojo_nombre = full.partido_rojo_nombre;
+          p.peso_verde = full.peso_verde;
+          p.peso_rojo = full.peso_rojo;
+          p.anillo_verde = full.anillo_verde;
+          p.anillo_rojo = full.anillo_rojo;
+          p.partido_derby_verde_id = full.partido_derby_verde_id;
+          p.partido_derby_rojo_id = full.partido_derby_rojo_id;
+        }
+      });
+    }
+  } catch {}
+  // Tabla derby (puntos)
+  try {
+    const res = await fetch(API + '/derby/' + eventoId + '/tabla-publica');
+    const data = await res.json();
+    if (data.success) {
+      tablaPartidos = {};
+      (data.data || []).forEach(t => { tablaPartidos[t.id] = t; });
+    }
+  } catch {}
+}
+
+function startSync() {
+  if (syncInterval) return;
+  syncInterval = setInterval(syncPeleas, 3000);
+}
+
+async function syncPeleas() {
+  try {
+    const fresh = await apiFetch('/semillas/peleas/' + eventoId);
+    const oldIdx = currentPeleaIdx;
+
+    peleas = fresh;
+    await enrichNames();
+    await syncPeleaCargada();
+
+    // Update counter
+    document.getElementById('peleaCount').textContent = peleas.length + ' peleas';
+
+    if (currentPeleaIdx !== oldIdx || true) renderPelea();
+  } catch (e) {
+    // silent — next poll will retry
+  }
+}
+
+function buildDetail(peso, anillo, partidoDerbyId) {
+  const parts = [];
+  if (peso) parts.push(peso + 'g');
+  if (anillo) parts.push(anillo);
+  if (partidoDerbyId && tablaPartidos[partidoDerbyId]) {
+    const t = tablaPartidos[partidoDerbyId];
+    parts.push(t.puntos + ' pts (' + t.victorias + 'G/' + t.tablas + 'T/' + t.derrotas + 'P)');
+  }
+  return parts.join(' · ') || '';
+}
+
+function renderPelea() {
+  const p = peleas[currentPeleaIdx];
+  if (!p) return;
+
+  document.getElementById('peleaInfo').textContent = 'Pelea #' + p.numero_pelea;
+  document.getElementById('peleaCount').textContent = (currentPeleaIdx + 1) + '/' + peleas.length;
+  document.getElementById('nombreVerde').textContent = p.partido_verde_nombre || p.placa_verde || '--';
+  document.getElementById('nombreRojo').textContent = p.partido_rojo_nombre || p.placa_rojo || '--';
+
+  // Detail: peso/anillo + puntos derby
+  const dv = buildDetail(p.peso_verde, p.anillo_verde, p.partido_derby_verde_id);
+  const dr = buildDetail(p.peso_rojo, p.anillo_rojo, p.partido_derby_rojo_id);
+  document.getElementById('detailVerde').textContent = dv;
+  document.getElementById('detailRojo').textContent = dr;
+
+  document.getElementById('poolVerde').textContent = Number(p.total_verde || 0).toLocaleString();
+  document.getElementById('poolRojo').textContent = Number(p.total_rojo || 0).toLocaleString();
+  document.getElementById('poolTotal').textContent = (Number(p.total_verde || 0) + Number(p.total_rojo || 0)).toLocaleString();
+
+  // Estado de la pelea
+  const estadoEl = document.getElementById('peleaEstado');
+  const estados = { programada: 'PROGRAMADA', en_curso: 'EN CURSO', finalizada: 'FINALIZADA' };
+  estadoEl.textContent = estados[p.estado] || p.estado || '--';
+  estadoEl.style.color = p.estado === 'en_curso' ? 'var(--gold)' : p.estado === 'finalizada' ? 'var(--green)' : 'var(--muted)';
+
+  // Botones de pelea
+  document.getElementById('btnCargar').disabled = p.estado !== 'programada';
+  document.getElementById('btnIniciar').disabled = p.estado !== 'programada';
+
+  poolEstado = p.pool_estado || 'cerrada';
+  if (p.liquidada) poolEstado = 'liquidada';
+
+  updateButtons();
+  updateStatusBar();
+}
+
+function updateStatusBar() {
+  const bar = document.getElementById('statusBar');
+  if (poolEstado === 'abierta') {
+    bar.className = 'status-bar abierta';
+    bar.textContent = 'APUESTAS ABIERTAS';
+  } else if (poolEstado === 'liquidada' || poolEstado === 'devuelta') {
+    bar.className = 'status-bar liquidada';
+    bar.textContent = 'PELEA LIQUIDADA';
+  } else {
+    bar.className = 'status-bar cerrada';
+    bar.textContent = 'APUESTAS CERRADAS';
+  }
+}
+
+function updateButtons() {
+  const p = peleas[currentPeleaIdx];
+  const isLiquidada = poolEstado === 'liquidada' || poolEstado === 'devuelta';
+  const isFinalizada = p && p.estado === 'finalizada';
+
+  // Apuestas
+  document.getElementById('btnAbrir').disabled = poolEstado === 'abierta' || isLiquidada || isFinalizada;
+  document.getElementById('btnCerrar').disabled = poolEstado !== 'abierta';
+
+  // Resultado — habilitado si pool cerrada O si pelea en_curso sin pool
+  const canResult = !isFinalizada && (poolEstado === 'cerrada' || (p && p.estado === 'en_curso' && !p.pool_estado));
+  document.getElementById('btnVerde').disabled = !canResult;
+  document.getElementById('btnTabla').disabled = !canResult;
+  document.getElementById('btnRojo').disabled = !canResult;
+}
+
+// ── ACCIONES ──
+async function abrirApuesta() {
+  const p = peleas[currentPeleaIdx];
+  try {
+    await apiFetch('/semillas/pool/abrir', {
+      method: 'POST',
+      body: JSON.stringify({ eventoId, peleaId: p.id }),
+    });
+    poolEstado = 'abierta';
+    p.pool_estado = 'abierta';
+    updateButtons();
+    updateStatusBar();
+    showToast('Apuestas abiertas');
+  } catch (e) { showToast(e.message, true); }
+}
+
+async function cerrarApuesta() {
+  const p = peleas[currentPeleaIdx];
+  try {
+    await apiFetch('/semillas/pool/cerrar', {
+      method: 'POST',
+      body: JSON.stringify({ eventoId, peleaId: p.id }),
+    });
+    poolEstado = 'cerrada';
+    p.pool_estado = 'cerrada';
+    updateButtons();
+    updateStatusBar();
+    showToast('Apuestas cerradas');
+  } catch (e) { showToast(e.message, true); }
+}
+
+// marcarResultado removed — replaced by marcarResultadoPelea
+
+// ── CONTROL DE PELEAS ──
+async function cargarPelea() {
+  const p = peleas[currentPeleaIdx];
+  if (!p || p.estado !== 'programada') return;
+  try {
+    await apiFetch('/eventos/' + eventoId + '/cargar-pelea', {
+      method: 'POST', body: JSON.stringify({ numero_pelea: p.numero_pelea }),
+    });
+    showToast('Pelea #' + p.numero_pelea + ' cargada');
+  } catch (e) { showToast(e.message, true); }
+}
+
+async function iniciarPelea() {
+  const p = peleas[currentPeleaIdx];
+  if (!p || p.estado !== 'programada') return;
+  try {
+    await apiFetch('/peleas/' + p.id + '/iniciar', {
+      method: 'POST', body: JSON.stringify({ anillo: 'A' }),
+    });
+    p.estado = 'en_curso';
+    renderPelea();
+    showToast('Pelea #' + p.numero_pelea + ' iniciada');
+  } catch (e) { showToast(e.message, true); }
+}
+
+async function marcarResultadoPelea(resultado) {
+  const p = peleas[currentPeleaIdx];
+  const labels = { verde: 'VERDE', rojo: 'ROJO', tabla: 'TABLA' };
+  if (!confirm('Resultado: ' + labels[resultado] + '?')) return;
+
+  try {
+    // 1. Liquidar apuestas si hay pool
+    if (p.pool_estado && !p.liquidada) {
+      await apiFetch('/semillas/resultado', {
+        method: 'POST', body: JSON.stringify({ eventoId, peleaId: p.id, resultado }),
+      });
+    }
+    // 2. Marcar resultado de la pelea
+    await apiFetch('/peleas/' + p.id + '/resultado', {
+      method: 'POST', body: JSON.stringify({ resultado }),
+    });
+    p.estado = 'finalizada';
+    p.resultado = resultado;
+    p.liquidada = true;
+    poolEstado = 'liquidada';
+    renderPelea();
+    showToast('Resultado: ' + labels[resultado]);
+    setTimeout(autoAvance, 2000);
+  } catch (e) { showToast(e.message, true); }
+}
+
+function navPelea(dir) {
+  const next = currentPeleaIdx + dir;
+  if (next >= 0 && next < peleas.length) {
+    currentPeleaIdx = next;
+    renderPelea();
+  }
+}
+
+function autoAvance() {
+  // Salta a la siguiente pelea no liquidada
+  const nextIdx = peleas.findIndex((p, i) => i > currentPeleaIdx && !p.liquidada && p.estado !== 'finalizada');
+  if (nextIdx >= 0) {
+    currentPeleaIdx = nextIdx;
+    renderPelea();
+    showToast('Siguiente pelea #' + peleas[nextIdx].numero_pelea);
+  }
+}
+
+// ── WEBSOCKET ──
+function connectWS() {
+  if (ws && ws.readyState <= 1) return;
+  ws = new WebSocket('wss://api.genesispro.vip/ws/semillas');
+
+  ws.onopen = () => {
+    document.getElementById('wsIndicator').className = 'ws-indicator connected';
+    ws.send(JSON.stringify({ type: 'join', eventoId }));
+  };
+
+  ws.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      const current = peleas[currentPeleaIdx];
+
+      // Update pool data for ANY pelea in our list
+      if (msg.type === 'pool_update') {
+        const p = peleas.find(x => x.id === msg.peleaId);
+        if (p) { p.total_verde = msg.totalVerde; p.total_rojo = msg.totalRojo; }
+        if (current && msg.peleaId === current.id) {
+          document.getElementById('poolVerde').textContent = msg.totalVerde.toLocaleString();
+          document.getElementById('poolRojo').textContent = msg.totalRojo.toLocaleString();
+          document.getElementById('poolTotal').textContent = (msg.totalVerde + msg.totalRojo).toLocaleString();
+        }
+      }
+
+      if (msg.type === 'pool_abierta') {
+        const p = peleas.find(x => x.id === msg.peleaId);
+        if (p) p.pool_estado = 'abierta';
+        if (current && msg.peleaId === current.id) {
+          poolEstado = 'abierta';
+          updateButtons(); updateStatusBar();
+        }
+      }
+
+      if (msg.type === 'pool_cerrada') {
+        const p = peleas.find(x => x.id === msg.peleaId);
+        if (p) p.pool_estado = 'cerrada';
+        if (current && msg.peleaId === current.id) {
+          poolEstado = 'cerrada';
+          updateButtons(); updateStatusBar();
+        }
+      }
+
+      if (msg.type === 'resultado') {
+        const p = peleas.find(x => x.id === msg.peleaId);
+        if (p) { p.liquidada = true; p.pool_estado = 'liquidada'; }
+        if (current && msg.peleaId === current.id) {
+          poolEstado = 'liquidada';
+          updateButtons(); updateStatusBar();
+          // Auto-avance a la siguiente pelea no liquidada despues de 2s
+          setTimeout(autoAvance, 2000);
+        }
+      }
+    } catch (err) {}
+  };
+
+  ws.onclose = () => {
+    document.getElementById('wsIndicator').className = 'ws-indicator disconnected';
+    setTimeout(connectWS, 3000);
+  };
+
+  ws.onerror = () => ws.close();
+}
+
+// ── WAKE LOCK — mantener pantalla encendida ──
+let wakeLock = null;
+async function requestWakeLock() {
+  try {
+    if ('wakeLock' in navigator) {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    }
+  } catch (e) {}
+}
+requestWakeLock();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') requestWakeLock();
+});
+
+// ── INIT ──
+(async () => {
+  const restored = await restoreSession();
+  if (!restored) {
+    // Pre-fill from localStorage
+    const lastCe = localStorage.getItem('gp_op_ce');
+    const lastCo = localStorage.getItem('gp_op_co');
+    if (lastCe) document.getElementById('inputEvento').value = lastCe;
+    if (lastCo) document.getElementById('inputOperador').value = lastCo;
+  }
+})();
+
+document.getElementById('inputEvento').addEventListener('keyup', (e) => { if (e.key === 'Enter') document.getElementById('inputOperador').focus(); });
+document.getElementById('inputOperador').addEventListener('keyup', (e) => { if (e.key === 'Enter') login(); });
+</script>
+</body>
+</html>

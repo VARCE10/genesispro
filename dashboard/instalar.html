@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Instalar GenesisPro</title>
+  <meta name="description" content="Descarga GenesisPro gratis. App de registro genetico para criadores y control de palenque para empresarios.">
+  <meta property="og:title" content="Instalar GenesisPro">
+  <meta property="og:description" content="La plataforma #1 para el mundo gallero. Descarga gratis.">
+  <meta property="og:image" content="https://genesispro.vip/palenque/logo.png">
+  <meta name="theme-color" content="#0F172A">
+  <link rel="icon" href="/palenque/logo.png" type="image/png">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0B1120; --bg-card: #151F32; --primary: #10B981; --primary-dark: #059669;
+      --secondary: #F59E0B; --accent: #6366F1; --text: #F1F5F9; --text-sec: #94A3B8;
+      --text-dim: #64748B; --border: #1E293B;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      background: var(--bg); color: var(--text);
+      min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+      padding: 40px 20px; -webkit-font-smoothing: antialiased;
+    }
+    .logo { width: 80px; height: 80px; margin-bottom: 16px; filter: drop-shadow(0 0 20px rgba(245,158,11,0.3)); }
+    h1 { font-size: 28px; font-weight: 800; margin-bottom: 4px; letter-spacing: -0.02em; }
+    .subtitle { color: var(--text-sec); font-size: 15px; margin-bottom: 32px; text-align: center; max-width: 360px; }
+    .version { color: var(--text-dim); font-size: 12px; margin-bottom: 24px; }
+
+    /* Platform card */
+    .platform-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px;
+      padding: 32px 28px; max-width: 400px; width: 100%; text-align: center; margin-bottom: 20px;
+    }
+    .platform-icon { font-size: 48px; margin-bottom: 12px; }
+    .platform-name { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+    .platform-desc { color: var(--text-sec); font-size: 13px; margin-bottom: 24px; line-height: 1.5; }
+
+    .btn-install {
+      display: inline-flex; align-items: center; gap: 10px; padding: 16px 36px;
+      border-radius: 14px; font-size: 16px; font-weight: 700; border: none; cursor: pointer;
+      text-decoration: none; transition: all 0.2s; width: 100%; justify-content: center;
+    }
+    .btn-android { background: var(--primary); color: white; }
+    .btn-android:hover { background: var(--primary-dark); transform: translateY(-2px); box-shadow: 0 8px 30px rgba(16,185,129,0.3); }
+    .btn-ios { background: var(--accent); color: white; }
+    .btn-ios:hover { background: #4F46E5; transform: translateY(-2px); box-shadow: 0 8px 30px rgba(99,102,241,0.3); }
+
+    .file-size { color: var(--text-dim); font-size: 11px; margin-top: 10px; }
+
+    /* Steps */
+    .steps { max-width: 400px; width: 100%; margin-top: 8px; }
+    .steps h3 { font-size: 15px; font-weight: 700; margin-bottom: 16px; color: var(--secondary); }
+    .step {
+      display: flex; gap: 14px; margin-bottom: 16px; padding: 14px 16px;
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
+    }
+    .step-num {
+      width: 28px; height: 28px; border-radius: 50%; background: rgba(16,185,129,0.15);
+      color: var(--primary); font-weight: 800; font-size: 13px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px;
+    }
+    .step-num.ios-num { background: rgba(99,102,241,0.15); color: var(--accent); }
+    .step-text { font-size: 13px; line-height: 1.6; color: var(--text-sec); }
+    .step-text strong { color: var(--text); }
+
+    /* Alt platform */
+    .alt-section {
+      margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--border);
+      max-width: 400px; width: 100%; text-align: center;
+    }
+    .alt-section p { color: var(--text-dim); font-size: 13px; margin-bottom: 12px; }
+    .btn-alt {
+      display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px;
+      border-radius: 10px; font-size: 13px; font-weight: 600; border: 1px solid var(--border);
+      background: transparent; color: var(--text-sec); cursor: pointer; text-decoration: none;
+      transition: all 0.2s;
+    }
+    .btn-alt:hover { border-color: var(--text-dim); color: var(--text); background: rgba(255,255,255,0.03); }
+
+    .footer-note {
+      margin-top: 40px; color: var(--text-dim); font-size: 11px; text-align: center; line-height: 1.6;
+    }
+    .footer-note a { color: var(--primary); }
+
+    /* Hidden by default */
+    .android-content, .ios-content { display: none; }
+    .android-content.active, .ios-content.active { display: block; }
+  </style>
+</head>
+<body>
+
+  <img src="/palenque/logo.png" alt="GenesisPro" class="logo">
+  <h1>GenesisPro</h1>
+  <p class="version">v1.9.1 &middot; Build 16</p>
+  <p class="subtitle">La plataforma #1 para criadores y empresarios del mundo gallero.</p>
+
+  <!-- ANDROID -->
+  <div class="android-content" id="android-section">
+    <div class="platform-card">
+      <div class="platform-icon">&#129302;</div>
+      <div class="platform-name">Android</div>
+      <p class="platform-desc">
+        Descarga e instala directamente en tu celular.<br>No necesitas Play Store.
+      </p>
+      <a href="/palenque/genesispro.apk" class="btn-install btn-android" id="btn-download-apk">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        Descargar APK
+      </a>
+      <p class="file-size">114 MB &middot; Requiere Android 6.0+</p>
+    </div>
+
+    <div class="steps">
+      <h3>Como instalar:</h3>
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-text">Toca <strong>"Descargar APK"</strong> arriba. Si el navegador pide permiso, acepta.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-text">Cuando termine la descarga, toca la notificacion o busca el archivo en <strong>Descargas</strong>.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-text">Si aparece <strong>"Origen desconocido"</strong>, activa el permiso. Es seguro, somos GenesisPro.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-text">Toca <strong>Instalar</strong> y listo. Abre la app y crea tu cuenta gratis.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- iOS -->
+  <div class="ios-content" id="ios-section">
+    <div class="platform-card">
+      <div class="platform-icon">&#127822;</div>
+      <div class="platform-name">iPhone / iPad</div>
+      <p class="platform-desc">
+        Usa GenesisPro desde tu navegador Safari.<br>Se instala como app en tu pantalla de inicio.
+      </p>
+      <a href="https://genesispro.vip/app" class="btn-install btn-ios" id="btn-ios-app">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+        Abrir GenesisPro Web
+      </a>
+      <p class="file-size">Funciona en Safari &middot; iOS 14+</p>
+    </div>
+
+    <div class="steps">
+      <h3>Como instalar en tu iPhone:</h3>
+      <div class="step">
+        <div class="step-num ios-num">1</div>
+        <div class="step-text">Toca <strong>"Abrir GenesisPro Web"</strong> arriba. Se abre en Safari.</div>
+      </div>
+      <div class="step">
+        <div class="step-num ios-num">2</div>
+        <div class="step-text">Toca el boton <strong>Compartir</strong> (cuadro con flecha hacia arriba) en la barra inferior.</div>
+      </div>
+      <div class="step">
+        <div class="step-num ios-num">3</div>
+        <div class="step-text">Busca y toca <strong>"Agregar a pantalla de inicio"</strong>.</div>
+      </div>
+      <div class="step">
+        <div class="step-num ios-num">4</div>
+        <div class="step-text">Confirma con <strong>"Agregar"</strong>. Se instala como app con icono de GenesisPro.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alt platform link -->
+  <div class="alt-section">
+    <p id="alt-text"></p>
+    <a href="#" class="btn-alt" id="btn-alt" onclick="togglePlatform(); return false;"></a>
+  </div>
+
+  <p class="footer-note">
+    Hecho en Mexico con orgullo.<br>
+    <a href="https://genesispro.vip">genesispro.vip</a> &middot;
+    <a href="https://wa.me/525623655099">WhatsApp</a>
+  </p>
+
+<script>
+  let currentPlatform = 'android';
+
+  function detectPlatform() {
+    const ua = navigator.userAgent || navigator.vendor || window.opera;
+    if (/iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+      return 'ios';
+    }
+    return 'android';
+  }
+
+  function showPlatform(platform) {
+    currentPlatform = platform;
+    const androidEl = document.getElementById('android-section');
+    const iosEl = document.getElementById('ios-section');
+    const altText = document.getElementById('alt-text');
+    const altBtn = document.getElementById('btn-alt');
+
+    if (platform === 'ios') {
+      androidEl.classList.remove('active');
+      iosEl.classList.add('active');
+      altText.textContent = 'Tienes Android?';
+      altBtn.textContent = 'Descargar para Android';
+    } else {
+      iosEl.classList.remove('active');
+      androidEl.classList.add('active');
+      altText.textContent = 'Tienes iPhone?';
+      altBtn.textContent = 'Version para iPhone';
+    }
+  }
+
+  function togglePlatform() {
+    showPlatform(currentPlatform === 'android' ? 'ios' : 'android');
+  }
+
+  // Track download
+  function trackDownload(plataforma) {
+    fetch('/api/v1/admin/track-download', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ plataforma: plataforma, version: 'v1.9.1' })
+    }).catch(() => {});
+  }
+
+  // Track page visit
+  fetch('/api/v1/admin/track-download', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ plataforma: detectPlatform() === 'ios' ? 'ios_visit' : 'android_visit', version: 'v1.9.1' })
+  }).catch(() => {});
+
+  // Intercept APK download click
+  const apkBtn = document.getElementById('btn-download-apk');
+  if (apkBtn) {
+    apkBtn.addEventListener('click', () => trackDownload('android'));
+  }
+  const iosBtn = document.getElementById('btn-ios-app');
+  if (iosBtn) {
+    iosBtn.addEventListener('click', () => trackDownload('ios'));
+  }
+
+  // Auto-detect on load
+  showPlatform(detectPlatform());
+</script>
+
+</body>
+</html>

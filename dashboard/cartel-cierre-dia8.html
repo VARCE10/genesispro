@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1280,initial-scale=1,shrink-to-fit=yes">
+<title>Cierre Dia 8 - Fiestas de Mayo Tomatlan</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Bebas+Neue&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0a0a0a; }
+  .cartel {
+    width: 1280px; height: 720px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at center, #1a1a2e 0%, #0a0a14 60%, #000 100%);
+    position: relative;
+    overflow: hidden;
+    transform-origin: top left;
+  }
+  .cartel::before {
+    content: '';
+    position: absolute;
+    inset: 12px;
+    border: 2px solid rgba(245,158,11,0.4);
+    pointer-events: none;
+  }
+  .glow-top { position: absolute; top: -100px; left: 50%; transform: translateX(-50%); width: 600px; height: 300px; background: radial-gradient(ellipse, rgba(67,241,147,0.08) 0%, transparent 70%); pointer-events: none; }
+  .glow-bottom { position: absolute; bottom: -50px; left: 50%; transform: translateX(-50%); width: 800px; height: 200px; background: radial-gradient(ellipse, rgba(245,158,11,0.06) 0%, transparent 70%); pointer-events: none; }
+
+  .logo { width: 90px; height: 90px; object-fit: contain; filter: drop-shadow(0 0 30px rgba(245,158,11,0.4)); margin-bottom: 10px; }
+  .badge-torneo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px; letter-spacing: 8px; color: #f5c754; text-transform: uppercase;
+  }
+  .titulo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px; letter-spacing: 4px; color: #fff;
+    text-shadow: 0 0 60px rgba(67,241,147,0.3);
+    line-height: 1; text-align: center;
+  }
+  .titulo span { color: #43f193; }
+  .subtitulo {
+    font-family: 'Inter', sans-serif;
+    font-size: 13px; color: #9ca3af; letter-spacing: 6px; text-transform: uppercase; margin-top: 4px;
+  }
+
+  .gracias-box {
+    margin-top: 30px;
+    text-align: center;
+    padding: 24px 60px;
+    border: 1px solid rgba(67,241,147,0.2);
+    background: rgba(67,241,147,0.04);
+  }
+  .gracias-titulo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 56px; color: #43f193; letter-spacing: 6px;
+    text-shadow: 0 0 40px rgba(67,241,147,0.3);
+  }
+  .gracias-sub {
+    font-family: 'Inter', sans-serif;
+    font-size: 15px; color: #d1d5db; letter-spacing: 2px; margin-top: 6px;
+    line-height: 1.6;
+  }
+  .gracias-sub strong { color: #f5c754; font-weight: 700; }
+
+  .manana-box {
+    margin-top: 30px;
+    text-align: center;
+    padding: 20px 50px;
+    background: linear-gradient(135deg, rgba(245,158,11,0.12), rgba(245,158,11,0.04));
+    border: 1px solid rgba(245,158,11,0.3);
+  }
+  .manana-label {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px; color: #f5c754; letter-spacing: 6px; text-transform: uppercase;
+  }
+  .manana-titulo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 42px; color: #fff; letter-spacing: 4px; margin-top: 6px;
+    line-height: 1;
+  }
+  .manana-titulo span { color: #43f193; }
+  .manana-detalle {
+    display: flex; justify-content: center; gap: 40px; margin-top: 12px;
+  }
+  .manana-detalle .label {
+    font-family: 'Inter', sans-serif;
+    font-size: 9px; color: #6b7280; letter-spacing: 2px; text-transform: uppercase;
+  }
+  .manana-detalle .value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 26px; color: #fff; letter-spacing: 1px;
+  }
+  .manana-detalle .value.gold { color: #f5c754; }
+  .manana-detalle .value.green { color: #43f193; }
+
+  .hora-manana {
+    margin-top: 12px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px; color: #fff; letter-spacing: 3px;
+  }
+  .hora-manana small { font-size: 20px; color: #43f193; }
+
+  .bottom-bar {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 28px;
+    background: linear-gradient(180deg, transparent, rgba(0,0,0,0.8));
+  }
+  .bottom-left { display: flex; align-items: center; gap: 18px; }
+  .codigo-box .lbl { font-family: 'Inter', sans-serif; font-size: 9px; color: #6b7280; letter-spacing: 2px; text-transform: uppercase; }
+  .codigo-box .code { font-family: monospace; font-size: 22px; color: #43f193; font-weight: 900; letter-spacing: 4px; }
+  .app-box { display: flex; align-items: center; gap: 10px; }
+  .app-box .qr-wrap { background: #fff; padding: 4px; border-radius: 3px; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; }
+  .app-box .qr-wrap img { width: 40px; height: 40px; image-rendering: pixelated; }
+  .app-text .t1 { font-family: 'Inter', sans-serif; font-size: 9px; color: #6b7280; letter-spacing: 2px; text-transform: uppercase; }
+  .app-text .t2 { font-family: 'Inter', sans-serif; font-size: 12px; color: #43f193; font-weight: 700; }
+  .bottom-right {
+    font-family: 'Inter', sans-serif; font-size: 10px; color: #4b5563; letter-spacing: 2px; text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+<div class="cartel" id="cartel">
+  <div class="glow-top"></div>
+  <div class="glow-bottom"></div>
+
+  <img src="/palenque/logo.png" alt="GenesisPro" class="logo">
+  <div class="badge-torneo">Torneo de Gallos</div>
+  <div class="titulo">FIESTAS DE <span>MAYO</span></div>
+  <div class="subtitulo">Tomatlan, Jalisco</div>
+
+  <div class="gracias-box">
+    <div class="gracias-titulo">GRACIAS POR ACOMPANARNOS</div>
+    <div class="gracias-sub">
+      Gran noche de <strong>DOCEROLA</strong> — Dia 8<br>
+      Nos vemos manana con un gran derby
+    </div>
+  </div>
+
+  <div class="manana-box">
+    <div class="manana-label">Manana — Sabado 9 de Mayo</div>
+    <div class="manana-titulo">DERBY — <span>5 GALLOS</span></div>
+    <div class="manana-detalle">
+      <div><div class="label">Entrada</div><div class="value gold">$20,000</div></div>
+      <div><div class="label">PxD</div><div class="value gold">$3,000</div></div>
+      <div><div class="label">Gallos</div><div class="value green">5</div></div>
+      <div><div class="label">Pesos</div><div class="value">2.1 - 2.5</div></div>
+    </div>
+    <div class="hora-manana">ANILLADA 6:00 <small>PM</small></div>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="bottom-left">
+      <div class="codigo-box">
+        <div class="lbl">Codigo del evento</div>
+        <div class="code">4F611A</div>
+      </div>
+      <div class="app-box">
+        <div class="qr-wrap">
+          <canvas id="qr-canvas" width="40" height="40"></canvas>
+        </div>
+        <div class="app-text">
+          <div class="t1">Descarga la app</div>
+          <div class="t2">genesispro.vip/app</div>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-right">genesispro.vip</div>
+  </div>
+</div>
+
+<script>
+function scaleCartel() {
+  const c = document.getElementById('cartel');
+  const sw = window.innerWidth / 1280;
+  const sh = window.innerHeight / 720;
+  const s = Math.min(sw, sh);
+  c.style.transform = 'scale(' + s + ')';
+  c.style.transformOrigin = 'top left';
+  const offsetY = Math.max(0, (window.innerHeight - 720 * s) / 2);
+  const offsetX = Math.max(0, (window.innerWidth - 1280 * s) / 2);
+  c.style.marginTop = offsetY + 'px';
+  c.style.marginLeft = offsetX + 'px';
+}
+scaleCartel();
+window.addEventListener('resize', scaleCartel);
+
+function drawQR(canvas, url) {
+  const ctx = canvas.getContext('2d');
+  const s = canvas.width;
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, s, s);
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = function() {
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, s, s);
+    ctx.drawImage(img, 0, 0, s, s);
+  };
+  img.onerror = function() {
+    ctx.fillStyle = '#000';
+    const cs = s / 11;
+    for(let r=0;r<7;r++) for(let c=0;c<7;c++) {
+      if(r===0||r===6||c===0||c===6||(r>=2&&r<=4&&c>=2&&c<=4)) ctx.fillRect(c*cs,r*cs,cs,cs);
+    }
+    for(let r=0;r<7;r++) for(let c=0;c<7;c++) {
+      if(r===0||r===6||c===0||c===6||(r>=2&&r<=4&&c>=2&&c<=4)) ctx.fillRect((c+s/cs-7)*cs,r*cs,cs,cs);
+    }
+    for(let r=0;r<7;r++) for(let c=0;c<7;c++) {
+      if(r===0||r===6||c===0||c===6||(r>=2&&r<=4&&c>=2&&c<=4)) ctx.fillRect(c*cs,(r+s/cs-7)*cs,cs,cs);
+    }
+  };
+  img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=' + encodeURIComponent(url) + '&format=png&margin=0';
+}
+drawQR(document.getElementById('qr-canvas'), 'https://genesispro.vip/app');
+</script>
+</body>
+</html>

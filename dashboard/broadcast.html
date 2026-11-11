@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>GenesisPro - Transmitir en Vivo</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #0F172A;
+            color: #fff;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        /* Embedded mode: full black, no chrome */
+        body.embedded {
+            background: #000;
+        }
+        body.embedded .header,
+        body.embedded .controls,
+        body.embedded .status-bar,
+        body.embedded .debug-log,
+        body.embedded .video-overlay,
+        body.embedded .zoom-control,
+        body.embedded .stream-warning { display: none !important; }
+        body.embedded .video-container { flex: 1; }
+        body.embedded #localVideo { width: 100%; height: 100%; object-fit: cover; }
+
+        .header {
+            background: linear-gradient(135deg, #0F172A, #1E293B);
+            padding: 16px;
+            text-align: center;
+            border-bottom: 1px solid #334155;
+        }
+        .header h1 { font-size: 18px; color: #10B981; }
+        .header p { font-size: 12px; color: #94A3B8; margin-top: 4px; }
+
+        .video-container {
+            flex: 1;
+            position: relative;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #localVideo {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .video-overlay {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .badge {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .badge-live { background: #EF4444; }
+        .badge-ready { background: #F59E0B; }
+        .badge-off { background: #64748B; }
+
+        .controls {
+            background: #1E293B;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .btn {
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: opacity 0.2s;
+        }
+        .btn:active { opacity: 0.8; }
+        .btn-start { background: #10B981; color: #fff; }
+        .btn-stop { background: #EF4444; color: #fff; }
+        .btn-switch { background: #6366F1; color: #fff; font-size: 14px; padding: 10px; }
+
+        .status-bar {
+            background: #0F172A;
+            padding: 12px 16px;
+            text-align: center;
+            font-size: 13px;
+            color: #94A3B8;
+            border-top: 1px solid #334155;
+        }
+        .status-bar.connected { color: #10B981; }
+        .status-bar.error { color: #EF4444; }
+
+        .setup-screen {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            text-align: center;
+        }
+        .setup-screen h2 { color: #10B981; margin-bottom: 8px; }
+        .setup-screen p { color: #94A3B8; font-size: 14px; margin-bottom: 24px; }
+
+        .btn-row { display: flex; gap: 8px; }
+        .btn-row .btn { flex: 1; }
+
+        .timer {
+            font-size: 20px;
+            font-weight: 700;
+            color: #EF4444;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .debug-log {
+            background: #0F172A;
+            padding: 8px 16px;
+            font-size: 11px;
+            color: #64748B;
+            max-height: 80px;
+            overflow-y: auto;
+            border-top: 1px solid #1E293B;
+            font-family: monospace;
+        }
+
+        /* Zoom slider */
+        .zoom-control {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            z-index: 10;
+        }
+        .zoom-control.hidden { display: none; }
+        .zoom-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: #fff;
+            background: rgba(0,0,0,0.6);
+            padding: 2px 8px;
+            border-radius: 10px;
+            min-width: 36px;
+            text-align: center;
+        }
+        .zoom-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 120px;
+            height: 4px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 2px;
+            outline: none;
+            transform: rotate(-90deg);
+            transform-origin: center;
+        }
+        .zoom-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #10B981;
+            border: 2px solid #fff;
+            cursor: pointer;
+        }
+
+        /* Tap-to-focus indicator */
+        .focus-ring {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            border: 2px solid #F59E0B;
+            border-radius: 4px;
+            pointer-events: none;
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(1.5);
+            transition: opacity 0.15s, transform 0.15s;
+            z-index: 10;
+        }
+        .focus-ring.active {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+        .focus-ring.locked {
+            border-color: #10B981;
+        }
+
+        /* Network quality indicator */
+        .net-quality {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(0,0,0,0.6);
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            z-index: 10;
+            transition: color 0.3s;
+        }
+        .net-bars {
+            display: flex;
+            align-items: flex-end;
+            gap: 2px;
+            height: 14px;
+        }
+        .net-bars span {
+            width: 3px;
+            border-radius: 1px;
+            background: #64748B;
+            transition: background 0.3s, height 0.3s;
+        }
+        .net-bars span:nth-child(1) { height: 4px; }
+        .net-bars span:nth-child(2) { height: 7px; }
+        .net-bars span:nth-child(3) { height: 10px; }
+        .net-bars span:nth-child(4) { height: 14px; }
+        .net-bars.good span { background: #10B981; }
+        .net-bars.medium span:nth-child(1),
+        .net-bars.medium span:nth-child(2),
+        .net-bars.medium span:nth-child(3) { background: #F59E0B; }
+        .net-bars.poor span:nth-child(1),
+        .net-bars.poor span:nth-child(2) { background: #EF4444; }
+        .net-bars.dead span:nth-child(1) { background: #EF4444; }
+
+        /* Audio level meter */
+        .audio-meter {
+            position: absolute;
+            left: 12px;
+            bottom: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            z-index: 10;
+        }
+        .audio-meter-bar {
+            width: 6px;
+            height: 60px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+            overflow: hidden;
+            position: relative;
+        }
+        .audio-meter-fill {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(to top, #10B981, #F59E0B, #EF4444);
+            border-radius: 3px;
+            transition: height 0.05s;
+        }
+        .audio-meter-label {
+            font-size: 9px;
+            color: #94A3B8;
+            font-weight: 600;
+        }
+        .audio-meter-muted {
+            color: #EF4444 !important;
+            animation: pulse-muted 1s infinite;
+        }
+        @keyframes pulse-muted {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* Event info bar */
+        .event-info-bar {
+            background: #0F172A;
+            padding: 6px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #1E293B;
+            font-size: 12px;
+        }
+        .event-info-bar .event-tag {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: #94A3B8;
+        }
+        .event-info-bar .ring-badge {
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 11px;
+        }
+        .ring-badge-a { background: #6366F1; color: #fff; }
+        .ring-badge-b { background: #F59E0B; color: #000; }
+        .btn-change-event {
+            background: transparent;
+            border: 1px solid #334155;
+            color: #94A3B8;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-change-event:active { background: #1E293B; }
+
+        /* Reconnect overlay */
+        .reconnect-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.7);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+            gap: 12px;
+        }
+        .reconnect-spinner {
+            width: 32px; height: 32px;
+            border: 3px solid #334155;
+            border-top-color: #F59E0B;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .reconnect-text {
+            color: #F59E0B;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .reconnect-count {
+            color: #64748B;
+            font-size: 12px;
+        }
+
+        /* Warning banner */
+        .stream-warning {
+            position: absolute;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.7);
+            color: #F59E0B;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 4px 12px;
+            border-radius: 10px;
+            white-space: nowrap;
+            z-index: 10;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Login: seleccionar evento y anillo -->
+    <div id="loginScreen" class="setup-screen">
+        <h2 style="color:#10B981;">GenesisPro Broadcast</h2>
+        <p style="margin-bottom:16px;">Ingresa tus datos para transmitir</p>
+
+        <!-- Credenciales -->
+        <input id="bcast-email" type="email" placeholder="Email" autocomplete="email" style="width:100%;max-width:300px;padding:14px;border-radius:12px;border:1px solid #334155;background:#1E293B;color:#fff;font-size:16px;text-align:center;margin-bottom:8px;">
+        <input id="bcast-pass" type="password" placeholder="Contraseña" autocomplete="current-password" style="width:100%;max-width:300px;padding:14px;border-radius:12px;border:1px solid #334155;background:#1E293B;color:#fff;font-size:16px;text-align:center;margin-bottom:12px;">
+
+        <!-- Código evento -->
+        <input id="bcast-codigo" type="text" placeholder="Código evento (ej: CC2DEE)" style="width:100%;max-width:300px;padding:14px;border-radius:12px;border:1px solid #334155;background:#1E293B;color:#fff;font-size:16px;text-align:center;text-transform:uppercase;margin-bottom:8px;">
+
+        <!-- Selector anillo -->
+        <div style="display:flex;gap:8px;justify-content:center;margin-bottom:16px;">
+          <button id="ring-a-btn" onclick="selectRing('A')" style="padding:12px 28px;border-radius:12px;border:2px solid #6366F1;background:transparent;color:#6366F1;font-size:16px;font-weight:700;cursor:pointer;">ANILLO A</button>
+          <button id="ring-b-btn" onclick="selectRing('B')" style="padding:12px 28px;border-radius:12px;border:2px solid #F59E0B;background:transparent;color:#F59E0B;font-size:16px;font-weight:700;cursor:pointer;">ANILLO B</button>
+        </div>
+        <button class="btn btn-start" onclick="loginBroadcast()" style="width:100%;max-width:300px;">Conectar</button>
+        <div id="bcast-error" style="color:#EF4444;font-size:14px;margin-top:8px;"></div>
+    </div>
+
+    <div id="setupScreen" class="setup-screen" style="display:none;">
+        <h2>Transmision en Vivo</h2>
+        <p>Necesitas permitir acceso a la camara y microfono</p>
+        <button class="btn btn-start" onclick="initBroadcast()">Iniciar Camara</button>
+    </div>
+
+    <div id="broadcastScreen" style="display:none; flex-direction:column; flex:1;">
+        <div class="header">
+            <h1>GenesisPro Live</h1>
+            <p id="eventName">Transmision en Vivo</p>
+        </div>
+
+        <!-- Event + Ring info bar -->
+        <div class="event-info-bar" id="eventInfoBar" style="display:none;">
+            <div class="event-tag">
+                <span id="infoEventName">—</span>
+                <span id="infoRingBadge" class="ring-badge ring-badge-a">A</span>
+            </div>
+            <button class="btn-change-event" onclick="changeEvent()">Cambiar</button>
+        </div>
+
+        <div class="video-container" id="videoContainer">
+            <video id="localVideo" autoplay muted playsinline></video>
+            <div class="video-overlay">
+                <span id="statusBadge" class="badge badge-ready">LISTO</span>
+                <span id="timerBadge" class="timer" style="display:none;">00:00</span>
+            </div>
+
+            <!-- Network quality indicator -->
+            <div class="net-quality" id="netQuality" style="display:none;">
+                <div class="net-bars" id="netBars">
+                    <span></span><span></span><span></span><span></span>
+                </div>
+                <span id="netBitrate">—</span>
+            </div>
+
+            <!-- Audio level meter -->
+            <div class="audio-meter" id="audioMeter">
+                <div class="audio-meter-bar">
+                    <div class="audio-meter-fill" id="audioFill" style="height:0%"></div>
+                </div>
+                <span class="audio-meter-label" id="audioLabel">MIC</span>
+            </div>
+
+            <!-- Reconnect overlay -->
+            <div class="reconnect-overlay" id="reconnectOverlay" style="display:none;">
+                <div class="reconnect-spinner"></div>
+                <div class="reconnect-text">Reconectando...</div>
+                <div class="reconnect-count" id="reconnectCount">Intento 1</div>
+            </div>
+
+            <div class="zoom-control hidden" id="zoomControl">
+                <span class="zoom-label" id="zoomLabel">1.0x</span>
+                <input type="range" class="zoom-slider" id="zoomSlider" min="1" max="5" step="0.1" value="1">
+            </div>
+            <div class="focus-ring" id="focusRing"></div>
+            <div class="stream-warning" id="streamWarning" style="display:none;">No salgas de la app durante la transmision</div>
+        </div>
+
+        <div class="controls">
+            <div class="btn-row">
+                <button id="startBtn" class="btn btn-start" onclick="startStreaming()">Transmitir</button>
+                <button id="switchBtn" class="btn btn-switch" onclick="switchCamera()">Cambiar Cam</button>
+            </div>
+            <button id="stopBtn" class="btn btn-stop" style="display:none;" onclick="stopStreaming()">Detener Transmision</button>
+        </div>
+
+        <div id="statusBar" class="status-bar">Camara lista. Presiona "Transmitir" para iniciar.</div>
+        <div id="debugLog" class="debug-log"></div>
+    </div>
+
+    <script>
+        const API_BASE = 'https://api.genesispro.vip/api/v1';
+        let _selectedRing = 'A';
+        let _authToken = null;
+        let _currentEvento = null;
+        let _reconnectAttempts = 0;
+        let _maxReconnectAttempts = 15;
+        let _statsInterval = null;
+        let _audioCtx = null;
+        let _audioAnalyser = null;
+        let _audioAnimFrame = null;
+
+        function selectRing(r) {
+          _selectedRing = r;
+          document.getElementById('ring-a-btn').style.background = r === 'A' ? '#6366F1' : 'transparent';
+          document.getElementById('ring-a-btn').style.color = r === 'A' ? '#fff' : '#6366F1';
+          document.getElementById('ring-b-btn').style.background = r === 'B' ? '#F59E0B' : 'transparent';
+          document.getElementById('ring-b-btn').style.color = r === 'B' ? '#fff' : '#F59E0B';
+        }
+        selectRing('A');
+
+        async function loginBroadcast() {
+          var errEl = document.getElementById('bcast-error');
+          errEl.textContent = '';
+
+          var email = document.getElementById('bcast-email').value.trim();
+          var pass = document.getElementById('bcast-pass').value;
+          var codigo = document.getElementById('bcast-codigo').value.trim().toUpperCase();
+
+          if (!email || !pass) { errEl.textContent = 'Ingresa email y contraseña'; return; }
+          if (!codigo) { errEl.textContent = 'Ingresa el código del evento'; return; }
+
+          try {
+            // 1. Login
+            var loginRes = await fetch(API_BASE + '/auth/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ email: email, password: pass }),
+            });
+            var loginData = await loginRes.json();
+            if (!loginData.success) throw new Error(loginData.error?.message || 'Login fallido');
+            _authToken = loginData.data.tokens.access_token;
+            localStorage.setItem('gp_bcast_email', email);
+
+            // 2. Get event by code
+            var evRes = await fetch(API_BASE + '/eventos/por-codigo/' + codigo);
+            var evData = await evRes.json();
+            if (!evData.success) throw new Error(evData.error?.message || 'Evento no encontrado');
+            var evento = evData.data;
+
+            // 3. Start streaming → get streamKey
+            var nombreCamara = 'Anillo ' + _selectedRing;
+            var streamRes = await fetch(API_BASE + '/streaming/start', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _authToken },
+              body: JSON.stringify({ eventoId: evento.id, nombreCamara: nombreCamara }),
+            });
+            var streamData = await streamRes.json();
+            if (!streamData.success) throw new Error(streamData.error?.message || 'Error al iniciar stream');
+
+            // 4. Set streamKey and transition to camera setup
+            _currentEvento = evento;
+            streamKey = streamData.data.streamKey;
+            SIGNALLING_URL = 'wss://live.genesispro.vip/ws/live/' + streamKey + '?direction=send';
+            document.getElementById('eventName').textContent = evento.nombre + ' — Anillo ' + _selectedRing;
+
+            // Show event info bar
+            document.getElementById('infoEventName').textContent = evento.nombre;
+            var ringBadge = document.getElementById('infoRingBadge');
+            ringBadge.textContent = _selectedRing;
+            ringBadge.className = 'ring-badge ring-badge-' + _selectedRing.toLowerCase();
+            document.getElementById('eventInfoBar').style.display = 'flex';
+
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('setupScreen').style.display = 'flex';
+            localStorage.setItem('gp_bcast_codigo', codigo);
+
+          } catch (e) {
+            errEl.textContent = e.message;
+          }
+        }
+
+        // Auto-fill last used email and code
+        var savedEmail = localStorage.getItem('gp_bcast_email');
+        if (savedEmail) document.getElementById('bcast-email').value = savedEmail;
+        var savedCodigo = localStorage.getItem('gp_bcast_codigo');
+        if (savedCodigo) document.getElementById('bcast-codigo').value = savedCodigo;
+
+        const urlParams = new URLSearchParams(window.location.search);
+        let streamKey = urlParams.get('key');
+        const eventoNombre = urlParams.get('evento') || 'Transmision en Vivo';
+        const isEmbedded = urlParams.get('embedded') === '1';
+        const isStandby = urlParams.get('standby') === '1';
+
+        // If key provided in URL, skip login screen
+        if (streamKey) {
+          document.getElementById('loginScreen').style.display = 'none';
+          document.getElementById('setupScreen').style.display = 'flex';
+        }
+
+        // WebSocket signaling through nginx WSS proxy (direction=send for WebRTC ingest)
+        let SIGNALLING_URL = streamKey ? ('wss://live.genesispro.vip/ws/live/' + streamKey + '?direction=send') : '';
+
+        // Standby mode: wait for activation via postMessage from React Native
+        if (isStandby && !streamKey) {
+            log('Standby mode — waiting for streamKey via postMessage...');
+            sendToApp('log', 'broadcast.html loaded in standby mode');
+        }
+
+        // Listen for activation message from React Native
+        window.__activateStream = function(key) {
+            log('Activating stream with key: ' + key.substring(0, 8) + '...');
+            streamKey = key;
+            SIGNALLING_URL = 'wss://live.genesispro.vip/ws/live/' + key + '?direction=send';
+            sendToApp('log', 'broadcast.html activating — calling initBroadcast');
+            initBroadcast();
+        };
+
+        window.addEventListener('message', function(event) {
+            try {
+                var msg = JSON.parse(event.data);
+                if (msg.command === 'activate' && msg.streamKey) {
+                    window.__activateStream(msg.streamKey);
+                }
+            } catch(e) {}
+        });
+
+        let localStream = null;
+        let peerConnection = null;
+        let ws = null;
+        let isStreaming = false;
+        let timerInterval = null;
+        let startTime = null;
+        let facingMode = 'environment';
+        let omeSessionId = null;
+        let omePeerId = null;
+        let wakeLock = null;
+        let currentZoom = 1;
+        let zoomMin = 1;
+        let zoomMax = 1;
+        let supportsZoom = false;
+        let pinchStartDist = 0;
+        let pinchStartZoom = 1;
+
+        // Send message to React Native WebView (when embedded)
+        function sendToApp(type, data) {
+            if (window.ReactNativeWebView) {
+                window.ReactNativeWebView.postMessage(JSON.stringify({ type: type, data: data }));
+            }
+        }
+
+        // Keep screen on while broadcasting
+        async function requestWakeLock() {
+            try {
+                if ('wakeLock' in navigator) {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                    log('Pantalla bloqueada (no se apagara)');
+                    wakeLock.addEventListener('release', () => {
+                        log('Wake lock liberado');
+                    });
+                }
+            } catch (e) {
+                log('Wake lock no disponible: ' + e.message);
+            }
+        }
+
+        // Re-acquire wake lock when page becomes visible again
+        document.addEventListener('visibilitychange', async () => {
+            if (document.visibilityState === 'visible' && isStreaming) {
+                await requestWakeLock();
+            }
+        });
+
+        function log(msg) {
+            console.log(msg);
+            sendToApp('log', msg);
+            const el = document.getElementById('debugLog');
+            if (el) {
+                el.textContent += new Date().toLocaleTimeString() + ' ' + msg + '\n';
+                el.scrollTop = el.scrollHeight;
+            }
+        }
+
+        async function initBroadcast() {
+            try {
+                // Check if getUserMedia is available
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error('getUserMedia no disponible. isSecureContext=' + window.isSecureContext + ' protocol=' + location.protocol + ' origin=' + location.origin);
+                }
+                log('getUserMedia available, isSecureContext=' + window.isSecureContext + ', requesting camera...');
+                localStream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: facingMode,
+                        width: { ideal: 1920, min: 1280 },
+                        height: { ideal: 1080, min: 720 },
+                        frameRate: { ideal: 30, min: 24 }
+                    },
+                    audio: {
+                        echoCancellation: false,
+                        noiseSuppression: false,
+                        autoGainControl: true,
+                        sampleRate: 48000,
+                        channelCount: 1
+                    }
+                });
+
+                var vid = document.getElementById('localVideo');
+                vid.srcObject = localStream;
+                document.getElementById('setupScreen').style.display = 'none';
+                var bs = document.getElementById('broadcastScreen');
+                bs.style.display = 'flex';
+                document.getElementById('eventName').textContent = eventoNombre;
+
+                // Setup zoom, focus, and warning
+                setupZoomControl();
+                setupTapToFocus();
+                document.getElementById('streamWarning').style.display = 'block';
+
+                // Debug video element state
+                var tracks = localStream.getTracks();
+                log('Camara iniciada OK — tracks: ' + tracks.length + ' video: ' + vid.videoWidth + 'x' + vid.videoHeight + ' readyState: ' + vid.readyState);
+                vid.onloadedmetadata = function() {
+                    log('Video metadata loaded: ' + vid.videoWidth + 'x' + vid.videoHeight);
+                };
+                vid.onplaying = function() {
+                    log('Video PLAYING: ' + vid.videoWidth + 'x' + vid.videoHeight);
+                    sendToApp('status', 'camera_active');
+                };
+
+                // Start audio level meter
+                startAudioMeter();
+
+                // Report zoom capabilities to React Native
+                reportZoomInfo();
+
+                // In embedded mode, auto-start streaming
+                if (isEmbedded) {
+                    startStreaming();
+                }
+            } catch (err) {
+                log('Error camara: ' + err.message);
+                sendToApp('error', 'camera_error:' + err.name + ':' + err.message);
+                // Show error visually even in embedded mode
+                var errDiv = document.createElement('div');
+                errDiv.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:#000;color:#EF4444;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;z-index:9999;font-family:sans-serif;';
+                errDiv.innerHTML = '<div style="font-size:48px;margin-bottom:16px;">⚠️</div>'
+                    + '<div style="font-size:18px;font-weight:700;margin-bottom:8px;">Error de Camara</div>'
+                    + '<div style="font-size:14px;color:#94A3B8;margin-bottom:16px;">' + err.name + ': ' + err.message + '</div>'
+                    + '<div style="font-size:12px;color:#64748B;">getUserMedia failed in WebView</div>';
+                document.body.appendChild(errDiv);
+            }
+        }
+
+        async function startStreaming() {
+            if (!localStream || !streamKey) {
+                if (!isEmbedded) alert('No hay camara activa o falta el stream key');
+                sendToApp('status', 'error');
+                return;
+            }
+
+            const statusBar = document.getElementById('statusBar');
+            if (statusBar) {
+                statusBar.textContent = 'Conectando...';
+                statusBar.className = 'status-bar';
+            }
+            sendToApp('status', 'connecting');
+
+            log('Conectando a: ' + SIGNALLING_URL);
+
+            try {
+                ws = new WebSocket(SIGNALLING_URL);
+
+                ws.onopen = () => {
+                    log('WebSocket conectado, enviando request_offer...');
+
+                    // OvenMediaEngine signaling protocol:
+                    // 1. Client sends request_offer
+                    // 2. Server responds with offer + candidates
+                    // 3. Client sends answer
+                    ws.send(JSON.stringify({
+                        command: 'request_offer'
+                    }));
+                };
+
+                ws.onmessage = async (event) => {
+                    try {
+                        const msg = JSON.parse(event.data);
+                        log('Recibido: ' + msg.command);
+
+                        if (msg.command === 'offer') {
+                            // Save session IDs from OME (required for answer/candidate)
+                            omeSessionId = msg.id;
+                            omePeerId = msg.peer_id;
+                            log('Session id=' + omeSessionId + ' peer_id=' + omePeerId);
+
+                            // OME sent us an offer
+                            peerConnection = createPeerConnection();
+
+                            // Add local tracks BEFORE setting remote description
+                            localStream.getTracks().forEach(track => {
+                                peerConnection.addTrack(track, localStream);
+                            });
+
+                            // Set remote description (OME's offer)
+                            await peerConnection.setRemoteDescription(
+                                new RTCSessionDescription(msg.sdp)
+                            );
+
+                            // Add ICE candidates from OME
+                            if (msg.candidates) {
+                                for (const candidate of msg.candidates) {
+                                    try {
+                                        await peerConnection.addIceCandidate(
+                                            new RTCIceCandidate(candidate)
+                                        );
+                                    } catch (e) {
+                                        log('ICE candidate error: ' + e.message);
+                                    }
+                                }
+                            }
+
+                            // Create and send answer with session IDs
+                            const answer = await peerConnection.createAnswer();
+                            await peerConnection.setLocalDescription(answer);
+
+                            ws.send(JSON.stringify({
+                                command: 'answer',
+                                id: omeSessionId,
+                                peer_id: omePeerId,
+                                sdp: peerConnection.localDescription
+                            }));
+
+                            log('Answer enviado con id=' + omeSessionId);
+
+                            // Force high quality encoding AFTER negotiation
+                            setTimeout(async () => {
+                                try {
+                                    for (const sender of peerConnection.getSenders()) {
+                                        if (!sender.track) continue;
+                                        const params = sender.getParameters();
+                                        if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
+                                        if (sender.track.kind === 'video') {
+                                            params.encodings[0].maxBitrate = 4000000;
+                                            params.encodings[0].scaleResolutionDownBy = 1.0;
+                                            params.encodings[0].maxFramerate = 30;
+                                            // Mantener resolución, sacrificar fps si hay congestión
+                                            if (params.degradationPreference !== undefined) {
+                                                params.degradationPreference = 'maintain-resolution';
+                                            }
+                                            log('Video encoding: 4Mbps max, maintain-resolution');
+                                        } else if (sender.track.kind === 'audio') {
+                                            params.encodings[0].maxBitrate = 64000;
+                                        }
+                                        await sender.setParameters(params);
+                                        log(sender.track.kind + ' encoding forzado OK');
+                                    }
+                                } catch(e) { log('setParams error: ' + e.message); }
+                            }, 1500);
+
+                        } else if (msg.command === 'candidate') {
+                            // Additional ICE candidate
+                            if (peerConnection && msg.candidates) {
+                                for (const candidate of msg.candidates) {
+                                    try {
+                                        await peerConnection.addIceCandidate(
+                                            new RTCIceCandidate(candidate)
+                                        );
+                                    } catch (e) {
+                                        log('ICE candidate error: ' + e.message);
+                                    }
+                                }
+                            }
+                        } else if (msg.command === 'error') {
+                            log('Error del servidor: ' + (msg.message || JSON.stringify(msg)));
+                            if (statusBar) {
+                                statusBar.textContent = 'Error: ' + (msg.message || 'Error del servidor');
+                                statusBar.className = 'status-bar error';
+                            }
+                            sendToApp('status', 'error');
+                        }
+                    } catch (e) {
+                        log('Error procesando mensaje: ' + e.message);
+                    }
+                };
+
+                ws.onerror = (err) => {
+                    log('WebSocket error');
+                    if (statusBar) {
+                        statusBar.textContent = 'Error de conexion WebSocket';
+                        statusBar.className = 'status-bar error';
+                    }
+                    sendToApp('status', 'error');
+                };
+
+                ws.onclose = (event) => {
+                    log('WebSocket cerrado: code=' + event.code + ' reason=' + event.reason);
+                    if (isStreaming) {
+                        autoReconnect();
+                    } else if (statusBar) {
+                        statusBar.textContent = 'Conexion cerrada. Intenta de nuevo.';
+                        statusBar.className = 'status-bar error';
+                    }
+                };
+
+            } catch (err) {
+                log('Error: ' + err.message);
+                if (statusBar) {
+                    statusBar.textContent = 'Error: ' + err.message;
+                    statusBar.className = 'status-bar error';
+                }
+                sendToApp('status', 'error');
+            }
+        }
+
+        function createPeerConnection() {
+            const pc = new RTCPeerConnection({
+                iceServers: [
+                    { urls: 'stun:stun.l.google.com:19302' },
+                    { urls: 'stun:stun1.l.google.com:19302' }
+                ],
+                bundlePolicy: 'max-bundle',
+                rtcpMuxPolicy: 'require',
+                iceCandidatePoolSize: 2
+            });
+
+            pc.onicecandidate = (event) => {
+                if (event.candidate && ws && ws.readyState === WebSocket.OPEN) {
+                    log('Enviando ICE candidate local');
+                    ws.send(JSON.stringify({
+                        command: 'candidate',
+                        id: omeSessionId,
+                        peer_id: omePeerId,
+                        candidates: [event.candidate]
+                    }));
+                }
+            };
+
+            pc.oniceconnectionstatechange = () => {
+                log('ICE state: ' + pc.iceConnectionState);
+                const statusBar = document.getElementById('statusBar');
+
+                switch (pc.iceConnectionState) {
+                    case 'connected':
+                    case 'completed':
+                        onStreamingStarted();
+                        break;
+                    case 'disconnected':
+                        if (statusBar) {
+                            statusBar.textContent = 'Conexion perdida, intentando reconectar...';
+                            statusBar.className = 'status-bar error';
+                        }
+                        sendToApp('status', 'reconnecting');
+                        break;
+                    case 'failed':
+                        if (isStreaming) {
+                            log('ICE failed — auto-reconectando...');
+                            autoReconnect();
+                        } else if (statusBar) {
+                            statusBar.textContent = 'Conexion fallida';
+                            statusBar.className = 'status-bar error';
+                        }
+                        sendToApp('status', 'error');
+                        break;
+                }
+            };
+
+            pc.onconnectionstatechange = () => {
+                log('Connection state: ' + pc.connectionState);
+            };
+
+            return pc;
+        }
+
+        function onStreamingStarted() {
+            if (isStreaming) return;
+            isStreaming = true;
+
+            var badge = document.getElementById('statusBadge');
+            if (badge) {
+                badge.textContent = 'EN VIVO';
+                badge.className = 'badge badge-live';
+            }
+            var timer = document.getElementById('timerBadge');
+            if (timer) timer.style.display = 'inline';
+            var startBtn = document.getElementById('startBtn');
+            if (startBtn) startBtn.style.display = 'none';
+            var stopBtn = document.getElementById('stopBtn');
+            if (stopBtn) stopBtn.style.display = 'block';
+
+            const statusBar = document.getElementById('statusBar');
+            if (statusBar) {
+                statusBar.textContent = 'Transmitiendo en vivo';
+                statusBar.className = 'status-bar connected';
+            }
+
+            startTime = Date.now();
+            timerInterval = setInterval(updateTimer, 1000);
+            requestWakeLock();
+            hideReconnectOverlay();
+            startNetworkStats();
+            lockLandscape();
+            log('TRANSMISION EN VIVO');
+            sendToApp('status', 'live');
+        }
+
+        function updateTimer() {
+            if (!startTime) return;
+            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+            const mins = Math.floor(elapsed / 60).toString().padStart(2, '0');
+            const secs = (elapsed % 60).toString().padStart(2, '0');
+            var timer = document.getElementById('timerBadge');
+            if (timer) timer.textContent = mins + ':' + secs;
+        }
+
+        function stopStreaming() {
+            isStreaming = false;
+            _reconnectAttempts = 0;
+
+            if (peerConnection) {
+                peerConnection.close();
+                peerConnection = null;
+            }
+            if (ws) {
+                ws.close();
+                ws = null;
+            }
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+
+            stopNetworkStats();
+            hideReconnectOverlay();
+            unlockOrientation();
+
+            var badge = document.getElementById('statusBadge');
+            if (badge) {
+                badge.textContent = 'DETENIDO';
+                badge.className = 'badge badge-off';
+            }
+            var timer = document.getElementById('timerBadge');
+            if (timer) timer.style.display = 'none';
+            var startBtn = document.getElementById('startBtn');
+            if (startBtn) startBtn.style.display = 'block';
+            var stopBtn = document.getElementById('stopBtn');
+            if (stopBtn) stopBtn.style.display = 'none';
+
+            if (wakeLock) {
+                wakeLock.release();
+                wakeLock = null;
+            }
+
+            // Keep camera alive so operator can re-transmit without re-init
+            // Only stop tracks if fully closing
+            var statusBar = document.getElementById('statusBar');
+            if (statusBar) {
+                statusBar.textContent = 'Transmision detenida — camara lista para retransmitir';
+                statusBar.className = 'status-bar';
+            }
+            log('Transmision detenida');
+            sendToApp('status', 'stopped');
+        }
+
+        async function switchCamera() {
+            facingMode = facingMode === 'environment' ? 'user' : 'environment';
+
+            if (localStream) {
+                localStream.getTracks().forEach(t => t.stop());
+            }
+
+            try {
+                localStream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: facingMode,
+                        width: { ideal: 1920, min: 1280 },
+                        height: { ideal: 1080, min: 720 },
+                        frameRate: { ideal: 30, min: 24 }
+                    },
+                    audio: {
+                        echoCancellation: false,
+                        noiseSuppression: false,
+                        autoGainControl: true,
+                        sampleRate: 48000,
+                        channelCount: 1
+                    }
+                });
+
+                document.getElementById('localVideo').srcObject = localStream;
+
+                if (peerConnection && isStreaming) {
+                    const senders = peerConnection.getSenders();
+                    const videoTrack = localStream.getVideoTracks()[0];
+                    const audioTrack = localStream.getAudioTracks()[0];
+
+                    for (const sender of senders) {
+                        if (sender.track && sender.track.kind === 'video' && videoTrack) {
+                            await sender.replaceTrack(videoTrack);
+                        }
+                        if (sender.track && sender.track.kind === 'audio' && audioTrack) {
+                            await sender.replaceTrack(audioTrack);
+                        }
+                    }
+                }
+                // Re-setup zoom for new camera and report to RN
+                setupZoomControl();
+                reportZoomInfo();
+                setupTapToFocus();
+                log('Camara cambiada a: ' + facingMode);
+            } catch (err) {
+                log('Error al cambiar camara: ' + err.message);
+                if (!isEmbedded) alert('Error al cambiar camara: ' + err.message);
+            }
+        }
+
+        // ─── ZOOM CONTROL ───
+        // Stored handler references for cleanup on camera switch
+        let _zoomSliderHandler = null;
+        let _zoomTouchStartHandler = null;
+        let _zoomTouchMoveHandler = null;
+        let _tapToFocusHandler = null;
+
+        function reportZoomInfo() {
+            sendToApp('zoom_info', {
+                supported: supportsZoom,
+                min: zoomMin,
+                max: zoomMax,
+                current: currentZoom
+            });
+        }
+
+        function setupZoomControl() {
+            const videoTrack = localStream ? localStream.getVideoTracks()[0] : null;
+            if (!videoTrack) return;
+
+            const slider = document.getElementById('zoomSlider');
+            const container = document.getElementById('videoContainer');
+
+            // Remove previously added listeners to prevent accumulation
+            if (_zoomSliderHandler) slider.removeEventListener('input', _zoomSliderHandler);
+            if (_zoomTouchStartHandler) container.removeEventListener('touchstart', _zoomTouchStartHandler);
+            if (_zoomTouchMoveHandler) container.removeEventListener('touchmove', _zoomTouchMoveHandler);
+
+            // Check if camera supports zoom
+            const capabilities = videoTrack.getCapabilities ? videoTrack.getCapabilities() : {};
+            if (capabilities.zoom) {
+                supportsZoom = true;
+                zoomMin = capabilities.zoom.min || 1;
+                zoomMax = capabilities.zoom.max || 1;
+                currentZoom = videoTrack.getSettings().zoom || 1;
+
+                const label = document.getElementById('zoomLabel');
+                const control = document.getElementById('zoomControl');
+
+                slider.min = zoomMin;
+                slider.max = zoomMax;
+                slider.step = (zoomMax - zoomMin) / 50 || 0.1;
+                slider.value = currentZoom;
+                label.textContent = currentZoom.toFixed(1) + 'x';
+                control.classList.remove('hidden');
+
+                _zoomSliderHandler = function(e) {
+                    applyZoom(parseFloat(e.target.value));
+                    // Auto-focus center when using slider
+                    applyFocusPoint(0.5, 0.5);
+                };
+                slider.addEventListener('input', _zoomSliderHandler);
+
+                log('Zoom disponible: ' + zoomMin.toFixed(1) + 'x - ' + zoomMax.toFixed(1) + 'x');
+            } else {
+                log('Zoom no soportado por esta camara');
+            }
+
+            // Pinch-to-zoom on video container
+            _zoomTouchStartHandler = function(e) {
+                if (e.touches.length === 2 && supportsZoom) {
+                    e.preventDefault();
+                    pinchStartDist = getPinchDist(e.touches);
+                    pinchStartZoom = currentZoom;
+                }
+            };
+            _zoomTouchMoveHandler = function(e) {
+                if (e.touches.length === 2 && supportsZoom) {
+                    e.preventDefault();
+                    const dist = getPinchDist(e.touches);
+                    const scale = dist / pinchStartDist;
+                    const newZoom = Math.min(zoomMax, Math.max(zoomMin, pinchStartZoom * scale));
+                    applyZoom(newZoom);
+                }
+            };
+            container.addEventListener('touchstart', _zoomTouchStartHandler, { passive: false });
+            container.addEventListener('touchmove', _zoomTouchMoveHandler, { passive: false });
+        }
+
+        function getPinchDist(touches) {
+            const dx = touches[0].clientX - touches[1].clientX;
+            const dy = touches[0].clientY - touches[1].clientY;
+            return Math.sqrt(dx * dx + dy * dy);
+        }
+
+        function applyZoom(value) {
+            const videoTrack = localStream ? localStream.getVideoTracks()[0] : null;
+            if (!videoTrack || !supportsZoom) return;
+            currentZoom = Math.min(zoomMax, Math.max(zoomMin, value));
+            videoTrack.applyConstraints({ advanced: [{ zoom: currentZoom }] }).catch(() => {});
+            document.getElementById('zoomSlider').value = currentZoom;
+            document.getElementById('zoomLabel').textContent = currentZoom.toFixed(1) + 'x';
+            sendToApp('zoom_changed', { level: currentZoom });
+        }
+
+        // ─── TAP TO FOCUS + ZOOM ───
+        // Tap = focus on that point + zoom in smoothly
+        // Double-tap = reset zoom to 1x
+        function setupTapToFocus() {
+            const container = document.getElementById('videoContainer');
+            const focusRing = document.getElementById('focusRing');
+            let focusTimeout = null;
+            let lastTapTime = 0;
+
+            // Remove previously added listener to prevent accumulation
+            if (_tapToFocusHandler) container.removeEventListener('click', _tapToFocusHandler);
+
+            _tapToFocusHandler = async (e) => {
+                if (e.target.closest('.zoom-control')) return;
+
+                const now = Date.now();
+                const rect = container.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const normX = x / rect.width;
+                const normY = y / rect.height;
+
+                // Double-tap: reset zoom
+                if (now - lastTapTime < 300) {
+                    lastTapTime = 0;
+                    animateZoomTo(zoomMin);
+                    showFocusRing(x, y);
+                    applyFocusPoint(normX, normY);
+                    log('Zoom reset to 1x');
+                    return;
+                }
+                lastTapTime = now;
+
+                // Single tap: focus on point + zoom in a step
+                showFocusRing(x, y);
+                applyFocusPoint(normX, normY);
+
+                // Zoom in toward tapped area (step +0.5x per tap, max zoomMax)
+                if (supportsZoom && currentZoom < zoomMax) {
+                    const step = (zoomMax - zoomMin) / 6;
+                    animateZoomTo(Math.min(zoomMax, currentZoom + step));
+                }
+            };
+            container.addEventListener('click', _tapToFocusHandler);
+
+            function showFocusRing(x, y) {
+                focusRing.style.left = x + 'px';
+                focusRing.style.top = y + 'px';
+                focusRing.classList.remove('active', 'locked');
+                void focusRing.offsetWidth;
+                focusRing.classList.add('active');
+
+                if (focusTimeout) clearTimeout(focusTimeout);
+                focusTimeout = setTimeout(() => {
+                    focusRing.classList.add('locked');
+                    setTimeout(() => focusRing.classList.remove('active', 'locked'), 800);
+                }, 400);
+            }
+        }
+
+        async function applyFocusPoint(normX, normY) {
+            const videoTrack = localStream ? localStream.getVideoTracks()[0] : null;
+            if (!videoTrack) return;
+
+            const capabilities = videoTrack.getCapabilities ? videoTrack.getCapabilities() : {};
+            try {
+                // Try pointsOfInterest first (best support on Android)
+                if (capabilities.pointsOfInterest) {
+                    await videoTrack.applyConstraints({
+                        advanced: [{ pointsOfInterest: [{ x: normX, y: normY }] }]
+                    });
+                    log('Focus: ' + normX.toFixed(2) + ',' + normY.toFixed(2));
+                } else if (capabilities.focusMode) {
+                    // Force re-focus by toggling focus mode
+                    await videoTrack.applyConstraints({ advanced: [{ focusMode: 'manual' }] });
+                    setTimeout(async () => {
+                        await videoTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+                    }, 300);
+                }
+            } catch { /* not supported, visual feedback only */ }
+        }
+
+        // Smooth animated zoom transition
+        function animateZoomTo(target) {
+            if (!supportsZoom) return;
+            const start = currentZoom;
+            const diff = target - start;
+            const duration = 200;
+            const startTime = performance.now();
+
+            function step(now) {
+                const progress = Math.min(1, (now - startTime) / duration);
+                const eased = progress * (2 - progress); // ease-out
+                applyZoom(start + diff * eased);
+                if (progress < 1) requestAnimationFrame(step);
+            }
+            requestAnimationFrame(step);
+        }
+
+        // Expose zoom to React Native WebView
+        function setZoom(value) {
+            applyZoom(parseFloat(value));
+        }
+
+        // Handle focus command from React Native
+        function handleFocusCommand(normX, normY) {
+            applyFocusPoint(normX, normY);
+            // Show visual focus ring at the corresponding screen position
+            var container = document.getElementById('videoContainer');
+            if (container) {
+                var rect = container.getBoundingClientRect();
+                var x = normX * rect.width;
+                var y = normY * rect.height;
+                var focusRing = document.getElementById('focusRing');
+                if (focusRing) {
+                    focusRing.style.left = x + 'px';
+                    focusRing.style.top = y + 'px';
+                    focusRing.classList.remove('active', 'locked');
+                    void focusRing.offsetWidth;
+                    focusRing.classList.add('active');
+                    setTimeout(function() {
+                        focusRing.classList.add('locked');
+                        setTimeout(function() { focusRing.classList.remove('active', 'locked'); }, 800);
+                    }, 400);
+                }
+            }
+            var videoTrack = localStream ? localStream.getVideoTracks()[0] : null;
+            var capabilities = videoTrack && videoTrack.getCapabilities ? videoTrack.getCapabilities() : {};
+            if (!capabilities.pointsOfInterest && !capabilities.focusMode) {
+                sendToApp('focus_result', 'auto_only');
+            }
+        }
+
+        // Listen for commands from React Native WebView
+        function handleRNCommand(e) {
+            try {
+                var cmd = JSON.parse(e.data);
+                if (cmd.action === 'stop') stopStreaming();
+                if (cmd.action === 'switchCamera') switchCamera();
+                if (cmd.action === 'zoom' && cmd.value !== undefined) setZoom(cmd.value);
+                if (cmd.action === 'focus' && cmd.x !== undefined && cmd.y !== undefined) {
+                    handleFocusCommand(cmd.x, cmd.y);
+                }
+                if (cmd.action === 'getZoomInfo') reportZoomInfo();
+            } catch(ex) { console.warn('handleRNCommand error:', ex); }
+        }
+        window.addEventListener('message', handleRNCommand);
+        // Also for Android
+        document.addEventListener('message', handleRNCommand);
+
+        // ─── AUDIO LEVEL METER ───
+        function startAudioMeter() {
+            if (!localStream) return;
+            var audioTrack = localStream.getAudioTracks()[0];
+            if (!audioTrack) return;
+
+            try {
+                _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                _audioAnalyser = _audioCtx.createAnalyser();
+                _audioAnalyser.fftSize = 256;
+                _audioAnalyser.smoothingTimeConstant = 0.5;
+                var source = _audioCtx.createMediaStreamSource(localStream);
+                source.connect(_audioAnalyser);
+
+                var dataArray = new Uint8Array(_audioAnalyser.frequencyBinCount);
+                var fill = document.getElementById('audioFill');
+                var label = document.getElementById('audioLabel');
+
+                function updateMeter() {
+                    _audioAnimFrame = requestAnimationFrame(updateMeter);
+                    _audioAnalyser.getByteFrequencyData(dataArray);
+                    // RMS level
+                    var sum = 0;
+                    for (var i = 0; i < dataArray.length; i++) sum += dataArray[i] * dataArray[i];
+                    var rms = Math.sqrt(sum / dataArray.length);
+                    var pct = Math.min(100, (rms / 128) * 100);
+                    fill.style.height = pct + '%';
+
+                    // Check if muted
+                    var track = localStream ? localStream.getAudioTracks()[0] : null;
+                    if (!track || !track.enabled || track.muted) {
+                        label.textContent = 'MUTE';
+                        label.className = 'audio-meter-label audio-meter-muted';
+                    } else {
+                        label.textContent = 'MIC';
+                        label.className = 'audio-meter-label';
+                    }
+                }
+                updateMeter();
+                log('Audio meter iniciado');
+            } catch (e) {
+                log('Audio meter error: ' + e.message);
+            }
+        }
+
+        function stopAudioMeter() {
+            if (_audioAnimFrame) cancelAnimationFrame(_audioAnimFrame);
+            if (_audioCtx) { _audioCtx.close().catch(function(){}); _audioCtx = null; }
+            _audioAnalyser = null;
+        }
+
+        // ─── NETWORK QUALITY MONITOR ───
+        function startNetworkStats() {
+            if (_statsInterval) clearInterval(_statsInterval);
+            var lastBytes = 0;
+            var lastTime = Date.now();
+
+            document.getElementById('netQuality').style.display = 'flex';
+
+            _statsInterval = setInterval(async function() {
+                if (!peerConnection) return;
+                try {
+                    var stats = await peerConnection.getStats();
+                    var totalBytesSent = 0;
+                    var roundTripTime = null;
+                    var packetsLost = 0;
+                    var packetsSent = 0;
+
+                    stats.forEach(function(report) {
+                        if (report.type === 'outbound-rtp' && report.kind === 'video') {
+                            totalBytesSent = report.bytesSent || 0;
+                            packetsSent = report.packetsSent || 0;
+                        }
+                        if (report.type === 'remote-inbound-rtp' && report.kind === 'video') {
+                            roundTripTime = report.roundTripTime;
+                            packetsLost = report.packetsLost || 0;
+                        }
+                        if (report.type === 'candidate-pair' && report.state === 'succeeded') {
+                            if (report.currentRoundTripTime !== undefined) {
+                                roundTripTime = report.currentRoundTripTime;
+                            }
+                        }
+                    });
+
+                    var now = Date.now();
+                    var elapsed = (now - lastTime) / 1000;
+                    var bitrate = elapsed > 0 ? ((totalBytesSent - lastBytes) * 8 / elapsed / 1000) : 0;
+                    lastBytes = totalBytesSent;
+                    lastTime = now;
+
+                    // Update UI
+                    var bitrateEl = document.getElementById('netBitrate');
+                    var barsEl = document.getElementById('netBars');
+
+                    if (bitrate > 0) {
+                        bitrateEl.textContent = bitrate > 1000 ? (bitrate / 1000).toFixed(1) + ' Mbps' : Math.round(bitrate) + ' kbps';
+                    } else {
+                        bitrateEl.textContent = '—';
+                    }
+
+                    // Quality level based on bitrate + RTT
+                    var rtt = roundTripTime ? (roundTripTime * 1000) : 0;
+                    var lossRate = packetsSent > 0 ? (packetsLost / packetsSent) : 0;
+                    var quality = 'dead';
+                    if (bitrate > 1500 && rtt < 150 && lossRate < 0.02) quality = 'good';
+                    else if (bitrate > 800 && rtt < 300 && lossRate < 0.05) quality = 'medium';
+                    else if (bitrate > 200) quality = 'poor';
+
+                    barsEl.className = 'net-bars ' + quality;
+                    bitrateEl.style.color = quality === 'good' ? '#10B981' : quality === 'medium' ? '#F59E0B' : '#EF4444';
+
+                    // Log RTT occasionally
+                    if (rtt > 0 && Math.random() < 0.1) {
+                        log('Net: ' + Math.round(bitrate) + 'kbps RTT:' + Math.round(rtt) + 'ms Loss:' + (lossRate * 100).toFixed(1) + '%');
+                    }
+                } catch (e) { /* stats not available yet */ }
+            }, 2000);
+        }
+
+        function stopNetworkStats() {
+            if (_statsInterval) { clearInterval(_statsInterval); _statsInterval = null; }
+            document.getElementById('netQuality').style.display = 'none';
+        }
+
+        // ─── CHANGE EVENT / RING ───
+        function changeEvent() {
+            if (isStreaming) {
+                if (!confirm('Estas transmitiendo en vivo. ¿Detener y cambiar evento?')) return;
+                stopStreaming();
+            } else {
+                // Stop camera if active
+                if (localStream) {
+                    localStream.getTracks().forEach(function(t) { t.stop(); });
+                    localStream = null;
+                }
+            }
+            stopAudioMeter();
+            stopNetworkStats();
+
+            // Reset UI
+            document.getElementById('broadcastScreen').style.display = 'none';
+            document.getElementById('setupScreen').style.display = 'none';
+            document.getElementById('eventInfoBar').style.display = 'none';
+            document.getElementById('loginScreen').style.display = 'flex';
+            streamKey = null;
+            SIGNALLING_URL = '';
+            _currentEvento = null;
+            _reconnectAttempts = 0;
+        }
+
+        // ─── AUTO-RECONNECT (improved) ───
+        function showReconnectOverlay(attempt) {
+            var overlay = document.getElementById('reconnectOverlay');
+            overlay.style.display = 'flex';
+            document.getElementById('reconnectCount').textContent = 'Intento ' + attempt + ' de ' + _maxReconnectAttempts;
+        }
+
+        function hideReconnectOverlay() {
+            document.getElementById('reconnectOverlay').style.display = 'none';
+            _reconnectAttempts = 0;
+        }
+
+        function autoReconnect() {
+            _reconnectAttempts++;
+            if (_reconnectAttempts > _maxReconnectAttempts) {
+                log('Max reconexiones alcanzado (' + _maxReconnectAttempts + ')');
+                hideReconnectOverlay();
+                var statusBar = document.getElementById('statusBar');
+                if (statusBar) {
+                    statusBar.textContent = 'Conexion perdida. Presiona Transmitir para reintentar.';
+                    statusBar.className = 'status-bar error';
+                }
+                isStreaming = false;
+                var startBtn = document.getElementById('startBtn');
+                if (startBtn) startBtn.style.display = 'block';
+                var stopBtn = document.getElementById('stopBtn');
+                if (stopBtn) stopBtn.style.display = 'none';
+                sendToApp('status', 'error');
+                return;
+            }
+
+            showReconnectOverlay(_reconnectAttempts);
+            log('Reconectando... intento ' + _reconnectAttempts);
+            sendToApp('status', 'reconnecting');
+
+            // Clean up old connection
+            if (peerConnection) { try { peerConnection.close(); } catch(e){} peerConnection = null; }
+            if (ws) { try { ws.close(); } catch(e){} ws = null; }
+
+            // Exponential backoff: 2s, 4s, 6s... max 15s
+            var delay = Math.min(15000, _reconnectAttempts * 2000);
+            setTimeout(function() {
+                if (!isStreaming) return; // User stopped manually
+                startStreaming();
+            }, delay);
+        }
+
+        // ─── BEFOREUNLOAD ───
+        window.addEventListener('beforeunload', function(e) {
+            if (isStreaming) {
+                e.preventDefault();
+                e.returnValue = 'Estas transmitiendo en vivo. ¿Seguro que quieres salir?';
+                return e.returnValue;
+            }
+        });
+
+        // ─── LANDSCAPE LOCK ───
+        async function lockLandscape() {
+            try {
+                if (screen.orientation && screen.orientation.lock) {
+                    await screen.orientation.lock('landscape');
+                    log('Pantalla bloqueada en landscape');
+                }
+            } catch (e) {
+                log('Landscape lock: ' + e.message);
+            }
+        }
+
+        async function unlockOrientation() {
+            try {
+                if (screen.orientation && screen.orientation.unlock) {
+                    screen.orientation.unlock();
+                }
+            } catch (e) { /* ignore */ }
+        }
+
+        // In embedded mode, auto-start immediately (unless standby)
+        if (isEmbedded) {
+            document.body.classList.add('embedded');
+            document.getElementById('setupScreen').style.display = 'none';
+            document.getElementById('broadcastScreen').style.display = 'flex';
+            if (isStandby && !streamKey) {
+                log('Embedded standby — waiting for activate command');
+                sendToApp('log', 'broadcast.html ready in standby');
+            } else {
+                initBroadcast();
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>PalenqueLive</title>
+  <script>
+  // Wake Lock — mantener pantalla encendida
+  (async function keepAwake() {
+    if (!('wakeLock' in navigator)) return;
+    let wl = null;
+    const request = async () => { try { wl = await navigator.wakeLock.request('screen'); } catch {} };
+    await request();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') request(); });
+  })();
+  </script>
+  <style>
+    :root {
+      --bg: #0a0a0a; --surface: #111; --surface2: #1a1a1a; --surface3: #222;
+      --border: #1e1e1e; --text: #fff; --text2: #aaa; --text3: #666; --text4: #333;
+      --green: #43f193; --green-dim: #0d3320; --green-glow: rgba(67,241,147,0.15);
+      --red: #ff6b6b; --red-dim: #331515; --red-glow: rgba(255,107,107,0.15);
+      --amber: #f5c754; --amber-dim: #33290a;
+      --blue: #60a5fa; --blue-dim: #0d1f33;
+      --gold: #d4a017; --gold-dim: #1a1508;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; min-height:100vh; min-height:100dvh; overflow-x:hidden; padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom); padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right); -webkit-text-size-adjust:100%; }
+    .mono { font-family:'SF Mono','Fira Code','Consolas',monospace; }
+    .label { font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:2px; color:var(--text3); }
+    .hidden { display:none !important; }
+
+    /* -- Login -- */
+    #login-view { min-height:100vh; min-height:100dvh; display:flex; align-items:center; justify-content:center; flex-direction:column; }
+    .login-brand { text-align:center; margin-bottom:32px; }
+    .login-brand h1 { font-size:20px; font-weight:800; text-transform:uppercase; letter-spacing:6px; color:var(--gold); }
+    .login-brand p { font-size:10px; color:var(--text3); letter-spacing:3px; text-transform:uppercase; margin-top:4px; }
+    .login-box { width:100%; max-width:340px; padding:24px; }
+    .field { margin-bottom:16px; }
+    .field label { display:block; margin-bottom:6px; }
+    .input { width:100%; padding:14px 16px; background:var(--surface); border:1px solid var(--border); border-radius:8px; color:var(--text); font-size:18px; letter-spacing:3px; text-align:center; outline:none; transition:border-color 0.2s; }
+    .input:focus { border-color:var(--gold); }
+    .input::placeholder { color:var(--text4); letter-spacing:2px; font-size:14px; }
+    .input-sm { font-size:16px; letter-spacing:1px; text-align:left; padding:10px 12px; }
+    .btn { width:100%; padding:14px; background:var(--gold); color:#000; border:none; border-radius:8px; font-size:14px; font-weight:700; text-transform:uppercase; letter-spacing:2px; cursor:pointer; transition:all 0.2s; }
+    .btn:hover { opacity:0.9; }
+    .btn:disabled { opacity:0.3; cursor:not-allowed; }
+    .btn:active { transform:scale(0.98); }
+    .btn-sm { padding:8px 14px; font-size:11px; width:auto; border-radius:6px; }
+    .btn-xs { padding:5px 10px; font-size:10px; width:auto; border-radius:4px; }
+    .btn-outline { background:transparent; border:1px solid var(--border); color:var(--text2); }
+    .btn-red { background:var(--red-dim); border:1px solid var(--red); color:var(--red); }
+    .btn-green { background:var(--green-dim); border:1px solid var(--green); color:var(--green); }
+    .btn-amber { background:var(--amber-dim); border:1px solid var(--amber); color:var(--amber); }
+    .btn-blue { background:var(--blue-dim); border:1px solid var(--blue); color:var(--blue); }
+    .btn-gold { background:var(--gold-dim); border:1px solid var(--gold); color:var(--gold); }
+    .error-msg { margin-top:12px; text-align:center; font-size:12px; color:var(--red); min-height:18px; }
+
+    /* -- Layout -- */
+    .app { display:none; min-height:100vh; min-height:100dvh; }
+    .app.active { display:flex; flex-direction:column; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; padding:12px 20px; padding-top:max(12px, env(safe-area-inset-top)); border-bottom:1px solid var(--border); background:var(--surface); position:sticky; top:0; z-index:50; }
+    .topbar .apodo { font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:2px; color:var(--gold); }
+    .topbar .meta { font-size:10px; color:var(--text3); letter-spacing:1px; }
+    .topbar .logout { font-size:11px; color:var(--text3); cursor:pointer; text-transform:uppercase; letter-spacing:1px; padding:6px 12px; border-radius:4px; }
+    .topbar .logout:hover { color:var(--red); background:var(--red-dim); }
+    .content { flex:1; padding:16px 20px; max-width:960px; width:100%; margin:0 auto; }
+
+    /* -- Tabs -- */
+    .tabs { display:flex; gap:0; border-bottom:1px solid var(--border); margin-bottom:20px; overflow-x:auto; }
+    .tab { padding:12px 16px; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:1px; color:var(--text3); cursor:pointer; border-bottom:2px solid transparent; transition:all 0.2s; white-space:nowrap; flex-shrink:0; }
+    .tab.active { color:var(--gold); border-bottom-color:var(--gold); }
+
+    /* -- Cards -- */
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:14px 16px; margin-bottom:8px; }
+    .card-row { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .card .name { font-weight:700; font-size:14px; }
+    .card .code { font-size:11px; color:var(--text3); letter-spacing:2px; }
+    .card .saldo { font-size:18px; font-weight:700; color:var(--gold); }
+
+    /* -- Stats -- */
+    .stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:8px; margin-bottom:24px; }
+    .stat { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:14px; text-align:center; }
+    .stat .val { font-size:22px; font-weight:700; margin-top:4px; }
+    .stat .val.green { color:var(--green); } .stat .val.gold { color:var(--gold); }
+    .stat .val.amber { color:var(--amber); } .stat .val.red { color:var(--red); }
+
+    /* -- Section -- */
+    .section-title { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:3px; color:var(--gold); margin:24px 0 12px; border-bottom:1px solid var(--border); padding-bottom:8px; }
+
+    /* -- Modal -- */
+    .overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:100; align-items:center; justify-content:center; }
+    .overlay.active { display:flex; }
+    .modal { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:24px; width:90%; max-width:440px; max-height:90vh; overflow-y:auto; }
+    .modal h3 { font-size:12px; text-transform:uppercase; letter-spacing:2px; color:var(--gold); margin-bottom:16px; }
+    .created-info { background:var(--bg); border:1px solid var(--gold); border-radius:8px; padding:16px; text-align:center; margin:12px 0; }
+    .created-info .big-code { font-size:28px; font-weight:700; letter-spacing:6px; color:var(--gold); margin:8px 0; }
+
+    .empty { text-align:center; padding:40px 20px; color:var(--text4); font-size:12px; text-transform:uppercase; letter-spacing:2px; }
+
+    /* -- Inline form -- */
+    .inline-form { display:flex; gap:8px; margin-bottom:16px; }
+    .inline-form .input { flex:1; }
+
+    /* -- Pool control -- */
+    .pool-ctrl { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px 16px; margin-bottom:10px; }
+    .pool-ctrl.pool-abierta { border-color:var(--green); box-shadow:0 0 12px var(--green-glow); }
+    .pool-ctrl.pool-cerrada { border-color:var(--amber); }
+    .pool-ctrl.pool-resuelta { opacity:0.5; }
+    .pool-ctrl .pc-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+    .pool-ctrl .pc-num { font-size:11px; font-weight:700; color:var(--text3); text-transform:uppercase; letter-spacing:2px; }
+    .pool-ctrl .pc-fighters { display:flex; gap:12px; align-items:center; margin-bottom:10px; }
+    .pool-ctrl .pc-side { flex:1; text-align:center; padding:8px; border-radius:6px; font-weight:600; font-size:13px; }
+    .pool-ctrl .pc-side.verde { background:var(--green-dim); color:var(--green); }
+    .pool-ctrl .pc-side.rojo { background:var(--red-dim); color:var(--red); }
+    .pool-ctrl .pc-vs { color:var(--text4); font-size:10px; font-weight:700; }
+    .pool-ctrl .pc-bar { display:flex; height:24px; border-radius:4px; overflow:hidden; border:1px solid var(--border); margin-bottom:6px; }
+    .pool-ctrl .pc-bar-v { background:linear-gradient(90deg,#0d3320,#1a5c3a); display:flex; align-items:center; justify-content:center; transition:width 0.5s; }
+    .pool-ctrl .pc-bar-r { background:linear-gradient(90deg,#5c1a1a,#331515); display:flex; align-items:center; justify-content:center; transition:width 0.5s; }
+    .pool-ctrl .pc-bar span { font-size:10px; font-weight:700; color:rgba(255,255,255,0.8); padding:0 6px; white-space:nowrap; }
+    .pool-ctrl .pc-info { display:flex; justify-content:space-between; font-size:10px; color:var(--text3); margin-bottom:10px; }
+    .pool-ctrl .pc-actions { display:flex; gap:6px; flex-wrap:wrap; }
+    .pool-ctrl .pc-actions button { flex:1; min-width:80px; }
+    .psb { font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:2px; padding:3px 10px; border-radius:20px; }
+    .psb-abierta { background:var(--green-dim); color:var(--green); border:1px solid var(--green); }
+    .psb-cerrada { background:var(--amber-dim); color:var(--amber); border:1px solid var(--amber); }
+    .psb-resuelta { background:var(--surface3); color:var(--text3); border:1px solid var(--border); }
+    .psb-none { background:var(--surface3); color:var(--text4); border:1px solid var(--border); }
+
+    /* -- Empresario P&L card -- */
+    .emp-pl { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:10px; }
+    .emp-pl .emp-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+    .emp-pl .emp-name { font-weight:700; font-size:15px; }
+    .emp-pl .emp-code { font-size:10px; color:var(--text3); letter-spacing:2px; }
+    .emp-pl .emp-grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-bottom:10px; }
+    .emp-pl .emp-cell { text-align:center; padding:6px; background:var(--bg); border-radius:4px; }
+    .emp-pl .emp-cell .cv { font-size:16px; font-weight:700; }
+    .emp-pl .emp-cell .cl { font-size:8px; color:var(--text3); text-transform:uppercase; letter-spacing:1px; margin-top:2px; }
+    .emp-pl .emp-actions { display:flex; gap:6px; }
+    .emp-pl .emp-actions button { flex:1; }
+
+    /* -- Apostador view -- */
+    .saldo-hero { text-align:center; padding:24px 20px; background:linear-gradient(135deg,var(--surface),var(--surface2)); border:1px solid var(--border); border-radius:12px; margin-bottom:20px; position:relative; overflow:hidden; }
+    .saldo-hero::before { content:''; position:absolute; top:-50%; left:-50%; width:200%; height:200%; background:radial-gradient(ellipse at center, rgba(212,160,23,0.05) 0%, transparent 70%); }
+    .saldo-hero .amount { font-size:44px; font-weight:700; color:var(--gold); margin:8px 0 4px; position:relative; }
+    .saldo-hero .sub { font-size:11px; color:var(--text3); text-transform:uppercase; letter-spacing:2px; position:relative; }
+
+    .pool-bar-wrap { margin:12px 0 8px; }
+    .pool-bar { display:flex; height:32px; border-radius:6px; overflow:hidden; border:1px solid var(--border); }
+    .pool-bar .side-verde { background:linear-gradient(90deg,#0d3320,#1a5c3a); display:flex; align-items:center; justify-content:center; transition:width 0.6s; min-width:0; }
+    .pool-bar .side-rojo { background:linear-gradient(90deg,#5c1a1a,#331515); display:flex; align-items:center; justify-content:center; transition:width 0.6s; min-width:0; }
+    .pool-bar .bar-label { font-size:11px; font-weight:700; letter-spacing:1px; white-space:nowrap; padding:0 8px; color:rgba(255,255,255,0.9); }
+    .pool-stats { display:flex; justify-content:space-between; margin-top:6px; font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:1px; }
+    .pool-stats .odd { font-weight:700; }
+    .pool-stats .odd-verde { color:var(--green); }
+    .pool-stats .odd-rojo { color:var(--red); }
+
+    .fight-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:0; margin-bottom:12px; overflow:hidden; }
+    .fight-card.pool-open { border-color:var(--gold); box-shadow:0 0 20px rgba(212,160,23,0.1); }
+    .fight-card.pool-closed { border-color:var(--red); opacity:0.8; }
+    .fight-header { display:flex; align-items:center; justify-content:space-between; padding:10px 16px; border-bottom:1px solid var(--border); }
+    .fight-num { font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:2px; font-weight:700; }
+    .fight-status { font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:2px; padding:3px 10px; border-radius:20px; }
+    .status-open { background:var(--green-dim); color:var(--green); border:1px solid var(--green); }
+    .status-closed { background:var(--red-dim); color:var(--red); border:1px solid var(--red); }
+    .fight-body { padding:16px; }
+    .fight-sides { display:flex; gap:8px; }
+    .fight-side { flex:1; text-align:center; padding:14px 8px; border-radius:10px; cursor:pointer; font-weight:700; font-size:14px; transition:all 0.2s; border:2px solid transparent; user-select:none; }
+    .fight-side.verde { background:var(--green-dim); color:var(--green); }
+    .fight-side.verde.selected { border-color:var(--green); box-shadow:0 0 16px var(--green-glow); transform:scale(1.02); }
+    .fight-side.rojo { background:var(--red-dim); color:var(--red); }
+    .fight-side.rojo.selected { border-color:var(--red); box-shadow:0 0 16px var(--red-glow); transform:scale(1.02); }
+    .fight-side:active { transform:scale(0.97); }
+    .fight-side .side-weight { font-size:10px; color:var(--text3); margin-top:4px; font-weight:400; }
+    .fight-side .side-odd { font-size:11px; margin-top:4px; opacity:0.7; }
+    .fight-vs { color:var(--text4); font-size:11px; display:flex; align-items:center; padding:0 4px; font-weight:700; }
+    .bet-row { display:none; flex-direction:column; gap:8px; padding:12px 16px; border-top:1px solid var(--border); background:var(--bg); }
+    .bet-row.show { display:flex; }
+    .bet-presets { display:flex; gap:6px; flex-wrap:wrap; }
+    .bet-presets button { flex:1; min-width:60px; padding:10px 4px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; color:var(--gold); font-size:13px; font-weight:700; cursor:pointer; transition:all 0.15s; font-family:inherit; }
+    .bet-presets button:active { transform:scale(0.95); background:var(--gold); color:#000; }
+    .bet-custom { display:flex; gap:8px; }
+    .bet-custom input { flex:1; padding:12px; background:var(--surface); border:1px solid var(--border); border-radius:8px; color:var(--text); font-size:18px; text-align:center; outline:none; }
+    .bet-row input:focus { border-color:var(--gold); }
+    .bet-row button { padding:12px 24px; background:var(--gold); color:#000; border:none; border-radius:8px; font-weight:700; font-size:14px; cursor:pointer; text-transform:uppercase; letter-spacing:2px; }
+    .bet-placed { text-align:center; padding:10px 16px; font-size:13px; color:var(--text2); background:var(--bg); border-top:1px solid var(--border); }
+    .badge { display:inline-block; padding:2px 10px; border-radius:4px; font-weight:700; font-size:11px; text-transform:uppercase; letter-spacing:1px; }
+    .badge-verde { background:var(--green-dim); color:var(--green); }
+    .badge-rojo { background:var(--red-dim); color:var(--red); }
+    .history-item { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; background:var(--surface); border:1px solid var(--border); border-radius:8px; margin-bottom:6px; }
+    .result-ganada { color:var(--green); } .result-perdida { color:var(--red); } .result-devuelta { color:var(--blue); }
+    .waiting-state { text-align:center; padding:60px 20px; }
+    .waiting-state .pulse { width:60px; height:60px; border-radius:50%; background:var(--surface2); border:2px solid var(--border); margin:0 auto 16px; animation:pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{transform:scale(1);opacity:0.5;} 50%{transform:scale(1.1);opacity:1;border-color:var(--gold);} }
+    .waiting-state p { color:var(--text3); font-size:11px; text-transform:uppercase; letter-spacing:3px; }
+    .toast-wrap { position:fixed; top:max(16px, env(safe-area-inset-top)); right:max(16px, env(safe-area-inset-right)); z-index:200; }
+    .toast { background:var(--surface2); border-left:3px solid var(--gold); padding:12px 16px; margin-bottom:8px; border-radius:6px; font-size:13px; animation:slideIn 0.3s; max-width:340px; }
+    .toast.error { border-left-color:var(--red); }
+    .toast.win { border-left-color:var(--green); }
+    @keyframes slideIn { from{opacity:0;transform:translateX(20px);} to{opacity:1;transform:translateX(0);} }
+
+    .live-dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--green); animation:blink 1.5s infinite; margin-right:4px; }
+    @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+
+    /* -- Corte report -- */
+    .corte-table { width:100%; border-collapse:collapse; font-size:12px; }
+    .corte-table th { text-align:left; padding:8px; font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:1px; border-bottom:1px solid var(--border); }
+    .corte-table td { padding:8px; border-bottom:1px solid var(--border); }
+    .corte-table .num { text-align:right; font-weight:600; }
+
+    @media (max-width:480px) {
+      .stats { grid-template-columns:repeat(2, 1fr); }
+      .content { padding:12px; }
+      .saldo-hero .amount { font-size:36px; }
+      .fight-side { font-size:12px; padding:12px 6px; }
+      .emp-pl .emp-grid { grid-template-columns:repeat(2, 1fr); }
+      .bet-presets button { min-width:50px; padding:10px 2px; font-size:12px; }
+      .modal { width:94%; padding:20px 16px; }
+      .topbar { padding:10px 12px; }
+      .topbar .apodo { font-size:12px; letter-spacing:1px; }
+      .tabs { -webkit-overflow-scrolling:touch; }
+      .tab { padding:10px 12px; font-size:10px; }
+    }
+    @media (max-width:375px) {
+      .saldo-hero .amount { font-size:30px; }
+      .fight-side { font-size:11px; padding:10px 4px; }
+      .bet-presets button { font-size:11px; }
+      .stat .val { font-size:18px; }
+    }
+  </style>
+</head>
+<body>
+<div class="toast-wrap" id="toasts"></div>
+
+<!-- LOGIN -->
+<div id="login-view">
+  <div class="login-brand"><h1>PalenqueLive</h1><p>Sistema de apuestas</p></div>
+  <div class="login-box">
+    <div class="field">
+      <label class="label">ID de acceso</label>
+      <input class="input mono" type="text" id="login-id" placeholder="000000" autocomplete="off" autofocus maxlength="30">
+    </div>
+    <div class="field hidden" id="pw-field">
+      <label class="label">Clave</label>
+      <input class="input mono" type="password" id="login-pw" placeholder="........" maxlength="50">
+    </div>
+    <button class="btn" id="login-btn" onclick="doLogin()">Entrar</button>
+    <div class="error-msg" id="login-error"></div>
+    <div style="text-align:center;margin-top:24px;">
+      <span class="label" style="cursor:pointer;color:var(--text4);" onclick="toggleCasaLogin()" id="casa-toggle">Acceso Casa</span>
+    </div>
+  </div>
+</div>
+
+<!-- ================================================================ -->
+<!-- CASA (ADMIN / BANCA) -->
+<!-- ================================================================ -->
+<div class="app" id="casa-app">
+  <div class="topbar" style="border-bottom-color:var(--gold);">
+    <div><div class="apodo"><span class="live-dot"></span> LA CASA</div><div class="meta" id="casa-user"></div></div>
+    <div class="logout" onclick="logout()">Salir</div>
+  </div>
+  <div class="content">
+    <div class="stats" id="casa-stats"></div>
+    <div class="tabs" id="casa-tabs">
+      <div class="tab active" data-tab="c-control">Control</div>
+      <div class="tab" data-tab="c-empresarios">Empresarios</div>
+      <div class="tab" data-tab="c-apostadores">Apostadores</div>
+      <div class="tab" data-tab="c-apuestas">Apuestas</div>
+      <div class="tab" data-tab="c-corte">Corte</div>
+    </div>
+    <div id="tab-c-control"></div>
+    <div id="tab-c-empresarios" class="hidden"></div>
+    <div id="tab-c-apostadores" class="hidden"></div>
+    <div id="tab-c-apuestas" class="hidden"></div>
+    <div id="tab-c-corte" class="hidden"></div>
+  </div>
+</div>
+
+<!-- EMPRESARIO -->
+<div class="app" id="emp-app">
+  <div class="topbar">
+    <div><div class="apodo" id="emp-name"></div><div class="meta" id="emp-code"></div></div>
+    <div class="logout" onclick="logout()">Salir</div>
+  </div>
+  <div class="content">
+    <div class="stats" id="emp-stats"></div>
+    <div class="tabs" id="emp-tabs">
+      <div class="tab active" data-tab="usuarios">Usuarios</div>
+      <div class="tab" data-tab="puntos">Puntos</div>
+      <div class="tab" data-tab="en-juego">En juego</div>
+      <div class="tab" data-tab="historial">Historial</div>
+      <div class="tab" data-tab="reporte">Reporte</div>
+      <div class="tab" data-tab="movimientos">Movimientos</div>
+    </div>
+    <div id="tab-usuarios">
+      <div class="inline-form">
+        <input class="input input-sm" type="text" id="new-apodo" placeholder="Apodo del nuevo usuario" maxlength="50">
+        <button class="btn btn-sm" onclick="crearApostador()">+ Crear</button>
+      </div>
+      <div id="list-usuarios"></div>
+      <div style="margin-top:16px;"><button class="btn btn-sm btn-amber" onclick="empLiquidar()">Liquidar todos mis usuarios</button></div>
+    </div>
+    <div id="tab-puntos" class="hidden"><div id="list-puntos"></div></div>
+    <div id="tab-en-juego" class="hidden"><div id="list-en-juego"></div></div>
+    <div id="tab-historial" class="hidden"><div id="list-historial"></div></div>
+    <div id="tab-reporte" class="hidden"><div id="list-reporte"></div></div>
+    <div id="tab-movimientos" class="hidden"><div id="list-movimientos"></div></div>
+  </div>
+</div>
+
+<!-- APOSTADOR -->
+<div class="app" id="apo-app">
+  <div class="topbar">
+    <div><div class="apodo" id="apo-name"></div></div>
+    <div class="logout" onclick="logout()">Salir</div>
+  </div>
+  <div class="content">
+    <div class="saldo-hero">
+      <div class="label">Tu saldo</div>
+      <div class="amount mono" id="apo-saldo">0</div>
+      <div class="sub" id="apo-status">Conectando...</div>
+    </div>
+    <div id="apo-active-fight"></div>
+    <div class="label" style="margin:24px 0 12px;">Mis apuestas</div>
+    <div id="apo-historial"></div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="overlay" id="modal-puntos">
+  <div class="modal">
+    <h3 id="mp-title">Emitir puntos</h3>
+    <div style="margin-bottom:12px;"><div class="label" id="mp-user"></div></div>
+    <div class="field"><label class="label">Monto</label><input class="input mono" type="text" id="mp-monto" placeholder="0" inputmode="numeric" oninput="fmtInput(this)"></div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn" style="flex:1;" onclick="ejecutarPuntos()">Confirmar</button>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('modal-puntos')">Cancelar</button>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="modal-created">
+  <div class="modal">
+    <h3>Usuario creado</h3>
+    <div class="created-info">
+      <div class="label">Apodo</div>
+      <div style="font-weight:700;font-size:16px;margin:4px 0 12px;" id="mc-apodo"></div>
+      <div class="label">ID de acceso</div>
+      <div class="big-code mono" id="mc-code"></div>
+    </div>
+    <div style="font-size:11px;color:var(--text3);text-align:center;margin-bottom:16px;">Comparte este ID con el usuario</div>
+    <button class="btn" onclick="closeModal('modal-created')">Entendido</button>
+  </div>
+</div>
+<div class="overlay" id="modal-acreditar">
+  <div class="modal">
+    <h3 id="ma-title">Acreditar puntos</h3>
+    <div style="margin-bottom:12px;"><div class="label" id="ma-emp"></div></div>
+    <div class="field"><label class="label">Monto</label><input class="input mono" type="text" id="ma-monto" placeholder="0" inputmode="numeric" oninput="fmtInput(this)"></div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn" style="flex:1;" onclick="ejecutarAcreditar()">Confirmar</button>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('modal-acreditar')">Cancelar</button>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="modal-new-emp">
+  <div class="modal">
+    <h3>Nuevo empresario</h3>
+    <div class="field"><label class="label">Apodo</label><input class="input input-sm" type="text" id="ne-apodo" placeholder="Nombre del empresario" maxlength="50"></div>
+    <div class="field"><label class="label">Puntos iniciales (opcional)</label><input class="input input-sm mono" type="text" id="ne-puntos" placeholder="0" inputmode="numeric" oninput="fmtInput(this)"></div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn" style="flex:1;" onclick="crearEmpresario()">Crear</button>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('modal-new-emp')">Cancelar</button>
+    </div>
+    <div id="ne-result" class="hidden" style="margin-top:12px;"></div>
+  </div>
+</div>
+<div class="overlay" id="modal-reporte">
+  <div class="modal" style="max-width:500px;">
+    <h3>Reporte empresario</h3>
+    <div id="reporte-body"></div>
+    <button class="btn btn-outline" style="margin-top:16px;" onclick="closeModal('modal-reporte')">Cerrar</button>
+  </div>
+</div>
+
+<script>
+const API = '/api/v1/gaming';
+let S = JSON.parse(localStorage.getItem('gs') || 'null');
+let pollTimer = null, modalCtx = null, selectedSides = {}, lastPoolState = null, casaLoginMode = false;
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { const d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
+function fmt(n) { return Number(n || 0).toLocaleString('es-MX'); }
+function fmtInput(el) {
+  const pos = el.selectionStart;
+  const raw = el.value.replace(/[^0-9]/g, '');
+  if (!raw) { el.value = ''; return; }
+  const num = parseInt(raw, 10);
+  const formatted = num.toLocaleString('es-MX');
+  el.value = formatted;
+  const diff = formatted.length - raw.length;
+  const newPos = Math.min(pos + diff, formatted.length);
+  el.setSelectionRange(newPos, newPos);
+}
+function parseInput(el) {
+  const raw = (typeof el === 'string' ? el : el?.value || '').replace(/[^0-9.]/g, '');
+  return parseFloat(raw) || 0;
+}
+function toast(msg, type) {
+  const el = document.createElement('div');
+  el.className = 'toast' + (type === 'error' ? ' error' : type === 'win' ? ' win' : '');
+  el.textContent = msg; $('toasts').appendChild(el); setTimeout(() => el.remove(), 4000);
+}
+async function api(path, method, body) {
+  const opts = { method: method || 'GET', headers: { 'Content-Type': 'application/json' } };
+  if (S?.token) opts.headers['Authorization'] = 'Bearer ' + S.token;
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(API + path, opts);
+  const data = await r.json();
+  if (!data.success) {
+    const msg = data.error?.message || data.error || 'Error';
+    if (r.status === 401 || msg.toLowerCase().includes('token')) {
+      if (pollTimer) clearInterval(pollTimer);
+      localStorage.removeItem('gaming_session');
+      S = null;
+      location.reload();
+      return;
+    }
+    throw new Error(msg);
+  }
+  return data;
+}
+function openModal(id) { $(id).classList.add('active'); }
+function closeModal(id) { $(id).classList.remove('active'); }
+
+// -- Init --
+(function init() {
+  if (S?.tipo === 'casa') showCasa();
+  else if (S?.tipo === 'empresario') showEmpresario();
+  else if (S?.tipo === 'apostador') showApostador();
+})();
+
+// -- Login --
+function toggleCasaLogin() {
+  casaLoginMode = !casaLoginMode;
+  $('login-id').placeholder = casaLoginMode ? 'correo@admin' : '000000';
+  $('pw-field').classList.toggle('hidden', !casaLoginMode);
+  $('casa-toggle').textContent = casaLoginMode ? 'Acceso usuario' : 'Acceso Casa';
+  $('casa-toggle').style.color = casaLoginMode ? 'var(--gold)' : 'var(--text4)';
+}
+$('login-id').addEventListener('input', e => { if (!casaLoginMode) $('pw-field').classList.toggle('hidden', !e.target.value.trim().toUpperCase().startsWith('EMP')); });
+$('login-id').addEventListener('keydown', e => { if (e.key === 'Enter') { $('pw-field').classList.contains('hidden') ? doLogin() : $('login-pw').focus(); } });
+$('login-pw').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+async function doLogin() {
+  const id = $('login-id').value.trim(), pw = $('login-pw').value;
+  $('login-error').textContent = '';
+  if (!id) return;
+  $('login-btn').disabled = true;
+  try {
+    if (casaLoginMode) {
+      const res = await api('/admin/login', 'POST', { email: id, password: pw });
+      S = res.data; localStorage.setItem('gs', JSON.stringify(S)); showCasa();
+    } else {
+      if (id.toUpperCase().startsWith('EMP') && !pw) { $('pw-field').classList.remove('hidden'); $('login-pw').focus(); $('login-btn').disabled = false; return; }
+      const res = await api('/login', 'POST', { codigo: id, password: pw || undefined });
+      S = res.data; localStorage.setItem('gs', JSON.stringify(S));
+      S.tipo === 'empresario' ? showEmpresario() : showApostador();
+    }
+  } catch (e) { $('login-error').textContent = e.message; }
+  finally { $('login-btn').disabled = false; }
+}
+function logout() { S = null; localStorage.removeItem('gs'); if (pollTimer) clearInterval(pollTimer); location.reload(); }
+
+// ================================================================
+// CASA
+// ================================================================
+function showCasa() {
+  $('login-view').classList.add('hidden'); $('casa-app').classList.add('active');
+  $('casa-user').textContent = S.email || ''; document.title = 'LA CASA - PalenqueLive';
+  $('casa-tabs').querySelectorAll('.tab').forEach(t => { t.onclick = () => switchCasaTab(t.dataset.tab); });
+  loadCasaDashboard(); loadCasaControl();
+  pollTimer = setInterval(() => {
+    loadCasaDashboard();
+    const at = document.querySelector('#casa-tabs .tab.active')?.dataset.tab;
+    if (at === 'c-control') loadCasaControl();
+    if (at === 'c-apuestas') loadCasaApuestas();
+    if (at === 'c-empresarios') loadCasaEmpresarios();
+  }, 4000);
+}
+
+function switchCasaTab(tab) {
+  $('casa-tabs').querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  ['c-control','c-empresarios','c-apostadores','c-apuestas','c-corte'].forEach(t => $('tab-' + t).classList.toggle('hidden', t !== tab));
+  if (tab === 'c-control') loadCasaControl();
+  if (tab === 'c-empresarios') loadCasaEmpresarios();
+  if (tab === 'c-apostadores') loadCasaApostadores();
+  if (tab === 'c-apuestas') loadCasaApuestas();
+  if (tab === 'c-corte') loadCasaCorte();
+}
+
+async function loadCasaDashboard() {
+  try {
+    const r = await api('/admin/dashboard');
+    const d = r.data;
+    const resultado = parseFloat(d.total_acreditado) - parseFloat(d.total_debitado) - parseFloat(d.saldo_empresarios) - parseFloat(d.saldo_apostadores) - parseFloat(d.monto_en_juego);
+    $('casa-stats').innerHTML = `
+      <div class="stat" style="border-color:var(--gold);"><div class="label">Comisiones</div><div class="val mono gold">${fmt(d.comisiones_acumuladas)}</div></div>
+      <div class="stat"><div class="label">En juego</div><div class="val mono amber">${fmt(d.monto_en_juego)}</div></div>
+      <div class="stat"><div class="label">Circulante</div><div class="val mono">${fmt(parseFloat(d.saldo_empresarios) + parseFloat(d.saldo_apostadores))}</div></div>
+      <div class="stat"><div class="label">Acreditado</div><div class="val mono">${fmt(d.total_acreditado)}</div></div>
+      <div class="stat"><div class="label">Empresarios</div><div class="val">${d.empresarios_activos}/${d.total_empresarios}</div></div>
+      <div class="stat"><div class="label">Apostadores</div><div class="val">${d.total_apostadores}</div></div>`;
+  } catch (e) { console.error(e); }
+}
+
+// -- Control (Peleas + Pools) --
+async function loadCasaControl() {
+  try {
+    const r = await api('/admin/peleas-disponibles');
+    const el = $('tab-c-control');
+    if (!r.data.length) { el.innerHTML = '<div class="empty">No hay peleas en el evento actual</div>'; return; }
+
+    // Classify fights
+    const activas = r.data.filter(p => p.pool_estado === 'abierta' || p.pool_estado === 'cerrada');
+    const pendientes = r.data.filter(p => !p.pool_estado || p.pool_estado === 'cancelada');
+    const resueltas = r.data.filter(p => p.pool_estado === 'resuelta');
+
+    let html = '';
+
+    // === ACTIVE FIGHT (prominent) ===
+    activas.forEach(p => {
+      const ps = p.pool_estado;
+      const total = parseFloat(p.total_verde||0) + parseFloat(p.total_rojo||0);
+      const pctV = total > 0 ? Math.round(parseFloat(p.total_verde||0) / total * 100) : 50;
+      const badge = ps === 'abierta' ? '<span class="psb psb-abierta">ABIERTA</span>' : '<span class="psb psb-cerrada">CERRADA</span>';
+
+      let actions = '';
+      if (ps === 'abierta')
+        actions = `<div style="text-align:center;padding:10px;border:1px solid var(--green);border-radius:8px;background:rgba(16,185,129,0.05);">
+          <div style="font-size:13px;color:var(--green);font-weight:600;letter-spacing:1px;">RECIBIENDO APUESTAS</div>
+          <div style="font-size:11px;color:var(--text4);margin-top:2px;">Se cierra al iniciar pelea desde GenesisPro</div>
+        </div>`;
+      else if (ps === 'cerrada')
+        actions = `<div style="text-align:center;padding:10px;border:1px dashed var(--amber);border-radius:8px;background:rgba(245,158,11,0.05);">
+          <div style="font-size:13px;color:var(--amber);font-weight:600;letter-spacing:1px;">ESPERANDO RESULTADO...</div>
+          <div style="font-size:11px;color:var(--text4);margin-top:2px;">Se resuelve al declarar ganador desde GenesisPro</div>
+        </div>`;
+
+      html += `<div class="pool-ctrl pool-${ps}" style="border:2px solid ${ps==='abierta'?'var(--green)':'var(--amber)'};margin-bottom:20px;">
+        <div class="pc-header"><span class="pc-num" style="font-size:18px;">PELEA ${p.numero_pelea}</span>${badge}</div>
+        <div class="pc-fighters">
+          <div class="pc-side verde" style="padding:16px 12px;"><div style="font-size:15px;font-weight:700;">${esc(p.placa_verde)}</div><div style="font-size:12px;color:var(--text3);margin-top:4px;">${p.peso_verde?Math.round(p.peso_verde)+'g':''}</div></div>
+          <div class="pc-vs">VS</div>
+          <div class="pc-side rojo" style="padding:16px 12px;"><div style="font-size:15px;font-weight:700;">${esc(p.placa_rojo)}</div><div style="font-size:12px;color:var(--text3);margin-top:4px;">${p.peso_rojo?Math.round(p.peso_rojo)+'g':''}</div></div>
+        </div>
+        <div class="pc-bar" style="height:28px;margin:8px 0;"><div class="pc-bar-v" style="width:${pctV}%;line-height:28px;"><span>${total>0?fmt(p.total_verde):''}</span></div><div class="pc-bar-r" style="width:${100-pctV}%;line-height:28px;"><span>${total>0?fmt(p.total_rojo):''}</span></div></div>
+        <div class="pc-info" style="margin-bottom:12px;"><span>Pool: <span class="mono" style="font-size:18px;color:var(--gold);">${fmt(total)}</span></span><span>${p.apostadores_count||0} apuestas</span></div>
+        <div class="pc-actions">${actions}</div>
+      </div>`;
+    });
+
+    // === PENDING FIGHTS (compact queue) ===
+    if (pendientes.length > 0) {
+      html += `<div style="margin:16px 0 10px;display:flex;align-items:center;gap:8px;">
+        <span style="font-size:11px;letter-spacing:2px;color:var(--text3);text-transform:uppercase;">Pendientes</span>
+        <span style="font-size:11px;color:var(--text4);">(${pendientes.length})</span></div>`;
+      html += '<div style="display:flex;flex-direction:column;gap:6px;">';
+      pendientes.forEach(p => {
+        html += `<div style="display:flex;align-items:center;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;gap:10px;">
+          <span class="mono" style="color:var(--text3);font-size:12px;min-width:24px;">#${p.numero_pelea}</span>
+          <span style="flex:1;font-size:13px;color:var(--green);font-weight:600;">${esc(p.placa_verde)}</span>
+          <span style="font-size:10px;color:var(--text4);">vs</span>
+          <span style="flex:1;font-size:13px;color:var(--red);font-weight:600;text-align:right;">${esc(p.placa_rojo)}</span>
+          <span style="font-size:11px;color:var(--text4);min-width:40px;text-align:right;">${p.peso_verde?Math.round(p.peso_verde)+'g':''}</span>
+          <span style="font-size:10px;color:var(--text4);min-width:50px;text-align:right;">En cola</span>
+        </div>`;
+      });
+      html += '</div>';
+    }
+
+    // === RESOLVED FIGHTS (collapsible) ===
+    if (resueltas.length > 0) {
+      html += `<details style="margin-top:20px;">
+        <summary style="cursor:pointer;font-size:11px;letter-spacing:2px;color:var(--text4);text-transform:uppercase;padding:8px 0;">
+          Resueltas (${resueltas.length}) ▾
+        </summary><div style="display:flex;flex-direction:column;gap:4px;margin-top:8px;">`;
+      resueltas.forEach(p => {
+        const res = p.pool_resultado;
+        const resColor = res === 'verde' ? 'var(--green)' : res === 'rojo' ? 'var(--red)' : 'var(--text3)';
+        const resLabel = res === 'verde' ? 'VERDE' : res === 'rojo' ? 'ROJO' : res === 'tabla' ? 'TABLA' : 'CANC';
+        html += `<div style="display:flex;align-items:center;background:var(--bg2);border-radius:6px;padding:8px 12px;gap:8px;opacity:0.7;">
+          <span class="mono" style="color:var(--text4);font-size:11px;min-width:24px;">#${p.numero_pelea}</span>
+          <span style="flex:1;font-size:12px;color:var(--text2);">${esc(p.placa_verde)} vs ${esc(p.placa_rojo)}</span>
+          <span style="font-size:11px;font-weight:700;color:${resColor};letter-spacing:1px;">${resLabel}</span>
+        </div>`;
+      });
+      html += '</div></details>';
+    }
+
+    el.innerHTML = html;
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function casaPoolAbrir(id) { try { await api('/pool/abrir','POST',{pelea_id:id}); toast('Pool abierta'); loadCasaControl(); loadCasaDashboard(); } catch(e){toast(e.message,'error');} }
+async function casaPoolCerrar(id) { try { await api('/pool/cerrar','POST',{pelea_id:id}); toast('Pool cerrada'); loadCasaControl(); loadCasaDashboard(); } catch(e){toast(e.message,'error');} }
+async function casaPoolResolver(id, res) {
+  if (!confirm(`Resolver: ${res.toUpperCase()}?`)) return;
+  try {
+    const r = await api('/pool/resolver','POST',{pelea_id:id, resultado:res});
+    const d = r.data;
+    if (d.skipped) toast(d.message);
+    else if (d.devueltas !== undefined) toast(`Devueltas: ${d.devueltas} apuestas`);
+    else toast(`${res.toUpperCase()} | Comision: ${fmt(d.comision)} | x${d.multiplicador}`, 'win');
+    loadCasaControl(); loadCasaDashboard();
+  } catch(e){toast(e.message,'error');}
+}
+
+// -- Empresarios --
+async function loadCasaEmpresarios() {
+  try {
+    const [empRes, corteRes] = await Promise.all([api('/empresarios'), api('/admin/corte-general')]);
+    const el = $('tab-c-empresarios');
+    let html = `<button class="btn btn-sm btn-gold" style="margin-bottom:16px;" onclick="openModal('modal-new-emp')">+ Nuevo empresario</button>`;
+    if (!empRes.data.length) { el.innerHTML = html + '<div class="empty">Sin empresarios</div>'; return; }
+
+    const corteMap = {};
+    (corteRes.data.empresarios || []).forEach(e => corteMap[e.id] = e);
+
+    html += empRes.data.map(e => {
+      const c = corteMap[e.id] || {};
+      const circulante = parseFloat(e.saldo_puntos) + parseFloat(c.saldo_apostadores || 0) + parseFloat(c.en_juego || 0);
+      const acreditado = parseFloat(c.acreditado || 0);
+      const resultadoCasa = acreditado - parseFloat(c.debitado || 0) - circulante;
+      return `<div class="emp-pl">
+        <div class="emp-header">
+          <div><div class="emp-name">${esc(e.apodo)} ${!e.activo?'<span style="color:var(--red);font-size:10px;">INACTIVO</span>':''}</div><div class="emp-code mono">${esc(e.codigo)} · ${e.total_apostadores} usuarios</div></div>
+        </div>
+        <div class="emp-grid">
+          <div class="emp-cell"><div class="cv mono" style="color:var(--gold)">${fmt(e.saldo_puntos)}</div><div class="cl">Saldo emp</div></div>
+          <div class="emp-cell"><div class="cv mono">${fmt(c.saldo_apostadores||0)}</div><div class="cl">En usuarios</div></div>
+          <div class="emp-cell"><div class="cv mono" style="color:var(--amber)">${fmt(c.en_juego||0)}</div><div class="cl">En juego</div></div>
+          <div class="emp-cell"><div class="cv mono">${fmt(acreditado)}</div><div class="cl">Acreditado</div></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div><span class="label">Circulante:</span> <span class="mono" style="font-weight:700;">${fmt(circulante)}</span></div>
+          <div><span class="label">P&L Casa:</span> <span class="mono" style="font-weight:700;color:${resultadoCasa >= 0 ? 'var(--green)' : 'var(--red)'};">${resultadoCasa >= 0 ? '+' : ''}${fmt(resultadoCasa)}</span></div>
+        </div>
+        <div class="emp-actions">
+          <button class="btn btn-xs btn-green" onclick="openAcreditar('${e.id}','${esc(e.apodo)}','acreditar')">+ Acreditar</button>
+          <button class="btn btn-xs btn-red" onclick="openAcreditar('${e.id}','${esc(e.apodo)}','debitar')">- Debitar</button>
+          <button class="btn btn-xs btn-amber" onclick="casaLiquidarEmp('${e.id}','${esc(e.apodo)}')">Liquidar</button>
+          <button class="btn btn-xs btn-outline" onclick="casaResetPw('${e.id}','${esc(e.apodo)}')">Reset clave</button>
+          <button class="btn btn-xs btn-outline" onclick="casaReporteEmp('${e.id}')">Reporte</button>
+        </div>
+      </div>`;
+    }).join('');
+    el.innerHTML = html;
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+function openAcreditar(id, apodo, tipo) {
+  modalCtx = { empId: id, tipo };
+  $('ma-title').textContent = tipo === 'acreditar' ? 'Acreditar puntos' : 'Debitar puntos';
+  $('ma-emp').textContent = apodo; $('ma-monto').value = '';
+  openModal('modal-acreditar'); setTimeout(() => $('ma-monto').focus(), 100);
+}
+async function ejecutarAcreditar() {
+  if (!modalCtx) return;
+  const monto = parseInput($('ma-monto'));
+  if (!monto || monto <= 0) return toast('Monto invalido', 'error');
+  try {
+    await api('/empresarios/' + modalCtx.empId + '/acreditar', 'POST', { monto, tipo: modalCtx.tipo });
+    toast(modalCtx.tipo === 'acreditar' ? `+${fmt(monto)} acreditados` : `-${fmt(monto)} debitados`);
+    closeModal('modal-acreditar'); loadCasaEmpresarios(); loadCasaDashboard();
+  } catch (e) { toast(e.message, 'error'); }
+}
+$('ma-monto').addEventListener('keydown', e => { if (e.key === 'Enter') ejecutarAcreditar(); });
+
+async function crearEmpresario() {
+  const apodo = $('ne-apodo').value.trim();
+  if (!apodo) return toast('Escribe un apodo', 'error');
+  try {
+    const r = await api('/empresarios', 'POST', { apodo });
+    const d = r.data;
+    // Auto-acreditar si hay puntos
+    const puntos = parseInput($('ne-puntos'));
+    if (puntos > 0) {
+      await api('/empresarios/' + d.id + '/acreditar', 'POST', { monto: puntos, tipo: 'acreditar', descripcion: 'Acreditacion inicial' });
+    }
+    $('ne-result').classList.remove('hidden');
+    $('ne-result').innerHTML = `<div class="created-info">
+      <div class="label">Codigo</div><div class="big-code mono">${esc(d.codigo)}</div>
+      <div class="label" style="margin-top:8px;">Contrasena</div><div class="big-code mono" style="font-size:20px;">${esc(d.password)}</div>
+      ${puntos > 0 ? `<div style="margin-top:8px;font-size:12px;color:var(--gold);">+ ${fmt(puntos)} puntos acreditados</div>` : ''}
+    </div>`;
+    $('ne-apodo').value = ''; $('ne-puntos').value = '';
+    loadCasaEmpresarios(); loadCasaDashboard();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function casaLiquidarEmp(id, apodo) {
+  if (!confirm(`Liquidar a ${apodo}? Se recogen todos los puntos de sus apostadores y se debita todo.`)) return;
+  try {
+    const r = await api('/admin/liquidar-empresario/' + id, 'POST');
+    const d = r.data;
+    toast(`${apodo} liquidado: ${fmt(d.total_liquidado)} puntos recogidos${d.apostadores_skipped ? ` (${d.apostadores_skipped} con apuestas activas)` : ''}`, 'win');
+    loadCasaEmpresarios(); loadCasaDashboard();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function casaResetPw(id, apodo) {
+  if (!confirm(`Reset clave de ${apodo}?`)) return;
+  try {
+    const r = await api('/admin/reset-password/' + id, 'POST');
+    toast(`Nueva clave de ${apodo}: ${r.data.password}`);
+    alert(`NUEVA CLAVE\n\nEmpresario: ${r.data.apodo}\nCodigo: ${r.data.codigo}\nClave: ${r.data.password}`);
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function casaReporteEmp(id) {
+  try {
+    const r = await api('/admin/reporte-empresario/' + id);
+    const d = r.data, e = d.empresario, m = d.movimientos, a = d.apuestas, s = d.resumen;
+    let html = `<div style="margin-bottom:16px;">
+      <div style="font-size:16px;font-weight:700;">${esc(e.apodo)}</div>
+      <div class="mono" style="font-size:11px;color:var(--text3);">${esc(e.codigo)} · Saldo: <span style="color:var(--gold)">${fmt(e.saldo_puntos)}</span></div>
+    </div>
+    <table class="corte-table">
+      <tr><td>Total acreditado</td><td class="num mono">${fmt(s.total_acreditado)}</td></tr>
+      <tr><td>Total debitado</td><td class="num mono" style="color:var(--red)">${fmt(s.total_debitado)}</td></tr>
+      <tr><td>Saldo empresario</td><td class="num mono">${fmt(s.saldo_empresario)}</td></tr>
+      <tr><td>Saldo en apostadores</td><td class="num mono">${fmt(s.saldo_apostadores)}</td></tr>
+      <tr><td>En juego</td><td class="num mono" style="color:var(--amber)">${fmt(s.en_juego)}</td></tr>
+      <tr style="border-top:2px solid var(--gold);"><td style="font-weight:700;">Circulante total</td><td class="num mono" style="font-weight:700;color:var(--gold)">${fmt(s.circulante)}</td></tr>
+      <tr><td style="font-weight:700;">Diferencia (ganancia casa)</td><td class="num mono" style="font-weight:700;color:${s.diferencia >= 0 ? 'var(--green)' : 'var(--red)'}">${s.diferencia >= 0 ? '+' : ''}${fmt(s.diferencia)}</td></tr>
+    </table>
+    <div class="section-title" style="margin-top:16px;">Apuestas</div>
+    <table class="corte-table">
+      <tr><td>Total apuestas</td><td class="num">${a.total_apuestas}</td></tr>
+      <tr><td>Ganadas</td><td class="num" style="color:var(--green)">${a.ganadas}</td></tr>
+      <tr><td>Perdidas</td><td class="num" style="color:var(--red)">${a.perdidas}</td></tr>
+      <tr><td>Devueltas</td><td class="num">${a.devueltas}</td></tr>
+      <tr><td>Activas</td><td class="num" style="color:var(--amber)">${a.activas}</td></tr>
+    </table>`;
+    if (d.apostadores.length) {
+      html += `<div class="section-title" style="margin-top:16px;">Apostadores (${d.apostadores.length})</div>`;
+      html += d.apostadores.map(ap => `<div style="display:flex;justify-content:space-between;padding:4px 0;font-size:12px;border-bottom:1px solid var(--border);">
+        <span>${esc(ap.apodo)} <span class="mono" style="font-size:10px;color:var(--text3)">${esc(ap.codigo)}</span></span>
+        <span class="mono" style="color:var(--gold);font-weight:600;">${fmt(ap.saldo_puntos)}</span>
+      </div>`).join('');
+    }
+    $('reporte-body').innerHTML = html;
+    openModal('modal-reporte');
+  } catch (e) { toast(e.message, 'error'); }
+}
+async function casaReporteDetallado() {
+  try {
+    const r = await api('/admin/reporte-detallado');
+    const d = r.data, t = d.totales;
+    let html = `<div style="margin-bottom:16px;">
+      <div style="font-size:16px;font-weight:700;">Reporte General de Apuestas</div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:16px;">
+      <div style="text-align:center;padding:8px;background:var(--bg);border-radius:6px;"><div class="mono" style="font-size:18px;font-weight:700;">${t.total_apuestas}</div><div style="font-size:9px;color:var(--text3);text-transform:uppercase;">Apuestas</div></div>
+      <div style="text-align:center;padding:8px;background:var(--bg);border-radius:6px;"><div class="mono" style="font-size:18px;font-weight:700;color:var(--gold);">${fmt(t.volumen_apostado)}</div><div style="font-size:9px;color:var(--text3);text-transform:uppercase;">Volumen</div></div>
+      <div style="text-align:center;padding:8px;background:var(--bg);border-radius:6px;"><div class="mono" style="font-size:18px;font-weight:700;color:var(--green);">${fmt(t.comisiones_totales)}</div><div style="font-size:9px;color:var(--text3);text-transform:uppercase;">Comisiones</div></div>
+    </div>`;
+    const byPelea = {};
+    d.apuestas.forEach(a => { if (!byPelea[a.numero_pelea]) byPelea[a.numero_pelea] = { pelea: a, bets: [] }; byPelea[a.numero_pelea].bets.push(a); });
+    Object.values(byPelea).forEach(g => {
+      const p = g.pelea;
+      const resColor = p.pool_resultado === 'verde' ? 'var(--green)' : p.pool_resultado === 'rojo' ? 'var(--red)' : 'var(--text3)';
+      const resLabel = p.pool_resultado ? p.pool_resultado.toUpperCase() : 'EN CURSO';
+      html += `<div style="margin-top:12px;padding:10px;background:var(--surface);border:1px solid var(--border);border-radius:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <div><span style="font-weight:700;font-size:13px;">Pelea ${p.numero_pelea}</span><br><span style="font-size:10px;color:var(--text3);">${esc(p.placa_verde)} vs ${esc(p.placa_rojo)}</span></div>
+          <span style="font-size:10px;font-weight:700;color:${resColor};">${resLabel}</span>
+        </div>
+        ${p.comision_total > 0 ? `<div style="font-size:10px;color:var(--gold);margin-bottom:6px;">Comision: ${fmt(p.comision_total)} (${p.comision_pct}%)</div>` : ''}
+        <table style="width:100%;border-collapse:collapse;font-size:11px;">
+          <tr style="color:var(--text3);"><th style="text-align:left;padding:4px;">Apostador</th><th style="text-align:center;padding:4px;">Lado</th><th style="text-align:right;padding:4px;">Monto</th><th style="text-align:right;padding:4px;">Result.</th></tr>
+          ${g.bets.map(b => {
+            const sc = b.eleccion === 'verde' ? 'var(--green)' : 'var(--red)';
+            const rc = {ganada:'var(--green)',perdida:'var(--red)',devuelta:'var(--blue)',activa:'var(--amber)'};
+            const rl = b.estado === 'ganada' ? '+'+fmt(b.ganancia) : b.estado === 'perdida' ? fmt(b.ganancia) : b.estado === 'devuelta' ? 'DEV' : 'ACTIVA';
+            return `<tr style="border-top:1px solid var(--border);">
+              <td style="padding:4px;font-weight:600;">${esc(b.apostador_apodo)}</td>
+              <td style="padding:4px;text-align:center;color:${sc};font-weight:700;">${b.eleccion.toUpperCase()}</td>
+              <td style="padding:4px;text-align:right;" class="mono">${fmt(b.monto)}</td>
+              <td style="padding:4px;text-align:right;color:${rc[b.estado]};font-weight:700;" class="mono">${rl}</td>
+            </tr>`;
+          }).join('')}
+        </table>
+      </div>`;
+    });
+    $('reporte-body').innerHTML = html;
+    openModal('modal-reporte');
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+// -- Apostadores (admin) --
+async function loadCasaApostadores() {
+  try {
+    const r = await api('/admin/all-apostadores');
+    const el = $('tab-c-apostadores');
+    if (!r.data.length) { el.innerHTML = '<div class="empty">Sin apostadores</div>'; return; }
+    el.innerHTML = r.data.map(a => `<div class="card">
+      <div class="card-row">
+        <div>
+          <div class="name">${esc(a.apodo)} ${!a.activo?'<span style="color:var(--red);font-size:10px;">INACTIVO</span>':''}</div>
+          <div class="code mono">${esc(a.codigo)} · de ${esc(a.empresario_apodo)} (${esc(a.empresario_codigo)})</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="saldo mono">${fmt(a.saldo_puntos)}</div>
+          ${a.apuestas_activas > 0 ? `<div style="font-size:10px;color:var(--amber);">${a.apuestas_activas} apuestas · ${fmt(a.monto_en_juego)}</div>` : ''}
+        </div>
+      </div>
+    </div>`).join('');
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+// -- Apuestas live --
+async function loadCasaApuestas() {
+  try {
+    const r = await api('/admin/apuestas');
+    const el = $('tab-c-apuestas');
+    if (!r.data.length) { el.innerHTML = '<div class="empty">Sin apuestas</div>'; return; }
+    const activas = r.data.filter(a => a.estado === 'activa');
+    const resueltas = r.data.filter(a => a.estado !== 'activa');
+    let html = '';
+    if (activas.length) {
+      html += `<div class="section-title"><span class="live-dot"></span> En juego (${activas.length})</div>`;
+      html += activas.map(a => {
+        const color = a.eleccion === 'verde' ? 'var(--green)' : 'var(--red)';
+        return `<div class="card" style="border-left:3px solid ${color};"><div class="card-row">
+          <div>
+            <div style="font-size:12px;font-weight:600;">${esc(a.apostador_apodo)} <span class="code">${esc(a.apostador_codigo)}</span></div>
+            <div style="font-size:10px;color:var(--text3);margin-top:2px;">Pelea ${a.numero_pelea} · <span style="color:${color};font-weight:700;">${a.eleccion.toUpperCase()}</span> · Emp: ${esc(a.empresario_apodo)}</div>
+          </div>
+          <div class="mono" style="font-weight:700;font-size:16px;color:${color}">${fmt(a.monto)}</div>
+        </div></div>`;
+      }).join('');
+    }
+    if (resueltas.length) {
+      html += `<div class="section-title">Historial (${resueltas.length})</div>`;
+      html += resueltas.slice(0, 50).map(a => {
+        const colors = {ganada:'var(--green)',perdida:'var(--red)',devuelta:'var(--blue)'};
+        const labels = {ganada:'+'+fmt(a.ganancia),perdida:'-'+fmt(a.monto),devuelta:'DEV '+fmt(a.monto)};
+        return `<div class="card"><div class="card-row">
+          <div><div style="font-size:12px;font-weight:600;">${esc(a.apostador_apodo)} <span class="code">${esc(a.apostador_codigo)}</span></div>
+          <div style="font-size:10px;color:var(--text3);margin-top:2px;">Pelea ${a.numero_pelea} · ${a.eleccion.toUpperCase()} · ${esc(a.empresario_apodo)}</div></div>
+          <div><div class="mono" style="font-weight:700;color:${colors[a.estado]||'var(--text3)'}">${labels[a.estado]||a.estado}</div>
+          <div style="font-size:9px;color:var(--text4);text-align:right;text-transform:uppercase;">${a.estado}</div></div>
+        </div></div>`;
+      }).join('');
+    }
+    el.innerHTML = html || '<div class="empty">Sin apuestas</div>';
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+// -- Corte general --
+async function loadCasaCorte() {
+  try {
+    const r = await api('/admin/corte-general');
+    const d = r.data, g = d.global;
+    const el = $('tab-c-corte');
+    let html = `
+      <div class="stats" style="margin-bottom:20px;">
+        <div class="stat" style="border-color:var(--gold);"><div class="label">Acreditado</div><div class="val mono">${fmt(g.total_acreditado)}</div></div>
+        <div class="stat"><div class="label">Debitado</div><div class="val mono red">${fmt(g.total_debitado)}</div></div>
+        <div class="stat"><div class="label">Circulante</div><div class="val mono amber">${fmt(g.saldo_en_sistema)}</div></div>
+        <div class="stat"><div class="label">Comisiones</div><div class="val mono gold">${fmt(g.comisiones)}</div></div>
+        <div class="stat"><div class="label">Volumen total</div><div class="val mono">${fmt(g.volumen_total)}</div></div>
+        <div class="stat" style="border-color:${g.resultado_casa>=0?'var(--green)':'var(--red)'}"><div class="label">Resultado casa</div><div class="val mono" style="color:${g.resultado_casa>=0?'var(--green)':'var(--red)'};">${g.resultado_casa>=0?'+':''}${fmt(g.resultado_casa)}</div></div>
+      </div>
+      <div class="section-title">Por empresario</div>
+      <table class="corte-table">
+        <tr><th>Empresario</th><th style="text-align:right;">Acred.</th><th style="text-align:right;">Circ.</th><th style="text-align:right;">P&L Casa</th></tr>
+        ${d.empresarios.map(e => `<tr>
+          <td><strong>${esc(e.apodo)}</strong> <span style="color:var(--text3);font-size:10px;">${esc(e.codigo)}</span></td>
+          <td class="num mono">${fmt(e.acreditado)}</td>
+          <td class="num mono" style="color:var(--amber)">${fmt(e.circulante)}</td>
+          <td class="num mono" style="color:${e.resultado_casa>=0?'var(--green)':'var(--red)'};">${e.resultado_casa>=0?'+':''}${fmt(e.resultado_casa)}</td>
+        </tr>`).join('')}
+      </table>
+      <div style="margin-top:24px;padding-top:16px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:10px;">
+        <button class="btn btn-gold" onclick="casaReporteDetallado()">REPORTE DETALLADO</button>
+        <button class="btn btn-red" onclick="casaCorteTotal()">CORTE TOTAL — Liquidar todo</button>
+        <div style="font-size:10px;color:var(--text3);margin-top:4px;text-align:center;">Debita todos los empresarios y apostadores a 0. Solo funciona si no hay pools activos.</div>
+      </div>`;
+    el.innerHTML = html;
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function casaCorteTotal() {
+  if (!confirm('CORTE TOTAL: Se liquidara TODO el sistema. Todos los saldos a 0. Continuar?')) return;
+  if (!confirm('CONFIRMAR: Esta accion es irreversible. Proceder?')) return;
+  try {
+    const r = await api('/admin/corte-total', 'POST');
+    const d = r.data;
+    toast(`CORTE TOTAL: ${fmt(d.total_liquidado)} puntos liquidados de ${d.empresarios.length} empresarios`, 'win');
+    loadCasaDashboard(); loadCasaCorte();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+// ================================================================
+// EMPRESARIO
+// ================================================================
+function showEmpresario() {
+  $('login-view').classList.add('hidden'); $('emp-app').classList.add('active');
+  $('emp-name').textContent = S.apodo; document.title = S.apodo + ' - PalenqueLive';
+  $('emp-tabs').querySelectorAll('.tab').forEach(t => { t.onclick = () => switchEmpTab(t.dataset.tab); });
+  loadEmpDashboard(); loadUsuarios();
+  pollTimer = setInterval(() => { loadEmpDashboard(); const at = document.querySelector('#emp-tabs .tab.active')?.dataset.tab; if (at === 'en-juego') loadEnJuego(); }, 5000);
+}
+function switchEmpTab(tab) {
+  $('emp-tabs').querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  ['usuarios','puntos','en-juego','historial','reporte','movimientos'].forEach(t => $('tab-' + t).classList.toggle('hidden', t !== tab));
+  if (tab === 'usuarios') loadUsuarios(); if (tab === 'puntos') loadPuntos();
+  if (tab === 'en-juego') loadEnJuego(); if (tab === 'historial') loadHistorial(); if (tab === 'reporte') loadEmpReporte(); if (tab === 'movimientos') loadMovimientos();
+}
+async function loadEmpDashboard() {
+  try {
+    const r = await api('/dashboard'); const d = r.data;
+    const comTotal = parseFloat(d.comision_total_evento || 0);
+    const comEmp = Math.floor(comTotal * 0.07 * 100) / 100;
+    const comGenesis = comTotal - comEmp;
+    $('emp-stats').innerHTML = `
+      <div class="stat" style="border-color:var(--gold);"><div class="label">Mi saldo</div><div class="val mono gold">${fmt(d.mi_saldo)}</div></div>
+      <div class="stat"><div class="label">Distribuido</div><div class="val mono amber">${fmt(d.puntos_distribuidos)}</div></div>
+      <div class="stat"><div class="label">Usuarios</div><div class="val">${d.total_usuarios} <span style="font-size:12px;color:var(--green);">(${d.usuarios_activos})</span></div></div>
+      <div class="stat"><div class="label">En juego</div><div class="val mono amber">${fmt(d.monto_en_juego)}</div></div>
+      <div style="grid-column:1/-1;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px;margin-top:4px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span class="label">Corretaje total (comisiones)</span>
+          <span class="mono" style="font-size:18px;font-weight:700;color:var(--gold);">${fmt(comTotal)}</span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <div style="flex:1;text-align:center;padding:8px;background:var(--bg);border-radius:6px;border:1px solid var(--green);border-opacity:0.3;">
+            <div class="mono" style="font-size:16px;font-weight:700;color:var(--green);">${fmt(comEmp)}</div>
+            <div style="font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-top:2px;">Tu 7%</div>
+          </div>
+          <div style="flex:1;text-align:center;padding:8px;background:var(--bg);border-radius:6px;border:1px solid var(--amber);border-opacity:0.3;">
+            <div class="mono" style="font-size:16px;font-weight:700;color:var(--amber);">${fmt(comGenesis)}</div>
+            <div style="font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-top:2px;">GenesisPro</div>
+          </div>
+        </div>
+      </div>`;
+  } catch (e) { console.error(e); }
+}
+async function loadUsuarios() {
+  try {
+    const r = await api('/apostadores'); const list = $('list-usuarios');
+    if (!r.data.length) { list.innerHTML = '<div class="empty">Sin usuarios</div>'; return; }
+    list.innerHTML = r.data.map(a => `<div class="card"><div class="card-row">
+      <div><div class="name">${esc(a.apodo)} ${!a.activo?'<span style="color:var(--red);font-size:10px;">INACTIVO</span>':''}</div><div class="code mono">${esc(a.codigo)}</div></div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="saldo mono">${fmt(a.saldo_puntos)}</div>
+        <button class="btn btn-xs btn-outline" onclick="toggleApostador('${a.id}','${esc(a.apodo)}')">${a.activo?'&#128274;':'&#128275;'}</button>
+        <button class="btn btn-xs btn-red" onclick="eliminarApostador('${a.id}','${esc(a.apodo)}')">&#10005;</button>
+      </div>
+    </div></div>`).join('');
+  } catch (e) { toast(e.message, 'error'); }
+}
+async function crearApostador() {
+  const input = $('new-apodo'), apodo = input.value.trim();
+  if (!apodo) return toast('Escribe un apodo', 'error');
+  try {
+    const r = await api('/apostadores', 'POST', { apodo }); input.value = '';
+    $('mc-apodo').textContent = r.data.apodo; $('mc-code').textContent = r.data.codigo;
+    openModal('modal-created'); loadUsuarios(); loadEmpDashboard();
+  } catch (e) { toast(e.message, 'error'); }
+}
+async function toggleApostador(id, apodo) { try { const r = await api('/apostadores/'+id+'/toggle','PATCH'); toast(apodo+(r.data.activo?' activado':' desactivado')); loadUsuarios(); } catch(e){toast(e.message,'error');} }
+async function eliminarApostador(id, apodo) { if (!confirm('Eliminar a '+apodo+'?')) return; try { await api('/apostadores/'+id,'DELETE'); toast(apodo+' eliminado'); loadUsuarios(); loadEmpDashboard(); } catch(e){toast(e.message,'error');} }
+async function empLiquidar() {
+  if (!confirm('Recoger puntos de TODOS tus apostadores?')) return;
+  try {
+    const r = await api('/liquidar-apostadores', 'POST');
+    toast(`Recogidos: ${fmt(r.data.recogido)} puntos de ${r.data.apostadores_liquidados} usuarios`, 'win');
+    loadUsuarios(); loadEmpDashboard();
+  } catch (e) { toast(e.message, 'error'); }
+}
+async function loadPuntos() {
+  try {
+    const [apoR, dashR] = await Promise.all([api('/apostadores'), api('/dashboard')]);
+    const list = $('list-puntos'); const miSaldo = dashR.data?.mi_saldo || 0;
+    let html = `<div class="card" style="border-color:var(--gold);margin-bottom:16px;"><div class="card-row"><div><div class="label">Tu saldo</div></div><div class="saldo mono">${fmt(miSaldo)}</div></div></div>`;
+    const activos = apoR.data.filter(a => a.activo);
+    if (!activos.length) { list.innerHTML = html + '<div class="empty">Sin usuarios activos</div>'; return; }
+    html += activos.map(a => `<div class="card"><div class="card-row">
+      <div><div class="name">${esc(a.apodo)}</div><div class="code mono">${esc(a.codigo)} - Saldo: <span style="color:var(--gold)">${fmt(a.saldo_puntos)}</span></div></div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-xs btn-green" onclick="openPuntos('${a.id}','${esc(a.apodo)}','emision')">+ Emitir</button>
+        <button class="btn btn-xs btn-red" onclick="openPuntos('${a.id}','${esc(a.apodo)}','retiro')">- Retirar</button>
+      </div>
+    </div></div>`).join('');
+    list.innerHTML = html;
+  } catch (e) { toast(e.message, 'error'); }
+}
+function openPuntos(id, apodo, tipo) {
+  modalCtx = { apostadorId: id, tipo };
+  $('mp-title').textContent = tipo === 'emision' ? 'Emitir puntos' : 'Retirar puntos';
+  $('mp-user').textContent = apodo; $('mp-monto').value = '';
+  openModal('modal-puntos'); setTimeout(() => $('mp-monto').focus(), 100);
+}
+async function ejecutarPuntos() {
+  if (!modalCtx) return;
+  const monto = parseInput($('mp-monto'));
+  if (!monto || monto <= 0) return toast('Monto invalido', 'error');
+  try {
+    await api('/movimientos', 'POST', { apostador_id: modalCtx.apostadorId, tipo: modalCtx.tipo, monto });
+    toast(modalCtx.tipo === 'emision' ? `+${fmt(monto)} emitidos` : `-${fmt(monto)} retirados`);
+    closeModal('modal-puntos'); loadPuntos(); loadEmpDashboard();
+  } catch (e) { toast(e.message, 'error'); }
+}
+$('mp-monto').addEventListener('keydown', e => { if (e.key === 'Enter') ejecutarPuntos(); });
+async function loadEnJuego() {
+  try {
+    const r = await api('/apuestas-activas'); const list = $('list-en-juego');
+    if (!r.data.length) { list.innerHTML = '<div class="empty">Sin apuestas en juego</div>'; return; }
+    list.innerHTML = r.data.map(a => {
+      const color = a.eleccion === 'verde' ? 'var(--green)' : 'var(--red)';
+      return `<div class="card"><div class="card-row"><div><div class="name">${esc(a.apostador_apodo)} <span class="code">${esc(a.apostador_codigo)}</span></div>
+        <div style="font-size:11px;color:var(--text3);margin-top:2px;">Pelea ${a.numero_pelea} - <span style="color:${color};font-weight:700;">${a.eleccion.toUpperCase()}</span></div></div>
+        <div class="mono" style="font-weight:700;font-size:16px;color:${color}">${fmt(a.monto)}</div></div></div>`;
+    }).join('');
+  } catch (e) { toast(e.message, 'error'); }
+}
+async function loadHistorial() {
+  try {
+    const r = await api('/historial-apuestas'); const list = $('list-historial');
+    if (!r.data.length) { list.innerHTML = '<div class="empty">Sin historial</div>'; return; }
+    list.innerHTML = r.data.map(a => {
+      const colors = {ganada:'var(--green)',perdida:'var(--red)',devuelta:'var(--blue)'};
+      const labels = {ganada:'+'+fmt(a.ganancia),perdida:'-'+fmt(a.monto),devuelta:'&#8617; '+fmt(a.monto)};
+      return `<div class="card"><div class="card-row"><div><div class="name">${esc(a.apostador_apodo)} <span class="code">${esc(a.apostador_codigo)}</span></div>
+        <div style="font-size:11px;color:var(--text3);margin-top:2px;">Pelea ${a.numero_pelea} - ${a.eleccion.toUpperCase()}</div></div>
+        <div><div class="mono" style="font-weight:700;color:${colors[a.estado]}">${labels[a.estado]}</div><div style="font-size:9px;color:var(--text4);text-align:right;text-transform:uppercase;">${a.estado}</div></div></div></div>`;
+    }).join('');
+  } catch (e) { toast(e.message, 'error'); }
+}
+async function loadEmpReporte() {
+  try {
+    const r = await api('/reporte-empresario'); const d = r.data, t = d.totales;
+    const list = $('list-reporte');
+    let html = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:16px;">
+      <div style="text-align:center;padding:8px;background:var(--surface);border:1px solid var(--border);border-radius:6px;"><div class="mono" style="font-size:16px;font-weight:700;">${t.total_apuestas}</div><div style="font-size:9px;color:var(--text3);text-transform:uppercase;">Apuestas</div></div>
+      <div style="text-align:center;padding:8px;background:var(--surface);border:1px solid var(--border);border-radius:6px;"><div class="mono" style="font-size:16px;font-weight:700;color:var(--green);">${t.ganadas}</div><div style="font-size:9px;color:var(--text3);text-transform:uppercase;">Ganadas</div></div>
+      <div style="text-align:center;padding:8px;background:var(--surface);border:1px solid var(--border);border-radius:6px;"><div class="mono" style="font-size:16px;font-weight:700;color:var(--red);">${t.perdidas}</div><div style="font-size:9px;color:var(--text3);text-transform:uppercase;">Perdidas</div></div>
+    </div>`;
+    const byPelea = {};
+    d.apuestas.forEach(a => { if (!byPelea[a.numero_pelea]) byPelea[a.numero_pelea] = { pelea: a, bets: [] }; byPelea[a.numero_pelea].bets.push(a); });
+    Object.values(byPelea).forEach(g => {
+      const p = g.pelea;
+      const resColor = p.pool_resultado === 'verde' ? 'var(--green)' : p.pool_resultado === 'rojo' ? 'var(--red)' : 'var(--text3)';
+      const resLabel = p.pool_resultado ? p.pool_resultado.toUpperCase() : 'EN CURSO';
+      html += `<div style="margin-bottom:10px;padding:10px;background:var(--surface);border:1px solid var(--border);border-radius:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span style="font-weight:700;font-size:12px;">Pelea ${p.numero_pelea} <span style="color:var(--text3);font-weight:400;font-size:10px;">${esc(p.placa_verde)} vs ${esc(p.placa_rojo)}</span></span>
+          <span style="font-size:10px;font-weight:700;color:${resColor};">${resLabel}</span>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:11px;">
+          <tr style="color:var(--text3);"><th style="text-align:left;padding:3px;">Apostador</th><th style="text-align:center;padding:3px;">Lado</th><th style="text-align:right;padding:3px;">Monto</th><th style="text-align:right;padding:3px;">Result.</th></tr>
+          ${g.bets.map(b => {
+            const sc = b.eleccion === 'verde' ? 'var(--green)' : 'var(--red)';
+            const rc = {ganada:'var(--green)',perdida:'var(--red)',devuelta:'var(--blue)',activa:'var(--amber)'};
+            const rl = b.estado === 'ganada' ? '+'+fmt(b.ganancia) : b.estado === 'perdida' ? fmt(b.ganancia) : b.estado === 'devuelta' ? 'DEV' : 'ACTIVA';
+            return `<tr style="border-top:1px solid var(--border);">
+              <td style="padding:3px;font-weight:600;">${esc(b.apostador_apodo)}</td>
+              <td style="padding:3px;text-align:center;color:${sc};font-weight:700;">${b.eleccion.toUpperCase()}</td>
+              <td style="padding:3px;text-align:right;" class="mono">${fmt(b.monto)}</td>
+              <td style="padding:3px;text-align:right;color:${rc[b.estado]};font-weight:700;" class="mono">${rl}</td>
+            </tr>`;
+          }).join('')}
+        </table>
+      </div>`;
+    });
+    list.innerHTML = html || '<div class="empty">Sin apuestas registradas</div>';
+  } catch (e) { toast(e.message, 'error'); }
+}
+async function loadMovimientos() {
+  try {
+    const r = await api('/movimientos'); const list = $('list-movimientos');
+    if (!r.data.length) { list.innerHTML = '<div class="empty">Sin movimientos</div>'; return; }
+    list.innerHTML = r.data.map(m => {
+      const isPos = ['emision','ganancia','devolucion','acreditar_admin','liquidacion'].includes(m.tipo);
+      const color = isPos ? 'var(--green)' : 'var(--red)'; const sign = isPos ? '+' : '-';
+      const time = new Date(m.created_at).toLocaleString('es-MX',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short'});
+      return `<div class="card"><div class="card-row"><div><div style="font-size:12px;font-weight:600;">${esc(m.apodo||'?')} <span class="code">${esc(m.codigo||'')}</span></div>
+        <div style="font-size:10px;color:var(--text3);margin-top:2px;">${m.tipo.toUpperCase()} - ${time}</div></div>
+        <div><div class="mono" style="font-weight:700;color:${color}">${sign}${fmt(m.monto)}</div><div class="mono" style="font-size:9px;color:var(--text4);text-align:right;">Saldo: ${fmt(m.saldo_despues)}</div></div></div></div>`;
+    }).join('');
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+// ================================================================
+// APOSTADOR
+// ================================================================
+function showApostador() {
+  $('login-view').classList.add('hidden'); $('apo-app').classList.add('active');
+  $('apo-name').textContent = S.apodo; document.title = S.apodo + ' - PalenqueLive';
+  refreshApo(); pollTimer = setInterval(refreshApo, 3000);
+}
+async function refreshApo() {
+  // Skip refresh if user is typing bet amount or editing a bet
+  const activeInput = document.activeElement;
+  if (activeInput && activeInput.id && (activeInput.id.startsWith('bm-') || activeInput.id.startsWith('edit-')) && activeInput.value) return;
+  try {
+    const [cR, fR] = await Promise.all([api('/mi-cuenta'), api('/pelea-activa')]);
+    const d = cR.data, saldo = Number(d.saldo_puntos);
+    $('apo-saldo').textContent = fmt(saldo);
+    $('apo-status').textContent = saldo > 0 ? 'Listo para apostar' : 'Esperando puntos...';
+    renderActiveFight(fR.data, d.mis_apuestas || []);
+    const resolved = (d.mis_apuestas||[]).filter(a => a.estado !== 'activa');
+    // Preserve which calc details are open before re-rendering
+    const openCalcs = new Set();
+    document.querySelectorAll('#apo-historial .calc-detail').forEach(el => {
+      if (el.style.display !== 'none') {
+        const item = el.closest('.history-item');
+        if (item?.dataset.betId) openCalcs.add(item.dataset.betId);
+      }
+    });
+    if (resolved.length) {
+      $('apo-historial').innerHTML = resolved.slice(0,20).map(a => {
+        const cls = 'result-'+a.estado;
+        const perdido = Math.abs(parseFloat(a.ganancia||a.monto));
+        let resultHtml = '';
+        if (a.estado === 'ganada') resultHtml = `<div class="result mono ${cls}" style="cursor:pointer;" onclick="toggleCalc(this)">+${fmt(a.ganancia)}</div>`;
+        else if (a.estado === 'perdida') resultHtml = `<div style="text-align:right;cursor:pointer;" onclick="toggleCalc(this)"><div class="mono" style="font-size:11px;color:var(--text3);">Apostó ${fmt(a.monto)}</div><div class="result mono ${cls}">-${fmt(perdido)}</div></div>`;
+        else if (a.estado === 'devuelta') resultHtml = `<div class="result mono ${cls}">&#8617; ${fmt(a.monto)}</div>`;
+        else resultHtml = `<div class="result mono">${a.estado}</div>`;
+        const calcHtml = buildCalcDetail(a);
+        return `<div class="history-item" style="flex-wrap:wrap;" data-bet-id="${a.id}"><div><div style="font-size:12px;font-weight:600;">Pelea ${a.numero_pelea||'?'}</div>
+          <div style="font-size:10px;color:var(--text3);margin-top:2px;">${a.eleccion.toUpperCase()} - ${a.estado.toUpperCase()}</div></div>
+          ${resultHtml}${calcHtml}</div>`;
+      }).join('');
+      // Restore open calc details
+      openCalcs.forEach(id => {
+        const item = document.querySelector('#apo-historial .history-item[data-bet-id="'+id+'"]');
+        const detail = item?.querySelector('.calc-detail');
+        if (detail) detail.style.display = 'block';
+      });
+    } else { $('apo-historial').innerHTML = '<div class="empty">Sin apuestas previas</div>'; }
+    lastPoolState = fR.data;
+  } catch (e) { console.error(e); }
+}
+function renderActiveFight(pool, apuestas) {
+  const el = $('apo-active-fight');
+  if (!pool) { el.innerHTML = '<div class="waiting-state"><div class="pulse"></div><p>Esperando proxima pelea...</p></div>'; return; }
+  const isOpen = pool.estado === 'abierta', isClosed = pool.estado === 'cerrada';
+  const myBets = apuestas.filter(a => a.pelea_id === pool.pelea_id && a.estado === 'activa');
+  const sel = selectedSides[pool.pelea_id] || '';
+  const tV = pool.total_verde||0, tR = pool.total_rojo||0, totalPool = pool.total_pool||0;
+  const pareado = Math.min(tV, tR);
+  const pctV = totalPool > 0 ? Math.round(tV / totalPool * 100) : 50;
+  const pctR = 100 - pctV;
+  let statusHtml = isOpen ? '<span class="fight-status status-open">Apuestas abiertas</span>' : isClosed ? '<span class="fight-status status-closed">Apuestas cerradas</span>' : '';
+  let bodyHtml = '';
+  const poolBar = `<div class="pool-bar-wrap"><div class="pool-bar"><div class="side-verde" style="width:${pctV}%"><span class="bar-label">${fmt(tV)}</span></div><div class="side-rojo" style="width:${pctR}%"><span class="bar-label">${fmt(tR)}</span></div></div>
+    <div class="pool-stats"><span>Pareado: <span class="mono" style="color:var(--gold);">${fmt(pareado)}</span> vs <span class="mono" style="color:var(--gold);">${fmt(pareado)}</span></span><span style="font-size:10px;color:var(--text3);">1:1</span></div></div>`;
+  const betsHtml = myBets.length ? `<div style="margin-top:8px;">${myBets.map(b => {
+    const miMonto = parseFloat(b.monto);
+    const miLado = b.eleccion === 'verde' ? tV : tR;
+    const otroLado = b.eleccion === 'verde' ? tR : tV;
+    let pareadoInfo = '';
+    if (miLado > otroLado && otroLado > 0) {
+      const proporcion = miMonto / miLado;
+      const miPareado = Math.floor(otroLado * proporcion * 100) / 100;
+      const miExcedente = miMonto - miPareado;
+      pareadoInfo = `<div style="font-size:10px;color:var(--gold);margin-top:2px;">En juego: <span class="mono" style="font-weight:700;">${fmt(miPareado)}</span> · Excedente: <span class="mono">${fmt(miExcedente)}</span> (se devuelve)</div>`;
+    } else if (otroLado === 0) {
+      pareadoInfo = `<div style="font-size:10px;color:var(--red);margin-top:2px;">Sin apuestas del otro lado · Se devuelve todo</div>`;
+    }
+    const editBtn = isOpen ? ` <button onclick="editBet('${b.id}',${b.monto})" style="margin-left:6px;font-size:10px;padding:2px 8px;background:var(--bg3);color:var(--gold);border:1px solid var(--gold);border-radius:4px;cursor:pointer;">Editar</button>` : '';
+    return `<div class="bet-placed" style="margin-bottom:4px;" id="bet-${b.id}">Apuesta: <span class="mono" style="font-weight:700;">${fmt(b.monto)}</span> a <span class="badge badge-${b.eleccion}">${b.eleccion.toUpperCase()}</span>${editBtn}${pareadoInfo}</div>`;
+  }).join('')}</div>` : '';
+  if (isOpen) {
+    bodyHtml = `<div class="fight-sides"><div class="fight-side verde ${sel==='verde'?'selected':''}" onclick="pickSide('${pool.pelea_id}','verde')">${esc(pool.placa_verde)}<div class="side-weight">${pool.peso_verde?Math.round(pool.peso_verde)+'g':''}</div></div><div class="fight-vs">VS</div><div class="fight-side rojo ${sel==='rojo'?'selected':''}" onclick="pickSide('${pool.pelea_id}','rojo')">${esc(pool.placa_rojo)}<div class="side-weight">${pool.peso_rojo?Math.round(pool.peso_rojo)+'g':''}</div></div></div>${poolBar}${betsHtml}`;
+  } else if (isClosed && myBets.length) {
+    bodyHtml = `<div class="fight-sides"><div class="fight-side verde">${esc(pool.placa_verde)}<div class="side-weight">${pool.peso_verde?pool.peso_verde+'g':''}</div></div><div class="fight-vs">VS</div><div class="fight-side rojo">${esc(pool.placa_rojo)}<div class="side-weight">${pool.peso_rojo?pool.peso_rojo+'g':''}</div></div></div>${poolBar}${betsHtml}`;
+  } else {
+    bodyHtml = `<div class="fight-sides"><div class="fight-side verde">${esc(pool.placa_verde)}</div><div class="fight-vs">VS</div><div class="fight-side rojo">${esc(pool.placa_rojo)}</div></div>${poolBar}`;
+  }
+  el.innerHTML = `<div class="fight-card ${isOpen?'pool-open':isClosed?'pool-closed':''}"><div class="fight-header"><span class="fight-num">Pelea ${pool.numero_pelea}</span>${statusHtml}</div><div class="fight-body">${bodyHtml}</div>
+    ${(isOpen && sel) ? `<div class="bet-row show">
+      <div class="bet-presets">
+        <button onclick="quickBet('${pool.pelea_id}',200)">200</button>
+        <button onclick="quickBet('${pool.pelea_id}',500)">500</button>
+        <button onclick="quickBet('${pool.pelea_id}',1000)">1K</button>
+        <button onclick="quickBet('${pool.pelea_id}',5000)">5K</button>
+        <button onclick="quickBet('${pool.pelea_id}',10000)">10K</button>
+      </div>
+      <div class="bet-custom"><input class="mono" type="text" placeholder="Otra cantidad" id="bm-${pool.pelea_id}" inputmode="numeric" oninput="fmtInput(this)"><button onclick="placeBet('${pool.pelea_id}')">Apostar</button></div>
+    </div>` : ''}</div>`;
+}
+function editBet(betId, montoActual) {
+  const el = document.getElementById('bet-'+betId);
+  if (!el) return;
+  el.innerHTML = `<div style="display:flex;align-items:center;gap:6px;">
+    <input class="mono" type="text" id="edit-${betId}" value="${fmt(montoActual)}" inputmode="numeric" oninput="fmtInput(this)" style="width:120px;padding:4px 8px;background:var(--bg3);border:1px solid var(--gold);color:#fff;border-radius:4px;font-size:14px;">
+    <button onclick="saveBet('${betId}')" style="padding:4px 12px;background:var(--green);color:#000;border:none;border-radius:4px;font-weight:700;cursor:pointer;">OK</button>
+    <button onclick="refreshApo()" style="padding:4px 8px;background:var(--bg3);color:var(--text3);border:1px solid var(--text3);border-radius:4px;cursor:pointer;">X</button>
+  </div>`;
+  document.getElementById('edit-'+betId)?.focus();
+}
+async function saveBet(betId) {
+  const input = document.getElementById('edit-'+betId);
+  const nuevoMonto = parseInput(input);
+  if (!nuevoMonto || nuevoMonto <= 0) return toast('Monto inválido', 'error');
+  try {
+    await api('/apuesta/'+betId, 'PUT', { nuevo_monto: nuevoMonto });
+    toast('Apuesta ajustada');
+    refreshApo();
+  } catch (e) { toast(e.message, 'error'); }
+}
+function buildCalcDetail(a) {
+  if (a.estado !== 'ganada' && a.estado !== 'perdida') return '';
+  const monto = parseFloat(a.monto);
+  const tV = parseFloat(a.total_verde || 0), tR = parseFloat(a.total_rojo || 0);
+  const comPct = parseFloat(a.comision_pct || 10);
+  const miLado = a.eleccion === 'verde' ? tV : tR;
+  const otroLado = a.eleccion === 'verde' ? tR : tV;
+  const pareado = Math.min(tV, tR);
+  const excedente = Math.abs(tV - tR);
+  if (a.estado === 'ganada') {
+    const ganancia = parseFloat(a.ganancia);
+    let montoPareado = monto, miExcedente = 0;
+    if (miLado > otroLado && otroLado > 0) {
+      const prop = monto / miLado;
+      montoPareado = Math.floor(otroLado * prop * 100) / 100;
+      miExcedente = monto - montoPareado;
+    }
+    const comisionParte = Math.floor(parseFloat(a.comision_total || 0) * (montoPareado / (pareado || 1)) * 100) / 100;
+    return `<div class="calc-detail" style="display:none;width:100%;margin-top:8px;padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:11px;line-height:1.8;">
+      <div style="color:var(--text3);margin-bottom:4px;">DESGLOSE DE GANANCIA</div>
+      <div>Tu apuesta: <span class="mono" style="color:var(--text);font-weight:700;">${fmt(monto)}</span></div>
+      <div>Pool: Verde ${fmt(tV)} vs Rojo ${fmt(tR)}</div>
+      <div>Pareado: <span class="mono" style="color:var(--gold);">${fmt(pareado)}</span> (1:1)</div>
+      ${miExcedente > 0 ? `<div>Tu parte pareada: <span class="mono">${fmt(montoPareado)}</span> · Excedente devuelto: <span class="mono">${fmt(miExcedente)}</span></div>` : ''}
+      <div style="border-top:1px solid var(--border);margin-top:4px;padding-top:4px;">
+        Ganancia bruta: <span class="mono" style="color:var(--green);">+${fmt(montoPareado)}</span>
+      </div>
+      <div>Corretaje (${comPct}%): <span class="mono" style="color:var(--red);">-${fmt(comisionParte)}</span></div>
+      ${miExcedente > 0 ? `<div>Excedente devuelto: <span class="mono">+${fmt(miExcedente)}</span></div>` : ''}
+      <div style="border-top:1px solid var(--border);margin-top:4px;padding-top:4px;font-weight:700;color:var(--green);">
+        Cobras: <span class="mono">${fmt(ganancia)}</span> (apuesta + ganancia - corretaje)
+      </div>
+    </div>`;
+  } else {
+    // perdida
+    let montoPareado = monto, miExcedente = 0;
+    if (miLado > otroLado && otroLado > 0) {
+      const prop = monto / miLado;
+      montoPareado = Math.floor(otroLado * prop * 100) / 100;
+      miExcedente = monto - montoPareado;
+    }
+    return `<div class="calc-detail" style="display:none;width:100%;margin-top:8px;padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:11px;line-height:1.8;">
+      <div style="color:var(--text3);margin-bottom:4px;">DESGLOSE DE PERDIDA</div>
+      <div>Tu apuesta: <span class="mono" style="color:var(--text);font-weight:700;">${fmt(monto)}</span></div>
+      <div>Pool: Verde ${fmt(tV)} vs Rojo ${fmt(tR)}</div>
+      <div>Pareado: <span class="mono" style="color:var(--gold);">${fmt(pareado)}</span> (1:1)</div>
+      ${miExcedente > 0 ? `<div>Tu parte pareada: <span class="mono">${fmt(montoPareado)}</span> · Excedente devuelto: <span class="mono">${fmt(miExcedente)}</span></div>` : ''}
+      <div style="border-top:1px solid var(--border);margin-top:4px;padding-top:4px;color:var(--red);font-weight:700;">
+        Perdiste: <span class="mono">-${fmt(montoPareado)}</span>${miExcedente > 0 ? ` · Devuelto: <span class="mono" style="color:var(--blue);">${fmt(miExcedente)}</span>` : ''}
+      </div>
+    </div>`;
+  }
+}
+function toggleCalc(el) {
+  const item = el.closest('.history-item');
+  const detail = item?.querySelector('.calc-detail');
+  if (detail) detail.style.display = detail.style.display === 'none' ? 'block' : 'none';
+}
+function pickSide(peleaId, side) { selectedSides[peleaId] = side; refreshApo(); }
+async function quickBet(peleaId, monto) {
+  const side = selectedSides[peleaId]; if (!side) return toast('Selecciona un lado', 'error');
+  try { await api('/apostar','POST',{pelea_id:peleaId,eleccion:side,monto}); toast(`${fmt(monto)} a ${side.toUpperCase()}`); refreshApo(); } catch(e){toast(e.message,'error');}
+}
+async function placeBet(peleaId) {
+  const side = selectedSides[peleaId]; if (!side) return toast('Selecciona un lado', 'error');
+  const monto = parseInput($('bm-'+peleaId)); if (!monto || monto <= 0) return toast('Monto invalido', 'error');
+  try { await api('/apostar','POST',{pelea_id:peleaId,eleccion:side,monto}); toast(`${fmt(monto)} a ${side.toUpperCase()}`); refreshApo(); } catch(e){toast(e.message,'error');}
+}
+</script>
+</body>
+</html>

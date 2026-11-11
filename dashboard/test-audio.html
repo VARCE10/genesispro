@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html><head>
+<meta charset="UTF-8">
+<title>Test Audio Stream</title>
+<style>
+  body { background:#000; color:#fff; font-family:monospace; display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; margin:0; }
+  video { width:90%; max-width:800px; background:#111; border:2px solid #43f193; }
+  #status { margin:20px; font-size:14px; color:#f5c754; }
+  button { margin:10px; padding:12px 24px; font-size:16px; background:#43f193; color:#000; border:none; cursor:pointer; font-weight:bold; }
+  .btns { display:flex; gap:10px; }
+</style>
+</head>
+<body>
+<h2>TEST AUDIO STREAM</h2>
+<video id="player" autoplay playsinline controls></video>
+<div id="status">Conectando...</div>
+<div class="btns">
+  <button onclick="connect()">RECONECTAR</button>
+  <button onclick="unmute()" style="background:#f59e0b;">ACTIVAR AUDIO</button>
+</div>
+<script>
+let pc, ws;
+
+function unmute() {
+  const v = document.getElementById('player');
+  v.muted = false;
+  v.volume = 1;
+  document.getElementById('status').textContent = 'Audio activado';
+}
+
+function connect() {
+  const status = document.getElementById('status');
+  const video = document.getElementById('player');
+  status.textContent = 'Conectando WebRTC...';
+
+  if (pc) { try { pc.close(); } catch {} }
+  if (ws) { try { ws.close(); } catch {} }
+
+  ws = new WebSocket('wss://live.genesispro.vip/ws/live/anillo_a_cbaba362?direction=recv');
+
+  ws.onopen = () => {
+    status.textContent = 'WS abierto, pidiendo offer...';
+    ws.send(JSON.stringify({ command: 'request_offer' }));
+  };
+
+  ws.onmessage = async (event) => {
+    const msg = JSON.parse(event.data);
+    status.textContent = 'Comando: ' + msg.command;
+
+    if (msg.command === 'offer') {
+      pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+      const stream = new MediaStream();
+      video.srcObject = stream;
+
+      pc.ontrack = (e) => {
+        stream.addTrack(e.track);
+        status.textContent = 'Track: ' + e.track.kind + ' — ' + (stream.getTracks().length) + ' tracks';
+        if (e.track.kind === 'video') {
+          video.muted = true; // autoplay requires muted first
+          video.play().catch(() => {});
+        }
+      };
+
+      pc.onicecandidate = (e) => {
+        if (e.candidate && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ command: 'candidate', id: msg.id, peer_id: msg.peer_id, candidates: [e.candidate] }));
+        }
+      };
+
+      pc.onconnectionstatechange = () => {
+        status.textContent = 'PC: ' + pc.connectionState;
+      };
+
+      await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+      if (msg.candidates) {
+        for (const c of msg.candidates) {
+          try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch {}
+        }
+      }
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      ws.send(JSON.stringify({ command: 'answer', id: msg.id, peer_id: msg.peer_id, sdp: pc.localDescription }));
+
+    } else if (msg.command === 'candidate' && pc) {
+      if (msg.candidates) {
+        for (const c of msg.candidates) {
+          try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch {}
+        }
+      }
+    }
+  };
+
+  ws.onerror = () => { status.textContent = 'Error WebSocket'; };
+  ws.onclose = (e) => { status.textContent = 'WS cerrado (code ' + e.code + ')'; };
+}
+connect();
+</script>
+</body></html>

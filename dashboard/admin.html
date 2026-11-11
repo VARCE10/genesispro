@@ -1,0 +1,2680 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GenesisPro Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0B1120; --bg-alt: #131C31; --card: #151F32; --card-hover: #1A2740;
+      --primary: #10B981; --primary-dim: #10B98122; --secondary: #F59E0B; --secondary-dim: #F59E0B22;
+      --accent: #6366F1; --accent-dim: #6366F122;
+      --danger: #EF4444; --danger-dim: #EF444422; --info: #3B82F6; --info-dim: #3B82F622;
+      --text: #F1F5F9; --text-dim: #94A3B8; --border: #1E293B;
+      --radius: 10px; --sidebar-w: 240px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+    a { color: var(--primary); text-decoration: none; }
+
+    /* ===== SIDEBAR ===== */
+    .sidebar {
+      position: fixed; left: 0; top: 0; bottom: 0; width: var(--sidebar-w);
+      background: var(--bg-alt); border-right: 1px solid var(--border);
+      padding: 20px 14px; display: flex; flex-direction: column; z-index: 100;
+      transition: transform 0.3s;
+    }
+    .sidebar-brand { padding: 0 8px; margin-bottom: 24px; }
+    .sidebar-logo { font-size: 20px; font-weight: 800; color: var(--secondary); }
+    .sidebar-badge { font-size: 9px; color: var(--danger); font-weight: 700; letter-spacing: 2px; margin-top: 2px; }
+    .sidebar-nav { display: flex; flex-direction: column; gap: 2px; flex: 1; overflow-y: auto; }
+    .nav-item {
+      padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500;
+      color: var(--text-dim); transition: all 0.15s; display: flex; align-items: center; gap: 10px;
+      user-select: none;
+    }
+    .nav-item:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+    .nav-item.active { background: var(--primary); color: #fff; font-weight: 600; }
+    .nav-item svg { width: 18px; height: 18px; flex-shrink: 0; }
+    .nav-divider { height: 1px; background: var(--border); margin: 8px 0; }
+    .sidebar-footer {
+      border-top: 1px solid var(--border); padding-top: 14px; margin-top: 8px;
+      font-size: 12px; color: var(--text-dim);
+    }
+    .sidebar-footer .admin-email { font-weight: 600; color: var(--text); font-size: 13px; }
+    .logout-btn {
+      color: var(--danger); cursor: pointer; font-size: 11px; font-weight: 600;
+      margin-top: 6px; display: inline-block; background: none; border: none; font-family: inherit;
+    }
+    .logout-btn:hover { text-decoration: underline; }
+
+    /* Hamburger */
+    .hamburger {
+      display: none; position: fixed; top: 14px; left: 14px; z-index: 200;
+      background: var(--bg-alt); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; cursor: pointer; color: var(--text);
+    }
+    .hamburger svg { width: 20px; height: 20px; }
+    .overlay-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 99; }
+
+    /* ===== MAIN ===== */
+    .main { margin-left: var(--sidebar-w); padding: 28px 32px; min-height: 100vh; }
+    .page-header { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+    .page-title { font-size: 22px; font-weight: 700; }
+    .page-subtitle { font-size: 12px; color: var(--text-dim); margin-left: auto; font-weight: 400; }
+
+    /* ===== CARDS ===== */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .stat-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px; position: relative; overflow: hidden; transition: transform 0.15s;
+    }
+    .stat-card:hover { transform: translateY(-2px); }
+    .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+    .stat-card.c-primary::before { background: var(--primary); }
+    .stat-card.c-secondary::before { background: var(--secondary); }
+    .stat-card.c-accent::before { background: var(--accent); }
+    .stat-card.c-danger::before { background: var(--danger); }
+    .stat-card.c-info::before { background: var(--info); }
+    .stat-label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+    .stat-value { font-size: 28px; font-weight: 800; margin-top: 6px; }
+    .stat-sub { font-size: 11px; color: var(--text-dim); margin-top: 4px; }
+    .c-primary .stat-value { color: var(--primary); }
+    .c-secondary .stat-value { color: var(--secondary); }
+    .c-accent .stat-value { color: var(--accent); }
+    .c-danger .stat-value { color: var(--danger); }
+    .c-info .stat-value { color: var(--info); }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      overflow: hidden; margin-bottom: 20px;
+    }
+    .card-header {
+      padding: 14px 18px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .card-title { font-size: 14px; font-weight: 700; }
+    .card-body { padding: 16px 18px; }
+
+    /* ===== TABLES ===== */
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      text-align: left; padding: 10px 14px; font-size: 11px; color: var(--text-dim);
+      text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border);
+      font-weight: 600; background: rgba(0,0,0,0.15);
+    }
+    td { padding: 10px 14px; font-size: 13px; border-bottom: 1px solid rgba(255,255,255,0.03); }
+    tr:nth-child(even) td { background: rgba(255,255,255,0.015); }
+    tr:hover td { background: rgba(255,255,255,0.04); }
+    .table-wrap { overflow-x: auto; }
+
+    /* ===== BADGES ===== */
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .badge-admin { background: var(--danger-dim); color: var(--danger); }
+    .badge-empresario { background: var(--secondary-dim); color: var(--secondary); }
+    .badge-usuario { background: var(--info-dim); color: var(--info); }
+    .badge-active { background: var(--primary-dim); color: var(--primary); }
+    .badge-inactive { background: #6B728022; color: #6B7280; }
+    .badge-plan { background: var(--accent-dim); color: var(--accent); }
+    .badge-activo, .badge-en_curso { background: var(--primary-dim); color: var(--primary); }
+    .badge-programado { background: var(--info-dim); color: var(--info); }
+    .badge-finalizado { background: #6B728022; color: #6B7280; }
+    .badge-cancelado { background: var(--danger-dim); color: var(--danger); }
+
+    /* ===== BUTTONS ===== */
+    .btn {
+      padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer; font-size: 12px;
+      font-weight: 600; transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px;
+      font-family: 'Inter', sans-serif;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: var(--secondary); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 5px 10px; font-size: 11px; }
+    .btn:hover { opacity: 0.85; transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    /* ===== FORMS ===== */
+    .toolbar { display: flex; gap: 10px; margin-bottom: 16px; align-items: center; flex-wrap: wrap; }
+    .search-input, .form-input, select {
+      padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 13px; outline: none;
+      font-family: 'Inter', sans-serif; transition: border-color 0.15s;
+    }
+    .search-input { flex: 1; min-width: 200px; }
+    .search-input:focus, .form-input:focus, select:focus { border-color: var(--primary); }
+    textarea.form-input { min-height: 120px; resize: vertical; width: 100%; }
+
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 12px; color: var(--text-dim); margin-bottom: 5px; font-weight: 600; }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%; padding: 9px 14px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 13px; outline: none;
+      font-family: 'Inter', sans-serif;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--primary); }
+    .form-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+    /* ===== MODAL ===== */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 1000;
+      justify-content: center; align-items: center; backdrop-filter: blur(4px);
+    }
+    .modal-overlay.active { display: flex; }
+    .modal {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 28px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+    .modal h3 { font-size: 18px; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+
+    /* ===== TOAST ===== */
+    .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 2000; display: flex; flex-direction: column; gap: 8px; }
+    .toast {
+      padding: 12px 22px; border-radius: 10px; background: var(--primary); color: #fff;
+      font-size: 13px; font-weight: 600; opacity: 0; transform: translateX(40px);
+      transition: all 0.3s; pointer-events: none; box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    }
+    .toast.show { opacity: 1; transform: translateX(0); }
+    .toast.error { background: var(--danger); }
+
+    /* ===== PAGES ===== */
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* ===== GRIDS ===== */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+
+    /* ===== SPINNER ===== */
+    .spinner {
+      display: inline-block; width: 20px; height: 20px; border: 2px solid var(--border);
+      border-top-color: var(--primary); border-radius: 50%; animation: spin 0.6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading { text-align: center; padding: 40px; color: var(--text-dim); }
+    .loading .spinner { width: 28px; height: 28px; margin-bottom: 10px; }
+
+    /* ===== CHARTS ===== */
+    .chart-container { position: relative; width: 100%; }
+    .chart-container canvas { width: 100% !important; height: auto !important; }
+
+    /* ===== PERIOD SELECTOR ===== */
+    .period-selector { display: flex; gap: 4px; }
+    .period-btn {
+      padding: 6px 14px; border-radius: 6px; border: 1px solid var(--border);
+      background: transparent; color: var(--text-dim); cursor: pointer; font-size: 12px;
+      font-weight: 600; font-family: 'Inter', sans-serif; transition: all 0.15s;
+    }
+    .period-btn:hover { background: rgba(255,255,255,0.04); }
+    .period-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* ===== EXPANDABLE ROW ===== */
+    .expand-row { display: none; }
+    .expand-row.active { display: table-row; }
+    .expand-row td { background: var(--bg) !important; }
+    .expand-content { padding: 12px; font-size: 12px; white-space: pre-wrap; color: var(--text-dim); max-height: 200px; overflow-y: auto; }
+
+    /* ===== CODE ===== */
+    code { background: var(--bg); padding: 2px 8px; border-radius: 4px; font-size: 12px; font-family: 'Courier New', monospace; }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 900px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .hamburger { display: block; }
+      .overlay-bg.active { display: block; }
+      .main { margin-left: 0; padding: 60px 16px 16px; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 500px) {
+      .stats-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+      .stat-card { padding: 12px; }
+      .stat-value { font-size: 22px; }
+    }
+
+    /* ===== LOGIN ===== */
+    .login-wrapper {
+      max-width: 400px; margin: 80px auto; padding: 0 20px;
+    }
+    .login-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 32px; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+    .login-brand { text-align: center; margin-bottom: 32px; }
+    .login-brand h1 { font-size: 28px; font-weight: 800; color: var(--secondary); }
+    .login-brand p { font-size: 10px; color: var(--danger); font-weight: 700; letter-spacing: 2px; margin-top: 4px; }
+  </style>
+</head>
+<body>
+
+  <!-- HAMBURGER -->
+  <button class="hamburger" id="hamburger" onclick="toggleSidebar()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+  </button>
+  <div class="overlay-bg" id="overlay-bg" onclick="toggleSidebar()"></div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-logo">GenesisPro</div>
+      <div class="sidebar-badge">ADMIN PANEL</div>
+    </div>
+    <nav class="sidebar-nav" id="sidebar-nav">
+      <div class="nav-item active" data-page="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span class="nav-text">Dashboard</span>
+      </div>
+      <div class="nav-item" data-page="analytics">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16l4-4 4 4 5-7"/></svg>
+        <span class="nav-text">Analytics</span>
+      </div>
+      <div class="nav-item" data-page="usuarios">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+        <span class="nav-text">Usuarios</span>
+      </div>
+      <div class="nav-item" data-page="empresarios">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span class="nav-text">Empresarios</span>
+      </div>
+      <div class="nav-item" data-page="gaming">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
+        <span class="nav-text">Gaming</span>
+      </div>
+      <div class="nav-divider"></div>
+      <div class="nav-item" data-page="eventos">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>
+        <span class="nav-text">Eventos</span>
+      </div>
+      <div class="nav-item" data-page="audiencia">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span class="nav-text">Audiencia</span>
+      </div>
+      <div class="nav-item" data-page="descargas">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span class="nav-text">Descargas</span>
+      </div>
+      <div class="nav-divider"></div>
+      <div class="nav-item" data-page="audit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span class="nav-text">Audit Log</span>
+      </div>
+      <div class="nav-item" data-page="database">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+        <span class="nav-text">Base de Datos</span>
+      </div>
+      <div class="nav-item" data-page="email">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22 6 12 13 2 6"/></svg>
+        <span class="nav-text">Email</span>
+      </div>
+      <div class="nav-divider"></div>
+      <div class="nav-item" data-page="acceso-ssh">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        <span class="nav-text">Acceso SSH & VPS</span>
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="admin-email" id="admin-name">Admin</div>
+      <button class="logout-btn" onclick="logout()">Cerrar sesion</button>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="main" id="main-content">
+
+    <!-- ===== LOGIN SCREEN ===== -->
+    <div id="login-screen" style="display:none;">
+      <div class="login-wrapper">
+        <div class="login-brand">
+          <h1>GenesisPro</h1>
+          <p>ADMIN PANEL</p>
+        </div>
+        <div class="login-card">
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" id="login-email" placeholder="admin@genesispro.vip">
+          </div>
+          <div class="form-group">
+            <label>Contrasena</label>
+            <input type="password" id="login-password" placeholder="********" onkeyup="if(event.key==='Enter')doLogin()">
+          </div>
+          <button class="btn btn-primary" style="width:100%;justify-content:center;padding:11px;" onclick="doLogin()" id="login-btn">Iniciar Sesion</button>
+          <p id="login-error" style="color:var(--danger);font-size:12px;margin-top:12px;display:none;text-align:center;"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 1. DASHBOARD ===== -->
+    <div id="page-dashboard" class="page">
+      <div class="page-header">
+        <h1 class="page-title">Dashboard</h1>
+        <span class="page-subtitle" id="dash-updated"></span>
+      </div>
+      <div class="stats-grid" id="dash-stats"></div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Ultimos 5 Usuarios Registrados</div></div>
+          <div class="table-wrap">
+            <table><thead><tr><th>Nombre</th><th>Email</th><th>Rol</th><th>Registro</th></tr></thead>
+            <tbody id="dash-recent-users"></tbody></table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Ultimos 5 Eventos</div></div>
+          <div class="table-wrap">
+            <table><thead><tr><th>Nombre</th><th>Estado</th><th>Fecha</th><th>Peleas</th></tr></thead>
+            <tbody id="dash-recent-events"></tbody></table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 2. ANALYTICS ===== -->
+    <div id="page-analytics" class="page">
+      <div class="page-header">
+        <h1 class="page-title">Analytics</h1>
+        <div class="period-selector">
+          <button class="period-btn" data-period="24h" onclick="setAnalyticsPeriod('24h')">24h</button>
+          <button class="period-btn active" data-period="7d" onclick="setAnalyticsPeriod('7d')">7d</button>
+          <button class="period-btn" data-period="30d" onclick="setAnalyticsPeriod('30d')">30d</button>
+          <button class="period-btn" data-period="all" onclick="setAnalyticsPeriod('all')">Todo</button>
+        </div>
+      </div>
+      <div id="analytics-loading" class="loading"><div class="spinner"></div><div>Cargando analytics...</div></div>
+      <div id="analytics-content" style="display:none;">
+        <div class="stats-grid" id="analytics-stats"></div>
+
+        <!-- FUNNEL -->
+        <div class="card" style="margin-bottom:20px;">
+          <div class="card-header">
+            <div class="card-title">Funnel de Usuarios</div>
+            <button class="btn btn-outline btn-sm" onclick="loadFunnel()">Actualizar</button>
+          </div>
+          <div class="card-body">
+            <div id="funnel-loading" class="loading" style="display:none;"><div class="spinner"></div></div>
+            <div id="funnel-bars" style="display:flex;flex-direction:column;gap:6px;"></div>
+          </div>
+        </div>
+
+        <!-- ACTIVIDAD & RETENCION -->
+        <div class="grid-2" style="margin-bottom:20px;">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Actividad</div></div>
+            <div class="card-body">
+              <div class="stats-grid" id="actividad-stats" style="margin-bottom:0;"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Retencion</div></div>
+            <div class="card-body" id="retencion-content" style="text-align:center;padding:20px;color:var(--text-dim);">-</div>
+          </div>
+        </div>
+
+        <!-- FEATURE USAGE -->
+        <div class="card" style="margin-bottom:20px;">
+          <div class="card-header"><div class="card-title">Uso de Features (usuarios unicos)</div></div>
+          <div class="card-body">
+            <div id="feature-usage-bars" style="display:flex;flex-wrap:wrap;gap:10px;"></div>
+          </div>
+        </div>
+
+        <!-- USUARIOS ACTIVOS RECIENTES -->
+        <div class="card" style="margin-bottom:20px;">
+          <div class="card-header"><div class="card-title">Usuarios mas recientes activos</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Nombre</th><th>Email</th><th>Gallera</th><th>Plan</th><th>Aves</th><th>Combates</th><th>Eventos</th><th>Ultimo acceso</th></tr></thead>
+              <tbody id="funnel-active-users"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- REGISTROS POR SEMANA -->
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Registros por semana (8 sem)</div></div>
+            <div class="card-body chart-container"><canvas id="chart-registros-semana" height="220"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Push Tokens por plataforma</div></div>
+            <div class="card-body" id="push-plataforma-content" style="display:flex;gap:16px;align-items:center;justify-content:center;min-height:100px;flex-wrap:wrap;">-</div>
+          </div>
+        </div>
+
+        <div style="margin-top:20px;padding-top:20px;border-top:1px solid var(--border);">
+          <h3 style="font-size:16px;margin-bottom:16px;color:var(--text-dim);">Analytics por periodo</h3>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Registros por dia</div></div>
+            <div class="card-body chart-container"><canvas id="chart-registros" height="220"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Descargas APK por dia</div></div>
+            <div class="card-body chart-container"><canvas id="chart-descargas" height="220"></canvas></div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Pantallas mas visitadas (Top 10)</div></div>
+            <div class="card-body chart-container"><canvas id="chart-pantallas" height="260"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Acciones mas usadas (Top 10)</div></div>
+            <div class="card-body chart-container"><canvas id="chart-acciones" height="260"></canvas></div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><div class="card-title">App Opens por dia</div></div>
+            <div class="card-body chart-container"><canvas id="chart-opens" height="220"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Visitas web por pagina</div></div>
+            <div class="card-body">
+              <div class="table-wrap">
+                <table><thead><tr><th>Pagina</th><th>Visitas</th></tr></thead>
+                <tbody id="analytics-web-visits"></tbody></table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 3. USUARIOS ===== -->
+    <div id="page-usuarios" class="page">
+      <div class="page-header"><h1 class="page-title">Usuarios</h1></div>
+      <div class="toolbar">
+        <input class="search-input" id="user-search" placeholder="Buscar por nombre o email..." onkeyup="if(event.key==='Enter')loadUsuarios()">
+        <select id="user-rol-filter" onchange="loadUsuarios()">
+          <option value="">Todos los roles</option>
+          <option value="usuario">Usuario</option>
+          <option value="empresario">Empresario</option>
+          <option value="admin">Admin</option>
+        </select>
+        <select id="user-plan-filter" onchange="loadUsuarios()">
+          <option value="">Todos los planes</option>
+          <option value="basico">Basico</option>
+          <option value="pro">Pro</option>
+          <option value="premium">Premium</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="loadUsuarios()">Buscar</button>
+      </div>
+      <div id="users-count" style="font-size:12px;color:var(--text-dim);margin-bottom:10px;"></div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Email</th><th>Nombre</th><th>Plan</th><th>Rol</th><th>Estado</th><th>Registro</th><th>Acciones</th></tr></thead>
+            <tbody id="users-table"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="users-pagination" style="display:flex;gap:6px;justify-content:center;margin-top:10px;"></div>
+    </div>
+
+    <!-- ===== 4. EMPRESARIOS ===== -->
+    <div id="page-empresarios" class="page">
+      <div class="page-header">
+        <h1 class="page-title">Empresarios</h1>
+        <button class="btn btn-secondary btn-sm" onclick="showGrantModal()" style="margin-left:auto;">+ Asignar Empresario</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Nombre</th><th>Email</th><th>Plan Empresario</th><th>Eventos</th><th>Streams</th><th>Acciones</th></tr></thead>
+            <tbody id="empresarios-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 5. EVENTOS ===== -->
+    <div id="page-eventos" class="page">
+      <div class="page-header"><h1 class="page-title">Eventos</h1></div>
+      <div class="toolbar">
+        <select id="evento-estado-filter" onchange="loadEventos()">
+          <option value="">Todos los estados</option>
+          <option value="activo">Activo</option>
+          <option value="en_curso">En Curso</option>
+          <option value="programado">Programado</option>
+          <option value="finalizado">Finalizado</option>
+          <option value="cancelado">Cancelado</option>
+        </select>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Nombre</th><th>Organizador</th><th>Estado</th><th>Fecha</th><th>Participantes</th><th>Peleas</th></tr></thead>
+            <tbody id="eventos-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 6. DESCARGAS ===== -->
+    <div id="page-descargas" class="page">
+      <div class="page-header"><h1 class="page-title">Descargas APK</h1></div>
+      <div class="stats-grid" id="descargas-stats"></div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Descargas ultimos 7 dias</div></div>
+        <div class="card-body chart-container"><canvas id="chart-descargas-page" height="200"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Ultimas 50 descargas</div></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Fecha</th><th>IP</th><th>Plataforma</th><th>User Agent</th><th>Referer</th></tr></thead>
+            <tbody id="descargas-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== AUDIENCIA EN VIVO ===== -->
+    <div id="page-audiencia" class="page">
+      <div class="page-header">
+        <h1 class="page-title">Audiencia en Vivo</h1>
+        <button class="btn btn-outline btn-sm" onclick="loadAudiencia()">Recargar</button>
+      </div>
+      <div class="stats-grid" id="audiencia-stats"></div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Viewers Activos Ahora</div></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Viewer</th><th>IP</th><th>Ubicacion</th><th>Dispositivo</th><th>Ultimo Ping</th><th>Evento</th></tr></thead>
+            <tbody id="audiencia-activos"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Audiencia por Evento</div></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Evento</th><th>Fecha</th><th>Activos</th><th>Total Viewers</th><th>IPs Unicas</th><th>Peak</th><th>Estado</th></tr></thead>
+            <tbody id="audiencia-eventos"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 7. AUDIT LOG ===== -->
+    <div id="page-audit" class="page">
+      <div class="page-header"><h1 class="page-title">Audit Log</h1></div>
+      <div class="toolbar">
+        <select id="audit-accion-filter" onchange="loadAuditLog()">
+          <option value="">Todas las acciones</option>
+          <option value="login">Login</option>
+          <option value="create">Create</option>
+          <option value="update">Update</option>
+          <option value="delete">Delete</option>
+          <option value="grant">Grant</option>
+          <option value="revoke">Revoke</option>
+          <option value="reset_password">Reset Password</option>
+        </select>
+        <button class="btn btn-outline btn-sm" onclick="loadAuditLog()">Recargar</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Fecha</th><th>Admin</th><th>Accion</th><th>Entidad</th><th>IP</th><th></th></tr></thead>
+            <tbody id="audit-table"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="audit-pagination" style="display:flex;gap:6px;justify-content:center;margin-top:10px;"></div>
+    </div>
+
+    <!-- ===== 8. BASE DE DATOS ===== -->
+    <div id="page-database" class="page">
+      <div class="page-header">
+        <h1 class="page-title">Base de Datos</h1>
+        <button class="btn btn-outline btn-sm" onclick="loadDatabase()" style="margin-left:auto;">Refresh</button>
+      </div>
+      <div id="db-loading" class="loading"><div class="spinner"></div><div>Cargando...</div></div>
+      <div id="db-content" style="display:none;">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Tablas PostgreSQL</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Tabla</th><th>Registros</th><th>Tamano</th></tr></thead>
+              <tbody id="db-tables"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 9. EMAIL ===== -->
+    <div id="page-email" class="page">
+      <div class="page-header"><h1 class="page-title">Enviar Email</h1></div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Componer</div></div>
+          <div class="card-body">
+            <div class="form-group">
+              <label>Destinatario(s) (separados por coma)</label>
+              <input id="email-to" class="form-input" placeholder="usuario@ejemplo.com">
+            </div>
+            <div class="form-group">
+              <label>Asunto</label>
+              <input id="email-subject" class="form-input" placeholder="Asunto del correo">
+            </div>
+            <div class="form-group">
+              <label>Contenido (HTML)</label>
+              <textarea id="email-html" class="form-input" placeholder="<h1>Hola</h1><p>Tu mensaje aqui...</p>"></textarea>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;">
+              <button class="btn btn-primary" onclick="sendEmail()" id="send-email-btn">Enviar</button>
+              <button class="btn btn-outline" onclick="previewEmail()">Preview</button>
+              <span id="email-status" style="font-size:12px;color:var(--text-dim);"></span>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Preview</div></div>
+          <div class="card-body">
+            <div id="email-preview" style="background:#fff;color:#333;border-radius:8px;padding:16px;min-height:200px;font-size:14px;">
+              <span style="color:#999;">El preview aparecera aqui...</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== GAMING ===== -->
+    <div id="page-gaming" class="page">
+      <div class="page-header">
+        <h1 class="page-title">Gaming — Apuestas</h1>
+        <button class="btn btn-sm" onclick="openModal('modal-create-emp-gaming')">+ Nuevo empresario</button>
+      </div>
+      <div class="stats-grid" id="gaming-global-stats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:24px;"></div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Empresarios Gaming</div></div>
+        <div class="card-body" style="overflow-x:auto;">
+          <table class="table">
+            <thead><tr>
+              <th>Apodo</th><th>Codigo</th><th>Saldo</th><th>Apostadores</th><th>Estado</th><th>Creado</th><th>Acciones</th>
+            </tr></thead>
+            <tbody id="gaming-emp-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== ACCESO SSH / VPS MASTER ===== -->
+    <div id="page-acceso-ssh" class="page">
+      <div class="page-header">
+        <h1 class="page-title">🖥️ Acceso al VPS Master (SSH & Codex)</h1>
+        <span class="page-subtitle">Configuración rápida para Termux, Laptop, TMUX y Codex CLI</span>
+      </div>
+
+      <div class="card" style="border-top:3px solid var(--primary); margin-bottom:20px;">
+        <div class="card-header">
+          <div class="card-title">Datos del Servidor VPS</div>
+          <span class="badge badge-success" style="background:var(--primary-dim); color:var(--primary); padding:4px 10px; border-radius:6px; font-weight:700; font-size:12px;">En Línea · Ubuntu 24.04</span>
+        </div>
+        <div class="card-body">
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:14px; font-size:13px;">
+            <div><span style="color:var(--text-dim); display:block; font-size:11px; text-transform:uppercase;">Host / Nombre</span><b>vmi3124246 (genesispro.vip)</b></div>
+            <div><span style="color:var(--text-dim); display:block; font-size:11px; text-transform:uppercase;">IP Pública</span><b style="color:var(--secondary);">147.93.181.75</b></div>
+            <div><span style="color:var(--text-dim); display:block; font-size:11px; text-transform:uppercase;">Usuario SSH</span><b>genesispro</b></div>
+            <div><span style="color:var(--text-dim); display:block; font-size:11px; text-transform:uppercase;">Puertos SSH</span><b>22</b> (principal) / <b>2222</b> (alternativo)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+
+        <!-- 1. Termux -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📱 1. Configurar Termux (Celular Android)</div>
+            <button class="btn btn-sm btn-outline" onclick="copySnippet('cmd-termux')">Copiar</button>
+          </div>
+          <div class="card-body">
+            <p style="font-size:12.5px; color:var(--text-dim); margin-bottom:10px;">Pega este comando en Termux una sola vez para guardar el alias <code>genesispro</code>:</p>
+            <pre id="cmd-termux" style="background:#0b1422; border:1px solid var(--border); border-radius:8px; padding:12px; font-size:12px; color:#a7d9ff; overflow-x:auto;">mkdir -p ~/.ssh
+cat &lt;&lt; 'EOF' &gt;&gt; ~/.ssh/config
+
+Host genesispro
+    HostName 147.93.181.75
+    User genesispro
+    Port 22
+    ServerAliveInterval 60
+EOF
+chmod 600 ~/.ssh/config</pre>
+          </div>
+        </div>
+
+        <!-- 2. Windows Laptop -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">💻 2. Configurar Laptop (Windows PowerShell)</div>
+            <button class="btn btn-sm btn-outline" onclick="copySnippet('cmd-powershell')">Copiar</button>
+          </div>
+          <div class="card-body">
+            <p style="font-size:12.5px; color:var(--text-dim); margin-bottom:10px;">Abre PowerShell en tu laptop y ejecuta:</p>
+            <pre id="cmd-powershell" style="background:#0b1422; border:1px solid var(--border); border-radius:8px; padding:12px; font-size:12px; color:#a7d9ff; overflow-x:auto;">if (!(Test-Path ~/.ssh)) { New-Item -ItemType Directory -Path ~/.ssh }
+@"
+Host genesispro
+    HostName 147.93.181.75
+    User genesispro
+    Port 22
+    ServerAliveInterval 60
+"@ | Out-File -Append -Encoding utf8 ~/.ssh/config</pre>
+          </div>
+        </div>
+
+        <!-- 3. Conexión Rápida -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">⚡ 3. Conectarse con un solo comando</div>
+            <button class="btn btn-sm btn-outline" onclick="copySnippet('cmd-ssh-direct')">Copiar</button>
+          </div>
+          <div class="card-body">
+            <p style="font-size:12.5px; color:var(--text-dim); margin-bottom:10px;">Tanto en Termux como en tu Laptop, solo escribe:</p>
+            <pre id="cmd-ssh-direct" style="background:#0b1422; border:1px solid var(--border); border-radius:8px; padding:12px; font-size:14px; font-weight:700; color:#58d6af;">ssh genesispro</pre>
+            <p style="font-size:12px; color:var(--text-dim); margin-top:10px;">Para entrar sin escribir contraseña cada vez, ejecuta una sola vez: <code>ssh-copy-id genesispro</code></p>
+          </div>
+        </div>
+
+        <!-- 4. TMUX + CODEX -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🛡️ 4. TMUX + Codex CLI (Sesiones Protegidas)</div>
+            <button class="btn btn-sm btn-outline" onclick="copySnippet('cmd-tmux-codex')">Copiar</button>
+          </div>
+          <div class="card-body">
+            <p style="font-size:12.5px; color:var(--text-dim); margin-bottom:10px;">Con TMUX, si se te apaga la pantalla o cae el WiFi, Codex no se interrumpe:</p>
+            <pre id="cmd-tmux-codex" style="background:#0b1422; border:1px solid var(--border); border-radius:8px; padding:12px; font-size:12px; color:#fde68a;"># Entrar y abrir TMUX:
+cd /opt/genesispro
+tmux new -s sesion
+
+# Ejecutar Codex:
+codex
+
+# Si se desconectó tu sesión, reanúdala con:
+tmux a</pre>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Cloud IDE info -->
+      <div class="card" style="margin-top:14px; border:1px solid rgba(99,102,241,0.3); background:linear-gradient(145deg, rgba(99,102,241,0.08), rgba(15,23,42,0.6));">
+        <div class="card-body" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+          <div>
+            <div style="font-weight:800; font-size:15px; color:#fff;">🌐 Cloud Web IDE (VS Code en el Navegador)</div>
+            <div style="font-size:12.5px; color:var(--text-dim); margin-top:2px;">Edita código y abre terminales directamente desde cualquier navegador web sin instalar nada.</div>
+          </div>
+          <div style="display:flex; gap:10px; align-items:center;">
+            <a href="https://genesispro.vip:8443" target="_blank" class="btn btn-primary" style="text-decoration:none;">Abrir Web IDE (Puerto 8443)</a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </div><!-- /main -->
+
+  <!-- Modal: Crear Empresario Gaming -->
+  <div class="modal-overlay" id="modal-create-emp-gaming">
+    <div class="modal">
+      <h3>Crear Empresario Gaming</h3>
+      <div class="form-group">
+        <label>Apodo</label>
+        <input type="text" id="gaming-emp-apodo" placeholder="Nombre o apodo" maxlength="50">
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-outline" onclick="closeModal('modal-create-emp-gaming')">Cancelar</button>
+        <button class="btn" onclick="createGamingEmpresario()">Crear</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Empresario Gaming Creado -->
+  <div class="modal-overlay" id="modal-gaming-emp-created">
+    <div class="modal">
+      <h3>Empresario Creado</h3>
+      <div style="background:var(--bg);border:1px solid var(--primary);border-radius:8px;padding:16px;text-align:center;margin:12px 0;">
+        <div style="font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:2px;">Codigo</div>
+        <div id="gaming-created-code" style="font-size:24px;font-weight:700;color:var(--primary);letter-spacing:4px;margin:4px 0;font-family:monospace;"></div>
+        <div style="font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:2px;margin-top:12px;">Contrasena</div>
+        <div id="gaming-created-pw" style="font-size:20px;font-weight:700;color:var(--secondary);letter-spacing:3px;margin:4px 0;font-family:monospace;"></div>
+      </div>
+      <div style="font-size:11px;color:var(--text-dim);text-align:center;margin-bottom:12px;">Guarda estas credenciales, la contrasena no se puede recuperar</div>
+      <button class="btn" onclick="closeModal('modal-gaming-emp-created')">Entendido</button>
+    </div>
+  </div>
+
+  <!-- Modal: Acreditar Puntos Gaming -->
+  <div class="modal-overlay" id="modal-gaming-acreditar">
+    <div class="modal">
+      <h3 id="gaming-acred-title">Acreditar Puntos</h3>
+      <div style="margin-bottom:12px;">
+        <div style="font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:2px;">Empresario</div>
+        <div id="gaming-acred-name" style="font-weight:700;font-size:16px;"></div>
+        <div id="gaming-acred-saldo" style="font-size:12px;color:var(--text-dim);margin-top:2px;"></div>
+      </div>
+      <div class="form-group">
+        <label>Monto</label>
+        <input type="number" id="gaming-acred-monto" placeholder="0" min="1">
+      </div>
+      <div class="form-group">
+        <label>Descripcion (opcional)</label>
+        <input type="text" id="gaming-acred-desc" placeholder="Evento Tomatlan, etc.">
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-outline" onclick="closeModal('modal-gaming-acreditar')">Cancelar</button>
+        <button class="btn btn-danger" id="gaming-debitar-btn" onclick="doGamingAcreditar('debitar')" style="display:none;">Debitar</button>
+        <button class="btn" id="gaming-acreditar-btn" onclick="doGamingAcreditar('acreditar')">Acreditar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MODALS ===== -->
+  <!-- Edit User Modal -->
+  <div class="modal-overlay" id="modal-edit-user">
+    <div class="modal">
+      <h3>Editar Usuario</h3>
+      <input type="hidden" id="edit-user-id">
+      <div id="edit-user-info" style="background:var(--bg);border-radius:8px;padding:12px;margin-bottom:16px;font-size:12px;color:var(--text-dim);"></div>
+      <div class="form-group">
+        <label>Nombre</label>
+        <input id="edit-user-nombre">
+      </div>
+      <div class="form-group">
+        <label>Rol</label>
+        <select id="edit-user-rol">
+          <option value="usuario">Usuario</option>
+          <option value="empresario">Empresario</option>
+          <option value="admin">Admin</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Plan</label>
+        <select id="edit-user-plan">
+          <option value="">Sin plan</option>
+          <option value="basico">Basico</option>
+          <option value="pro">Pro</option>
+          <option value="premium">Premium</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Estado</label>
+        <select id="edit-user-activo">
+          <option value="true">Activo</option>
+          <option value="false">Inactivo</option>
+        </select>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-outline" onclick="closeModal('modal-edit-user')">Cancelar</button>
+        <button class="btn btn-danger btn-sm" onclick="resetUserPassword()">Reset Password</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteUser()">Eliminar</button>
+        <button class="btn btn-primary" onclick="saveUser()">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Password Modal -->
+  <div class="modal-overlay" id="modal-reset-password">
+    <div class="modal">
+      <h3>Reset Contrasena</h3>
+      <p style="color:var(--text-dim);font-size:13px;margin-bottom:16px;">Ingresa la nueva contrasena para el usuario.</p>
+      <div class="form-group">
+        <label>Nueva contrasena</label>
+        <input type="text" id="reset-new-password" placeholder="Minimo 6 caracteres">
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-outline" onclick="closeModal('modal-reset-password')">Cancelar</button>
+        <button class="btn btn-danger" onclick="confirmResetPassword()">Resetear</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Grant Empresario Modal -->
+  <div class="modal-overlay" id="modal-grant-empresario">
+    <div class="modal">
+      <h3>Asignar Plan Empresario</h3>
+      <div class="form-group">
+        <label>Buscar usuario por email</label>
+        <div style="display:flex;gap:8px;">
+          <input id="grant-email-search" style="flex:1;" placeholder="email@ejemplo.com" onkeyup="if(event.key==='Enter')searchUserForGrant()">
+          <button class="btn btn-outline btn-sm" onclick="searchUserForGrant()">Buscar</button>
+        </div>
+      </div>
+      <div id="grant-user-info" style="display:none;background:var(--bg);padding:12px;border-radius:8px;margin-bottom:14px;">
+        <input type="hidden" id="grant-user-id">
+        <div id="grant-user-name" style="font-weight:700;font-size:14px;"></div>
+        <div id="grant-user-email" style="font-size:12px;color:var(--text-dim);"></div>
+      </div>
+      <div class="form-group">
+        <label>Plan Empresario</label>
+        <select id="grant-plan">
+          <option value="empresario_basico">Basico</option>
+          <option value="empresario_pro">Pro</option>
+          <option value="empresario_premium">Premium</option>
+        </select>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-outline" onclick="closeModal('modal-grant-empresario')">Cancelar</button>
+        <button class="btn btn-secondary" onclick="grantEmpresario()">Asignar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empresario Profile Modal -->
+  <div class="modal-overlay" id="modal-empresario-profile">
+    <div class="modal" style="max-width:700px;max-height:90vh;overflow-y:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <h3 style="margin:0;" id="emp-profile-title">Perfil Empresario</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('modal-empresario-profile')">Cerrar</button>
+      </div>
+      <div id="emp-profile-content" style="font-size:13px;">
+        <div style="text-align:center;padding:30px;color:var(--text-dim);">Cargando...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Evento Detail Modal -->
+  <div class="modal-overlay" id="modal-evento-detail">
+    <div class="modal" style="max-width:750px;max-height:90vh;overflow-y:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <h3 style="margin:0;" id="evento-detail-title">Detalle Evento</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('modal-evento-detail')">Cerrar</button>
+      </div>
+      <div id="evento-detail-content" style="font-size:13px;">
+        <div style="text-align:center;padding:30px;color:var(--text-dim);">Cargando...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- User Profile Modal -->
+  <div class="modal-overlay" id="modal-user-profile">
+    <div class="modal" style="max-width:620px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <h3 style="margin:0;" id="profile-title">Perfil de Usuario</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('modal-user-profile')">Cerrar</button>
+      </div>
+      <div id="profile-content" style="font-size:13px;">
+        <div style="text-align:center;padding:30px;color:var(--text-dim);">Cargando...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div class="toast-container"><div class="toast" id="toast"></div></div>
+
+  <script>
+    // ==================================================================
+    //  CORE: API, Auth, Navigation
+    // ==================================================================
+    const API = '';
+    let currentPage = 'dashboard';
+    let usersPage = 1;
+    let auditPage = 1;
+    let analyticsPeriod = '7d';
+
+    async function api(endpoint, method = 'GET', body = null) {
+      const token = localStorage.getItem('admin_token');
+      const opts = {
+        method,
+        headers: { 'Content-Type': 'application/json' }
+      };
+      if (token) opts.headers['Authorization'] = 'Bearer ' + token;
+      if (body) opts.body = JSON.stringify(body);
+      const res = await fetch(API + '/api/v1/admin' + endpoint, opts);
+      if (res.status === 401 || res.status === 403) {
+        localStorage.removeItem('admin_token');
+        showLogin();
+        throw new Error('No autorizado');
+      }
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || data.error || 'Error del servidor');
+      return data;
+    }
+
+    // Also need auth endpoints (login uses /auth/login not /admin/login based on existing code)
+    async function apiAuth(endpoint, method = 'GET', body = null) {
+      const token = localStorage.getItem('admin_token');
+      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      if (token) opts.headers['Authorization'] = 'Bearer ' + token;
+      if (body) opts.body = JSON.stringify(body);
+      const res = await fetch(API + '/api/v1' + endpoint, opts);
+      return res.json();
+    }
+
+    function toast(msg, isError = false) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = 'toast show' + (isError ? ' error' : '');
+      setTimeout(() => t.className = 'toast', 3500);
+    }
+
+    function fmtDate(d) {
+      if (!d) return '-';
+      return new Date(d).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+    function fmtDateTime(d) {
+      if (!d) return '-';
+      return new Date(d).toLocaleString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    }
+    function n(v) { return parseInt(v) || 0; }
+    function esc(s) { if (!s) return '-'; const d = document.createElement('div'); d.textContent = String(s); return d.innerHTML; }
+    function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+    function truncate(s, len) { return s && s.length > len ? s.substring(0, len) + '...' : (s || '-'); }
+
+    // ==================================================================
+    //  SIDEBAR NAVIGATION
+    // ==================================================================
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('open');
+      document.getElementById('overlay-bg').classList.toggle('active');
+    }
+
+    document.getElementById('sidebar-nav').addEventListener('click', function(e) {
+      const item = e.target.closest('.nav-item');
+      if (!item || !item.dataset.page) return;
+      showPage(item.dataset.page);
+      // Close sidebar on mobile
+      if (window.innerWidth <= 900) {
+        document.getElementById('sidebar').classList.remove('open');
+        document.getElementById('overlay-bg').classList.remove('active');
+      }
+    });
+
+    function copySnippet(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const text = el.innerText || el.textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        alert('Copiado al portapapeles');
+      }).catch(() => {
+        prompt('Copia manualmente:', text);
+      });
+    }
+
+    function showPage(page) {
+      currentPage = page;
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      const el = document.getElementById('page-' + page);
+      if (el) el.classList.add('active');
+      const nav = document.querySelector(`.nav-item[data-page="${page}"]`);
+      if (nav) nav.classList.add('active');
+
+      const loaders = {
+        dashboard: loadDashboard,
+        analytics: loadAnalytics,
+        usuarios: loadUsuarios,
+        empresarios: loadEmpresarios,
+        gaming: loadGaming,
+        eventos: loadEventos,
+        audiencia: loadAudiencia,
+        descargas: loadDescargas,
+        audit: loadAuditLog,
+        database: loadDatabase,
+      };
+      if (loaders[page]) loaders[page]();
+    }
+
+    // ==================================================================
+    //  AUTH
+    // ==================================================================
+    async function doLogin() {
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      const errEl = document.getElementById('login-error');
+      const btn = document.getElementById('login-btn');
+      errEl.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = 'Verificando...';
+      try {
+        // Try admin login first
+        let res;
+        try {
+          res = await fetch(API + '/api/v1/admin/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password })
+          });
+        } catch (e) {
+          // fallback to auth/login
+          res = await fetch(API + '/api/v1/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password })
+          });
+        }
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error?.message || 'Login fallido');
+
+        const token = data.data?.token || data.data?.tokens?.access_token;
+        if (!token) throw new Error('No se recibio token');
+
+        // Verify admin role
+        const meRes = await fetch(API + '/api/v1/auth/me', {
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const meData = await meRes.json();
+        const usr = meData.data?.user || meData.data;
+        if (usr?.rol !== 'admin') throw new Error('Esta cuenta no tiene permisos de administrador');
+
+        localStorage.setItem('admin_token', token);
+        document.getElementById('admin-name').textContent = usr.nombre || usr.email;
+        showApp();
+      } catch (e) {
+        errEl.textContent = e.message;
+        errEl.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Iniciar Sesion';
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('admin_token');
+      showLogin();
+    }
+
+    async function checkAuth() {
+      const token = localStorage.getItem('admin_token');
+      if (!token) return showLogin();
+      try {
+        const res = await apiAuth('/auth/me');
+        const usr = res.data?.user || res.data;
+        if (usr?.rol !== 'admin') throw new Error('Not admin');
+        document.getElementById('admin-name').textContent = usr.nombre || usr.email;
+        showApp();
+      } catch {
+        localStorage.removeItem('admin_token');
+        showLogin();
+      }
+    }
+
+    function showLogin() {
+      document.getElementById('login-screen').style.display = 'block';
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById('sidebar').style.display = 'none';
+      document.getElementById('hamburger').style.display = 'none';
+    }
+
+    function showApp() {
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('sidebar').style.display = 'flex';
+      if (window.innerWidth <= 900) document.getElementById('hamburger').style.display = 'block';
+      showPage('dashboard');
+    }
+
+    // ==================================================================
+    //  CANVAS CHART HELPERS
+    // ==================================================================
+    function drawLineChart(canvasId, labels, data, color, fillColor) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const w = rect.width;
+      const h = canvas.height;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      canvas.style.width = w + 'px';
+      canvas.style.height = h + 'px';
+      ctx.scale(dpr, dpr);
+
+      const pad = { top: 20, right: 20, bottom: 40, left: 50 };
+      const cw = w - pad.left - pad.right;
+      const ch = h - pad.top - pad.bottom;
+
+      const maxVal = Math.max(...data, 1);
+      const steps = 5;
+      const stepVal = Math.ceil(maxVal / steps);
+
+      // Background
+      ctx.fillStyle = 'transparent';
+      ctx.fillRect(0, 0, w, h);
+
+      // Grid
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= steps; i++) {
+        const y = pad.top + ch - (i * ch / steps);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(pad.left + cw, y);
+        ctx.stroke();
+        // Y labels
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '10px Inter, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(stepVal * i, pad.left - 8, y + 4);
+      }
+
+      if (data.length === 0) return;
+
+      const xStep = data.length > 1 ? cw / (data.length - 1) : cw;
+
+      // Fill
+      ctx.beginPath();
+      ctx.moveTo(pad.left, pad.top + ch);
+      data.forEach((v, i) => {
+        const x = pad.left + (data.length > 1 ? i * xStep : xStep / 2);
+        const y = pad.top + ch - (v / (stepVal * steps)) * ch;
+        ctx.lineTo(x, y);
+      });
+      ctx.lineTo(pad.left + (data.length > 1 ? (data.length - 1) * xStep : xStep / 2), pad.top + ch);
+      ctx.closePath();
+      ctx.fillStyle = fillColor || (color + '18');
+      ctx.fill();
+
+      // Line
+      ctx.beginPath();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.5;
+      ctx.lineJoin = 'round';
+      data.forEach((v, i) => {
+        const x = pad.left + (data.length > 1 ? i * xStep : xStep / 2);
+        const y = pad.top + ch - (v / (stepVal * steps)) * ch;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Points
+      data.forEach((v, i) => {
+        const x = pad.left + (data.length > 1 ? i * xStep : xStep / 2);
+        const y = pad.top + ch - (v / (stepVal * steps)) * ch;
+        ctx.beginPath();
+        ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.strokeStyle = '#0B1120';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      });
+
+      // X labels
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '10px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      const maxLabels = Math.min(labels.length, 12);
+      const labelStep = Math.max(1, Math.floor(labels.length / maxLabels));
+      labels.forEach((l, i) => {
+        if (i % labelStep === 0 || i === labels.length - 1) {
+          const x = pad.left + (data.length > 1 ? i * xStep : xStep / 2);
+          ctx.fillText(l, x, pad.top + ch + 20);
+        }
+      });
+    }
+
+    function drawBarChart(canvasId, labels, data, color) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const w = rect.width;
+      const h = canvas.height;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      canvas.style.width = w + 'px';
+      canvas.style.height = h + 'px';
+      ctx.scale(dpr, dpr);
+
+      const pad = { top: 20, right: 20, bottom: 80, left: 50 };
+      const cw = w - pad.left - pad.right;
+      const ch = h - pad.top - pad.bottom;
+
+      const maxVal = Math.max(...data, 1);
+      const steps = 5;
+      const stepVal = Math.ceil(maxVal / steps);
+
+      // Grid
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= steps; i++) {
+        const y = pad.top + ch - (i * ch / steps);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(pad.left + cw, y);
+        ctx.stroke();
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '10px Inter, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(stepVal * i, pad.left - 8, y + 4);
+      }
+
+      if (data.length === 0) return;
+
+      const barW = Math.min(40, (cw / data.length) * 0.6);
+      const gap = cw / data.length;
+
+      data.forEach((v, i) => {
+        const x = pad.left + i * gap + (gap - barW) / 2;
+        const barH = (v / (stepVal * steps)) * ch;
+        const y = pad.top + ch - barH;
+
+        // Bar gradient
+        const grad = ctx.createLinearGradient(x, y, x, pad.top + ch);
+        grad.addColorStop(0, color);
+        grad.addColorStop(1, color + '44');
+        ctx.fillStyle = grad;
+
+        // Rounded top
+        const r = Math.min(4, barW / 2);
+        ctx.beginPath();
+        ctx.moveTo(x, pad.top + ch);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.lineTo(x + barW - r, y);
+        ctx.quadraticCurveTo(x + barW, y, x + barW, y + r);
+        ctx.lineTo(x + barW, pad.top + ch);
+        ctx.closePath();
+        ctx.fill();
+
+        // Value on top
+        ctx.fillStyle = '#F1F5F9';
+        ctx.font = '10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(v, x + barW / 2, y - 6);
+      });
+
+      // X labels (rotated)
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '10px Inter, sans-serif';
+      labels.forEach((l, i) => {
+        const x = pad.left + i * gap + gap / 2;
+        ctx.save();
+        ctx.translate(x, pad.top + ch + 12);
+        ctx.rotate(-Math.PI / 4);
+        ctx.textAlign = 'right';
+        ctx.fillText(truncate(l, 18), 0, 0);
+        ctx.restore();
+      });
+    }
+
+    // ==================================================================
+    //  1. DASHBOARD
+    // ==================================================================
+    async function loadDashboard() {
+      try {
+        const d = await api('/dashboard');
+        const data = d.data;
+
+        document.getElementById('dash-updated').textContent = 'Actualizado: ' + new Date().toLocaleTimeString('es-MX');
+
+        document.getElementById('dash-stats').innerHTML = `
+          <div class="stat-card c-primary">
+            <div class="stat-label">Usuarios Totales</div>
+            <div class="stat-value">${n(data.usuarios?.activos || data.usuarios?.total)}</div>
+            <div class="stat-sub">Total registrados</div>
+          </div>
+          <div class="stat-card c-info">
+            <div class="stat-label">Nuevos (7d)</div>
+            <div class="stat-value">${n(data.usuarios?.nuevos_7d)}</div>
+            <div class="stat-sub">+${n(data.usuarios?.nuevos_30d)} en 30d</div>
+          </div>
+          <div class="stat-card c-secondary">
+            <div class="stat-label">Empresarios</div>
+            <div class="stat-value">${n(data.empresarios?.total)}</div>
+          </div>
+          <div class="stat-card c-accent">
+            <div class="stat-label">Aves</div>
+            <div class="stat-value">${n(data.aves?.total)}</div>
+          </div>
+          <div class="stat-card c-primary">
+            <div class="stat-label">Eventos Activos</div>
+            <div class="stat-value">${n(data.eventos?.en_curso) + n(data.eventos?.programados)}</div>
+            <div class="stat-sub">${n(data.eventos?.total)} totales</div>
+          </div>
+          <div class="stat-card c-danger">
+            <div class="stat-label">Push Tokens</div>
+            <div class="stat-value">${n(data.push_tokens || data.streams_activos)}</div>
+          </div>
+          <div class="stat-card c-info">
+            <div class="stat-label">Descargas APK</div>
+            <div class="stat-value">${n(data.descargas_apk || 0)}</div>
+          </div>
+        `;
+
+        // Recent users
+        const users = data.usuarios_recientes || [];
+        document.getElementById('dash-recent-users').innerHTML = users.slice(0, 5).map(u => `
+          <tr>
+            <td><strong>${u.nombre || '-'}</strong></td>
+            <td style="font-size:12px;">${u.email}</td>
+            <td><span class="badge badge-${u.rol || 'usuario'}">${u.rol || 'usuario'}</span></td>
+            <td style="font-size:12px;">${fmtDate(u.created_at)}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="4" style="color:var(--text-dim);text-align:center;">Sin datos</td></tr>';
+
+        // Recent events
+        const eventos = data.eventos_recientes || [];
+        document.getElementById('dash-recent-events').innerHTML = eventos.slice(0, 5).map(e => `
+          <tr>
+            <td><strong>${e.nombre || '-'}</strong></td>
+            <td><span class="badge badge-${e.estado || 'programado'}">${e.estado || '-'}</span></td>
+            <td style="font-size:12px;">${fmtDate(e.fecha)}</td>
+            <td>${n(e.total_peleas || e.total_peleas_registradas)}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="4" style="color:var(--text-dim);text-align:center;">Sin datos</td></tr>';
+      } catch (e) {
+        toast('Error cargando dashboard: ' + e.message, true);
+      }
+    }
+
+    // ==================================================================
+    //  2. ANALYTICS
+    // ==================================================================
+    function setAnalyticsPeriod(period) {
+      analyticsPeriod = period;
+      document.querySelectorAll('.period-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.period === period);
+      });
+      loadAnalytics();
+    }
+
+    async function loadAnalytics() {
+      const loading = document.getElementById('analytics-loading');
+      const content = document.getElementById('analytics-content');
+      loading.style.display = 'block';
+      content.style.display = 'none';
+      loadFunnel();
+      try {
+        const res = await api('/analytics?periodo=' + analyticsPeriod);
+        const d = res.data || {};
+
+        // Stats cards
+        document.getElementById('analytics-stats').innerHTML = `
+          <div class="stat-card c-primary">
+            <div class="stat-label">Usuarios activos</div>
+            <div class="stat-value">${n(d.usuarios_activos)}</div>
+            <div class="stat-sub">en el periodo</div>
+          </div>
+          <div class="stat-card c-secondary">
+            <div class="stat-label">App Opens</div>
+            <div class="stat-value">${n(d.total_opens)}</div>
+          </div>
+          <div class="stat-card c-accent">
+            <div class="stat-label">Registros</div>
+            <div class="stat-value">${n(d.total_registros)}</div>
+          </div>
+          <div class="stat-card c-info">
+            <div class="stat-label">Descargas</div>
+            <div class="stat-value">${n(d.total_descargas)}</div>
+          </div>
+        `;
+
+        // Registros chart
+        const reg = d.registros_por_dia || [];
+        drawLineChart('chart-registros',
+          reg.map(r => r.fecha ? r.fecha.substring(5) : ''),
+          reg.map(r => n(r.total || r.count)),
+          '#10B981'
+        );
+
+        // Descargas chart
+        const desc = d.descargas_por_dia || [];
+        drawLineChart('chart-descargas',
+          desc.map(r => r.fecha ? r.fecha.substring(5) : ''),
+          desc.map(r => n(r.total || r.count)),
+          '#F59E0B'
+        );
+
+        // Pantallas chart
+        const pant = (d.pantallas_populares || d.pantallas_top || []).slice(0, 10);
+        drawBarChart('chart-pantallas',
+          pant.map(p => p.pantalla || p.screen || p.nombre || ''),
+          pant.map(p => n(p.total || p.count)),
+          '#6366F1'
+        );
+
+        // Acciones chart
+        const acc = (d.acciones_populares || d.acciones_top || []).slice(0, 10);
+        drawBarChart('chart-acciones',
+          acc.map(a => a.accion || a.action || a.nombre || ''),
+          acc.map(a => n(a.total || a.count)),
+          '#10B981'
+        );
+
+        // App opens chart
+        const opens = d.app_opens_por_dia || d.opens_por_dia || [];
+        drawLineChart('chart-opens',
+          opens.map(r => r.fecha ? r.fecha.substring(5) : ''),
+          opens.map(r => n(r.total || r.count)),
+          '#3B82F6'
+        );
+
+        // Web visits table
+        const visits = d.visitas_web || [];
+        document.getElementById('analytics-web-visits').innerHTML = visits.map(v => `
+          <tr>
+            <td><code>${v.pagina || v.path || v.page || '-'}</code></td>
+            <td><strong>${n(v.total || v.count)}</strong></td>
+          </tr>
+        `).join('') || '<tr><td colspan="2" style="color:var(--text-dim);text-align:center;">Sin datos</td></tr>';
+
+        loading.style.display = 'none';
+        content.style.display = 'block';
+      } catch (e) {
+        loading.innerHTML = '<span style="color:var(--danger);">Error: ' + e.message + '</span>';
+      }
+    }
+
+    // ==================================================================
+    //  2b. FUNNEL
+    // ==================================================================
+    async function loadFunnel() {
+      const loading = document.getElementById('funnel-loading');
+      loading.style.display = 'block';
+      try {
+        const res = await api('/analytics/funnel');
+        const d = res.data;
+        const f = d.funnel;
+
+        // Funnel bars
+        const maxVal = Math.max(f.descargas, f.push_tokens, f.registrados, 1);
+        const steps = [
+          { label: 'Descargas APK', value: f.descargas, color: '#3B82F6' },
+          { label: 'Instalaron (Push Token)', value: f.push_tokens, color: '#6366F1' },
+          { label: 'Se registraron', value: f.registrados, color: '#10B981' },
+          { label: 'Registraron aves', value: f.con_aves, color: '#F59E0B' },
+          { label: 'Registraron combates', value: f.con_combates, color: '#EF4444' },
+          { label: 'Organizaron evento', value: f.con_eventos, color: '#EC4899' },
+        ];
+        document.getElementById('funnel-bars').innerHTML = steps.map((s, i) => {
+          const pct = maxVal > 0 ? Math.max((s.value / maxVal) * 100, 2) : 2;
+          const convPrev = i > 0 && steps[i-1].value > 0 ? Math.round((s.value / steps[i-1].value) * 100) : null;
+          return `<div style="display:flex;align-items:center;gap:12px;">
+            <div style="width:160px;font-size:12px;color:var(--text-dim);text-align:right;flex-shrink:0;">${s.label}</div>
+            <div style="flex:1;background:rgba(255,255,255,0.04);border-radius:6px;height:32px;position:relative;overflow:hidden;">
+              <div style="height:100%;width:${pct}%;background:${s.color};border-radius:6px;display:flex;align-items:center;padding-left:10px;transition:width 0.5s;">
+                <span style="font-size:13px;font-weight:800;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,0.4);">${s.value}</span>
+              </div>
+            </div>
+            <div style="width:50px;font-size:11px;color:${convPrev !== null && convPrev < 50 ? 'var(--danger)' : 'var(--text-dim)'};text-align:left;flex-shrink:0;">
+              ${convPrev !== null ? convPrev + '%' : ''}
+            </div>
+          </div>`;
+        }).join('');
+
+        // Actividad
+        const act = d.actividad;
+        document.getElementById('actividad-stats').innerHTML = `
+          <div class="stat-card c-danger" style="margin-bottom:0;">
+            <div class="stat-label">Hoy</div>
+            <div class="stat-value">${n(act.activos_24h)}</div>
+          </div>
+          <div class="stat-card c-primary" style="margin-bottom:0;">
+            <div class="stat-label">7 dias</div>
+            <div class="stat-value">${n(act.activos_7d)}</div>
+          </div>
+          <div class="stat-card c-accent" style="margin-bottom:0;">
+            <div class="stat-label">30 dias</div>
+            <div class="stat-value">${n(act.activos_30d)}</div>
+          </div>
+        `;
+
+        // Retencion
+        const ret = d.retencion;
+        const retColor = ret.tasa >= 50 ? 'var(--primary)' : ret.tasa >= 20 ? 'var(--secondary)' : 'var(--danger)';
+        document.getElementById('retencion-content').innerHTML = `
+          <div style="font-size:48px;font-weight:900;color:${retColor};">${ret.tasa}%</div>
+          <div style="font-size:12px;color:var(--text-dim);margin-top:4px;">
+            ${ret.retornaron} de ${ret.registrados_antiguos} usuarios antiguos<br>volvieron en los ultimos 7 dias
+          </div>
+        `;
+
+        // Feature usage
+        const fu = d.feature_usage;
+        const features = [
+          { label: 'Aves', value: n(fu.usan_aves), color: 'var(--primary)' },
+          { label: 'Combates', value: n(fu.usan_combates), color: 'var(--danger)' },
+          { label: 'Salud', value: n(fu.usan_salud), color: 'var(--info)' },
+          { label: 'Finanzas', value: n(fu.usan_finanzas), color: 'var(--secondary)' },
+          { label: 'Formulas', value: n(fu.usan_formulas), color: 'var(--accent)' },
+          { label: 'Observaciones', value: n(fu.usan_observaciones), color: '#EC4899' },
+          { label: 'Eventos', value: n(fu.usan_eventos), color: '#14B8A6' },
+          { label: 'Push Notif', value: n(fu.tienen_push), color: '#8B5CF6' },
+        ];
+        document.getElementById('feature-usage-bars').innerHTML = features.map(ft => `
+          <div style="background:var(--bg);border-radius:10px;padding:14px 18px;text-align:center;min-width:100px;flex:1;">
+            <div style="font-size:26px;font-weight:900;color:${ft.color};">${ft.value}</div>
+            <div style="font-size:11px;color:var(--text-dim);margin-top:2px;">${ft.label}</div>
+          </div>
+        `).join('');
+
+        // Active users table
+        const users = d.usuarios_activos_recientes || [];
+        document.getElementById('funnel-active-users').innerHTML = users.map(u => `
+          <tr>
+            <td><strong>${esc(u.nombre)}</strong></td>
+            <td style="font-size:12px;">${esc(u.email)}</td>
+            <td style="font-size:12px;">${esc(u.nombre_gallera) || '-'}</td>
+            <td>${u.plan_empresario ? '<span class="badge badge-empresario">' + u.plan_empresario.replace('empresario_','') + '</span>' : (u.plan_actual ? '<span class="badge badge-plan">' + u.plan_actual + '</span>' : '-')}</td>
+            <td style="font-weight:700;color:var(--primary);">${n(u.aves)}</td>
+            <td>${n(u.combates)}</td>
+            <td>${n(u.eventos)}</td>
+            <td style="font-size:12px;">${u.ultimo_acceso ? fmtDateTime(u.ultimo_acceso) : 'Nunca'}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--text-dim);">Sin datos</td></tr>';
+
+        // Registros por semana chart
+        const semanas = d.registros_por_semana || [];
+        drawLineChart('chart-registros-semana',
+          semanas.map(r => r.semana ? r.semana.substring(5, 10) : ''),
+          semanas.map(r => n(r.total)),
+          '#6366F1'
+        );
+
+        // Push por plataforma
+        const pushPlat = d.push_por_plataforma || [];
+        document.getElementById('push-plataforma-content').innerHTML = pushPlat.length > 0
+          ? pushPlat.map(p => `
+            <div style="background:var(--bg);border-radius:10px;padding:16px 24px;text-align:center;">
+              <div style="font-size:28px;font-weight:900;color:var(--primary);">${n(p.total)}</div>
+              <div style="font-size:12px;color:var(--text-dim);margin-top:2px;">${p.plataforma || 'desconocida'}</div>
+            </div>
+          `).join('')
+          : '<span style="color:var(--text-dim);">Sin push tokens</span>';
+
+        loading.style.display = 'none';
+      } catch (e) {
+        loading.style.display = 'none';
+        document.getElementById('funnel-bars').innerHTML = '<div style="color:var(--danger);font-size:13px;">Error: ' + e.message + '</div>';
+      }
+    }
+
+    // ==================================================================
+    //  3. USUARIOS
+    // ==================================================================
+    async function loadUsuarios() {
+      try {
+        const search = document.getElementById('user-search').value;
+        const rol = document.getElementById('user-rol-filter').value;
+        const plan = document.getElementById('user-plan-filter').value;
+        const params = new URLSearchParams({ page: usersPage, limit: 50 });
+        if (search) params.set('search', search);
+        if (rol) params.set('rol', rol);
+        if (plan) params.set('plan', plan);
+
+        const res = await api('/usuarios?' + params);
+        const pagination = res.pagination || { total: res.data?.length || 0 };
+        document.getElementById('users-count').textContent = `${pagination.total || res.data?.length || 0} usuario(s)`;
+
+        document.getElementById('users-table').innerHTML = (res.data || []).map(u => `
+          <tr>
+            <td style="font-size:12px;">${esc(u.email)}</td>
+            <td><strong>${esc(u.nombre)}</strong></td>
+            <td>${u.plan_actual ? '<span class="badge badge-plan">' + u.plan_actual + '</span>' : '-'}</td>
+            <td><span class="badge badge-${u.rol || 'usuario'}">${u.rol || 'usuario'}</span></td>
+            <td><span class="badge badge-${u.activo ? 'active' : 'inactive'}">${u.activo ? 'Activo' : 'Inactivo'}</span></td>
+            <td style="font-size:12px;">${fmtDate(u.created_at)}</td>
+            <td>
+              <button class="btn btn-primary btn-sm" onclick="viewUser('${u.id}')" style="margin-right:4px;">Ver</button>
+              <button class="btn btn-outline btn-sm" onclick="editUser('${u.id}')">Editar</button>
+            </td>
+          </tr>
+        `).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--text-dim);padding:30px;">No hay usuarios</td></tr>';
+
+        // Pagination
+        const pg = pagination;
+        const totalPages = pg.pages || Math.ceil((pg.total || 0) / 50);
+        let html = '';
+        for (let i = 1; i <= Math.min(totalPages, 10); i++) {
+          html += `<button class="btn ${i === (pg.page || usersPage) ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="usersPage=${i};loadUsuarios()">${i}</button>`;
+        }
+        if (totalPages > 10) html += `<span style="color:var(--text-dim);font-size:12px;padding:4px;">...${totalPages} pags</span>`;
+        document.getElementById('users-pagination').innerHTML = html;
+      } catch (e) {
+        toast('Error: ' + e.message, true);
+      }
+    }
+
+    async function viewUser(id) {
+      document.getElementById('modal-user-profile').classList.add('active');
+      document.getElementById('profile-content').innerHTML = '<div style="text-align:center;padding:30px;color:var(--text-dim);">Cargando...</div>';
+      try {
+        const res = await api('/usuarios/' + id);
+        const u = res.data;
+        const w = n(u.combates_ganados), l = n(u.combates_perdidos);
+        const winRate = (+u.total_combates > 0) ? Math.round((+u.combates_ganados / +u.total_combates) * 100) : 0;
+
+        document.getElementById('profile-title').textContent = u.nombre || u.email;
+
+        let html = `
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;">
+            <div style="background:var(--bg);padding:12px;border-radius:8px;">
+              <div style="color:var(--text-dim);font-size:11px;margin-bottom:4px;">Email</div>
+              <div style="font-weight:600;">${esc(u.email)}</div>
+            </div>
+            <div style="background:var(--bg);padding:12px;border-radius:8px;">
+              <div style="color:var(--text-dim);font-size:11px;margin-bottom:4px;">Gallera</div>
+              <div style="font-weight:600;">${esc(u.nombre_gallera) || 'Sin nombre'}</div>
+            </div>
+            <div style="background:var(--bg);padding:12px;border-radius:8px;">
+              <div style="color:var(--text-dim);font-size:11px;margin-bottom:4px;">Plan</div>
+              <div><span class="badge badge-plan">${u.plan_actual || 'gratis'}</span> ${u.plan_empresario ? '<span class="badge badge-active" style="margin-left:4px;">Empresario ' + u.plan_empresario + '</span>' : ''}</div>
+            </div>
+            <div style="background:var(--bg);padding:12px;border-radius:8px;">
+              <div style="color:var(--text-dim);font-size:11px;margin-bottom:4px;">Registro / Ultimo acceso</div>
+              <div>${fmtDate(u.created_at)} / ${u.ultimo_acceso ? fmtDate(u.ultimo_acceso) : 'Nunca'}</div>
+            </div>
+          </div>
+
+          <h4 style="font-size:14px;margin-bottom:12px;color:var(--secondary);">Datos Registrados</h4>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:20px;">
+            <div style="background:var(--primary-dim);padding:12px;border-radius:8px;text-align:center;">
+              <div style="font-size:22px;font-weight:800;color:var(--primary);">${n(u.total_aves)}</div>
+              <div style="font-size:10px;color:var(--text-dim);margin-top:2px;">Aves</div>
+              <div style="font-size:10px;color:var(--text-dim);">${n(u.aves_machos)}M / ${n(u.aves_hembras)}H</div>
+            </div>
+            <div style="background:var(--accent-dim);padding:12px;border-radius:8px;text-align:center;">
+              <div style="font-size:22px;font-weight:800;color:var(--accent);">${n(u.total_combates)}</div>
+              <div style="font-size:10px;color:var(--text-dim);margin-top:2px;">Combates</div>
+              <div style="font-size:10px;color:var(--text-dim);">${w}W ${l}L ${winRate}%</div>
+            </div>
+            <div style="background:var(--info-dim);padding:12px;border-radius:8px;text-align:center;">
+              <div style="font-size:22px;font-weight:800;color:var(--info);">${n(u.total_eventos)}</div>
+              <div style="font-size:10px;color:var(--text-dim);margin-top:2px;">Eventos</div>
+            </div>
+            <div style="background:var(--secondary-dim);padding:12px;border-radius:8px;text-align:center;">
+              <div style="font-size:22px;font-weight:800;color:var(--secondary);">${n(u.total_transacciones)}</div>
+              <div style="font-size:10px;color:var(--text-dim);margin-top:2px;">Transacciones</div>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:20px;">
+            <div style="background:var(--bg);padding:10px;border-radius:8px;text-align:center;">
+              <div style="font-size:18px;font-weight:700;">${n(u.total_vacunas)}</div>
+              <div style="font-size:10px;color:var(--text-dim);">Vacunas</div>
+            </div>
+            <div style="background:var(--bg);padding:10px;border-radius:8px;text-align:center;">
+              <div style="font-size:18px;font-weight:700;">${n(u.total_desparasitaciones)}</div>
+              <div style="font-size:10px;color:var(--text-dim);">Desparasitaciones</div>
+            </div>
+            <div style="background:var(--bg);padding:10px;border-radius:8px;text-align:center;">
+              <div style="font-size:18px;font-weight:700;">${n(u.total_consultas)}</div>
+              <div style="font-size:10px;color:var(--text-dim);">Consultas Vet</div>
+            </div>
+            <div style="background:var(--bg);padding:10px;border-radius:8px;text-align:center;">
+              <div style="font-size:18px;font-weight:700;">${n(u.total_tratamientos)}</div>
+              <div style="font-size:10px;color:var(--text-dim);">Tratamientos</div>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:20px;">
+            <div style="background:var(--bg);padding:10px;border-radius:8px;text-align:center;">
+              <div style="font-size:18px;font-weight:700;">${n(u.total_formulas)}</div>
+              <div style="font-size:10px;color:var(--text-dim);">Formulas</div>
+            </div>
+            <div style="background:var(--bg);padding:10px;border-radius:8px;text-align:center;">
+              <div style="font-size:18px;font-weight:700;">${n(u.total_observaciones)}</div>
+              <div style="font-size:10px;color:var(--text-dim);">Observaciones</div>
+            </div>
+            <div style="background:var(--bg);padding:10px;border-radius:8px;text-align:center;">
+              <div style="font-size:18px;font-weight:700;">${n(u.dias_activo_30d)}</div>
+              <div style="font-size:10px;color:var(--text-dim);">Dias activo (30d)</div>
+            </div>
+          </div>`;
+
+        // Pantallas mas usadas
+        if (u.pantallas_top && u.pantallas_top.length > 0) {
+          html += `<h4 style="font-size:14px;margin-bottom:8px;color:var(--secondary);">Pantallas mas usadas (30d)</h4>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px;">`;
+          u.pantallas_top.forEach(p => {
+            html += `<span class="badge badge-plan" style="font-size:11px;">${p.pantalla || '?'} <strong>(${p.veces})</strong></span>`;
+          });
+          html += '</div>';
+        }
+
+        // Actividad reciente
+        if (u.actividad_reciente && u.actividad_reciente.length > 0) {
+          html += `<h4 style="font-size:14px;margin-bottom:8px;color:var(--secondary);">Actividad reciente</h4>
+          <div style="max-height:200px;overflow-y:auto;background:var(--bg);border-radius:8px;padding:8px;">
+            <table class="table" style="font-size:11px;margin:0;">
+              <thead><tr><th>Evento</th><th>Pantalla</th><th>Accion</th><th>Fecha</th></tr></thead>
+              <tbody>`;
+          u.actividad_reciente.forEach(a => {
+            html += `<tr>
+              <td>${a.evento || '-'}</td>
+              <td>${a.pantalla || '-'}</td>
+              <td>${a.accion || '-'}</td>
+              <td>${fmtDateTime(a.created_at)}</td>
+            </tr>`;
+          });
+          html += '</tbody></table></div>';
+        } else {
+          html += '<p style="color:var(--text-dim);font-size:12px;">Sin actividad registrada en la app aun.</p>';
+        }
+
+        html += `<div style="margin-top:16px;display:flex;gap:8px;">
+          <button class="btn btn-outline btn-sm" onclick="closeModal('modal-user-profile');editUser('${u.id}')">Editar usuario</button>
+        </div>`;
+
+        document.getElementById('profile-content').innerHTML = html;
+      } catch (e) {
+        document.getElementById('profile-content').innerHTML = '<div style="color:var(--danger);padding:20px;text-align:center;">Error: ' + e.message + '</div>';
+      }
+    }
+
+    async function editUser(id) {
+      try {
+        const res = await api('/usuarios/' + id);
+        const u = res.data;
+        document.getElementById('edit-user-id').value = u.id;
+        document.getElementById('edit-user-nombre').value = u.nombre || '';
+        document.getElementById('edit-user-rol').value = u.rol || 'usuario';
+        document.getElementById('edit-user-plan').value = u.plan_actual || '';
+        document.getElementById('edit-user-activo').value = u.activo ? 'true' : 'false';
+        document.getElementById('edit-user-info').innerHTML = `
+          <div><strong>ID:</strong> <code>${u.id}</code></div>
+          <div><strong>Email:</strong> ${u.email}</div>
+          <div><strong>Registro:</strong> ${fmtDateTime(u.created_at)}</div>
+          <div><strong>Aves:</strong> ${n(u.total_aves)} | <strong>Combates:</strong> ${n(u.total_combates)} | <strong>Eventos:</strong> ${n(u.total_eventos)}</div>
+        `;
+        document.getElementById('modal-edit-user').classList.add('active');
+      } catch (e) {
+        toast('Error: ' + e.message, true);
+      }
+    }
+
+    async function saveUser() {
+      const id = document.getElementById('edit-user-id').value;
+      try {
+        await api('/usuarios/' + id, 'PUT', {
+          nombre: document.getElementById('edit-user-nombre').value,
+          rol: document.getElementById('edit-user-rol').value,
+          plan_actual: document.getElementById('edit-user-plan').value || null,
+          activo: document.getElementById('edit-user-activo').value === 'true',
+        });
+        closeModal('modal-edit-user');
+        toast('Usuario actualizado');
+        if (currentPage === 'usuarios') loadUsuarios();
+        else if (currentPage === 'empresarios') loadEmpresarios();
+      } catch (e) {
+        toast('Error: ' + e.message, true);
+      }
+    }
+
+    function resetUserPassword() {
+      document.getElementById('reset-new-password').value = '';
+      document.getElementById('modal-reset-password').classList.add('active');
+    }
+
+    async function confirmResetPassword() {
+      const id = document.getElementById('edit-user-id').value;
+      const pw = document.getElementById('reset-new-password').value;
+      if (!pw || pw.length < 6) { toast('Minimo 6 caracteres', true); return; }
+      try {
+        await api('/usuarios/' + id + '/reset-password', 'POST', { password: pw });
+        closeModal('modal-reset-password');
+        toast('Contrasena reseteada');
+      } catch (e) {
+        toast('Error: ' + e.message, true);
+      }
+    }
+
+    async function deleteUser() {
+      const id = document.getElementById('edit-user-id').value;
+      if (!confirm('Estas seguro de eliminar este usuario? Esta accion no se puede deshacer.')) return;
+      try {
+        await api('/usuarios/' + id, 'DELETE');
+        closeModal('modal-edit-user');
+        toast('Usuario eliminado');
+        if (currentPage === 'usuarios') loadUsuarios();
+      } catch (e) {
+        toast('Error: ' + e.message, true);
+      }
+    }
+
+    // ==================================================================
+    //  4. EMPRESARIOS
+    // ==================================================================
+    async function loadEmpresarios() {
+      try {
+        const res = await api('/empresarios');
+        document.getElementById('empresarios-table').innerHTML = (res.data || []).map(e => `
+          <tr>
+            <td><strong>${esc(e.nombre)}</strong></td>
+            <td style="font-size:12px;">${esc(e.email)}</td>
+            <td><span class="badge badge-empresario">${(e.plan_empresario || '').replace('empresario_', '')}</span></td>
+            <td>${n(e.total_eventos)}</td>
+            <td>${n(e.streams_activos) > 0 ? '<span class="badge badge-active">' + e.streams_activos + ' EN VIVO</span>' : '0'}</td>
+            <td>
+              <button class="btn btn-primary btn-sm" onclick="viewEmpresario('${e.id}')" style="margin-right:4px;">Ver</button>
+              <button class="btn btn-outline btn-sm" onclick="editUser('${e.id}')">Editar</button>
+              <button class="btn btn-danger btn-sm" onclick="revokeEmpresario('${e.id}')">Revocar</button>
+            </td>
+          </tr>
+        `).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--text-dim);padding:30px;">No hay empresarios</td></tr>';
+      } catch (e) {
+        toast('Error: ' + e.message, true);
+      }
+    }
+
+    function showGrantModal() {
+      document.getElementById('grant-user-info').style.display = 'none';
+      document.getElementById('grant-email-search').value = '';
+      document.getElementById('modal-grant-empresario').classList.add('active');
+    }
+
+    async function searchUserForGrant() {
+      const email = document.getElementById('grant-email-search').value.trim();
+      if (!email) return;
+      try {
+        const res = await api('/usuarios?search=' + encodeURIComponent(email) + '&limit=1');
+        if (!res.data || res.data.length === 0) { toast('Usuario no encontrado', true); return; }
+        const u = res.data[0];
+        document.getElementById('grant-user-id').value = u.id;
+        document.getElementById('grant-user-name').textContent = u.nombre || 'Sin nombre';
+        document.getElementById('grant-user-email').textContent = u.email + (u.plan_empresario ? ' (ya tiene: ' + u.plan_empresario + ')' : '');
+        document.getElementById('grant-user-info').style.display = 'block';
+      } catch (e) {
+        toast('Error: ' + e.message, true);
+      }
+    }
+
+    async function grantEmpresario() {
+      const userId = document.getElementById('grant-user-id').value;
+      const plan = document.getElementById('grant-plan').value;
+      if (!userId) { toast('Busca un usuario primero', true); return; }
+      try {
+        await api('/empresarios/grant', 'POST', { usuario_id: userId, plan });
+        closeModal('modal-grant-empresario');
+        toast('Plan empresario asignado');
+        loadEmpresarios();
+      } catch (e) {
+        toast('Error: ' + e.message, true);
+      }
+    }
+
+    async function revokeEmpresario(id) {
+      if (!confirm('Revocar acceso empresario?')) return;
+      try {
+        await api('/empresarios/revoke', 'POST', { usuario_id: id });
+        toast('Acceso revocado');
+        loadEmpresarios();
+      } catch (e) {
+        toast('Error: ' + e.message, true);
+      }
+    }
+
+    // ==================================================================
+    //  5. EVENTOS
+    // ==================================================================
+    async function viewEmpresario(id) {
+      document.getElementById('modal-empresario-profile').classList.add('active');
+      document.getElementById('emp-profile-content').innerHTML = '<div style="text-align:center;padding:30px;color:var(--text-dim);">Cargando...</div>';
+      try {
+        const res = await api('/empresarios/' + id);
+        const e = res.data;
+        document.getElementById('emp-profile-title').textContent = e.nombre || e.email;
+
+        let html = `
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;">
+            <div style="background:var(--bg);padding:12px;border-radius:8px;">
+              <div style="color:var(--text-dim);font-size:11px;">Email</div>
+              <div style="font-weight:600;">${e.email}</div>
+            </div>
+            <div style="background:var(--bg);padding:12px;border-radius:8px;">
+              <div style="color:var(--text-dim);font-size:11px;">Gallera</div>
+              <div style="font-weight:600;">${e.nombre_gallera || 'Sin nombre'}</div>
+            </div>
+            <div style="background:var(--bg);padding:12px;border-radius:8px;">
+              <div style="color:var(--text-dim);font-size:11px;">Plan Empresario</div>
+              <div><span class="badge badge-empresario">${(e.plan_empresario || '').replace('empresario_', '')}</span></div>
+            </div>
+            <div style="background:var(--bg);padding:12px;border-radius:8px;">
+              <div style="color:var(--text-dim);font-size:11px;">Registro</div>
+              <div>${fmtDate(e.created_at)}</div>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:20px;">
+            <div style="background:var(--secondary-dim);padding:12px;border-radius:8px;text-align:center;">
+              <div style="font-size:22px;font-weight:800;color:var(--secondary);">${e.eventos?.length || 0}</div>
+              <div style="font-size:10px;color:var(--text-dim);">Eventos</div>
+            </div>
+            <div style="background:var(--primary-dim);padding:12px;border-radius:8px;text-align:center;">
+              <div style="font-size:22px;font-weight:800;color:var(--primary);">${n(e.seguidores)}</div>
+              <div style="font-size:10px;color:var(--text-dim);">Seguidores</div>
+            </div>
+            <div style="background:var(--accent-dim);padding:12px;border-radius:8px;text-align:center;">
+              <div style="font-size:22px;font-weight:800;color:var(--accent);">${n(e.total_streams)}</div>
+              <div style="font-size:10px;color:var(--text-dim);">Streams</div>
+            </div>
+            <div style="background:var(--info-dim);padding:12px;border-radius:8px;text-align:center;">
+              <div style="font-size:22px;font-weight:800;color:var(--info);">$${e.eventos?.reduce((s,ev) => s + parseFloat(ev.ingresos || 0), 0).toLocaleString()}</div>
+              <div style="font-size:10px;color:var(--text-dim);">Ingresos Total</div>
+            </div>
+          </div>`;
+
+        // Events table
+        if (e.eventos && e.eventos.length > 0) {
+          html += `<h4 style="font-size:14px;margin-bottom:8px;color:var(--secondary);">Eventos</h4>
+          <div style="max-height:350px;overflow-y:auto;background:var(--bg);border-radius:8px;padding:8px;">
+            <table class="table" style="font-size:12px;margin:0;">
+              <thead><tr><th>Nombre</th><th>Estado</th><th>Fecha</th><th>Participantes</th><th>Peleas</th><th>Ingresos</th><th>Egresos</th><th></th></tr></thead>
+              <tbody>`;
+          e.eventos.forEach(ev => {
+            html += `<tr>
+              <td><strong>${ev.nombre || '-'}</strong></td>
+              <td><span class="badge badge-${ev.estado || 'programado'}">${ev.estado || '-'}</span></td>
+              <td>${fmtDate(ev.fecha || ev.created_at)}</td>
+              <td>${n(ev.participantes)}</td>
+              <td>${n(ev.peleas)}</td>
+              <td style="color:var(--primary);">$${parseFloat(ev.ingresos || 0).toLocaleString()}</td>
+              <td style="color:var(--danger);">$${parseFloat(ev.egresos || 0).toLocaleString()}</td>
+              <td><button class="btn btn-primary btn-sm" onclick="closeModal('modal-empresario-profile');viewEvento('${ev.id}')">Ver</button></td>
+            </tr>`;
+          });
+          html += '</tbody></table></div>';
+        } else {
+          html += '<p style="color:var(--text-dim);font-size:12px;">Este empresario no tiene eventos.</p>';
+        }
+
+        document.getElementById('emp-profile-content').innerHTML = html;
+      } catch (err) {
+        document.getElementById('emp-profile-content').innerHTML = '<div style="color:var(--danger);padding:20px;text-align:center;">Error: ' + err.message + '</div>';
+      }
+    }
+
+    async function viewEvento(id) {
+      document.getElementById('modal-evento-detail').classList.add('active');
+      document.getElementById('evento-detail-content').innerHTML = '<div style="text-align:center;padding:30px;color:var(--text-dim);">Cargando...</div>';
+      try {
+        const res = await api('/eventos/' + id);
+        const d = res.data;
+        const ev = d.evento;
+        const totalIngresos = d.caja.filter(c => c.tipo === 'ingreso').reduce((s, c) => s + parseFloat(c.monto || 0), 0);
+        const totalEgresos = d.caja.filter(c => c.tipo === 'egreso').reduce((s, c) => s + parseFloat(c.monto || 0), 0);
+
+        document.getElementById('evento-detail-title').textContent = ev.nombre || 'Evento';
+
+        let html = `
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;">
+            <div style="background:var(--bg);padding:12px;border-radius:8px;">
+              <div style="color:var(--text-dim);font-size:11px;">Organizador</div>
+              <div style="font-weight:600;">${ev.organizador_nombre || '-'}</div>
+              <div style="font-size:11px;color:var(--text-dim);">${ev.organizador_email}</div>
+            </div>
+            <div style="background:var(--bg);padding:12px;border-radius:8px;">
+              <div style="color:var(--text-dim);font-size:11px;">Estado / Modo</div>
+              <div><span class="badge badge-${ev.estado || 'programado'}">${ev.estado || '-'}</span> <span class="badge badge-plan">${ev.modo || 'genesispro'}</span></div>
+            </div>
+            <div style="background:var(--bg);padding:12px;border-radius:8px;">
+              <div style="color:var(--text-dim);font-size:11px;">Lugar</div>
+              <div>${ev.lugar || '-'}</div>
+            </div>
+            <div style="background:var(--bg);padding:12px;border-radius:8px;">
+              <div style="color:var(--text-dim);font-size:11px;">Costos</div>
+              <div style="font-size:12px;">Inscripcion: $${ev.costo_inscripcion || 0} | Pelea: $${ev.costo_por_pelea || 0} | Corretaje: ${ev.porcentaje_corretaje || 10}%</div>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:20px;">
+            <div style="background:var(--primary-dim);padding:12px;border-radius:8px;text-align:center;">
+              <div style="font-size:22px;font-weight:800;color:var(--primary);">${d.participantes.length}</div>
+              <div style="font-size:10px;color:var(--text-dim);">Participantes</div>
+            </div>
+            <div style="background:var(--accent-dim);padding:12px;border-radius:8px;text-align:center;">
+              <div style="font-size:22px;font-weight:800;color:var(--accent);">${d.peleas.length}</div>
+              <div style="font-size:10px;color:var(--text-dim);">Peleas</div>
+            </div>
+            <div style="background:var(--secondary-dim);padding:12px;border-radius:8px;text-align:center;">
+              <div style="font-size:22px;font-weight:800;color:var(--secondary);">${d.derbys.length}</div>
+              <div style="font-size:10px;color:var(--text-dim);">Partidos Derby</div>
+            </div>
+            <div style="background:var(--info-dim);padding:12px;border-radius:8px;text-align:center;">
+              <div style="font-size:22px;font-weight:800;color:var(--info);">${n(d.push_tokens)}</div>
+              <div style="font-size:10px;color:var(--text-dim);">Push Tokens</div>
+            </div>
+            <div style="background:var(--danger-dim);padding:12px;border-radius:8px;text-align:center;">
+              <div style="font-size:22px;font-weight:800;color:var(--danger);">${n(d.max_viewers)}</div>
+              <div style="font-size:10px;color:var(--text-dim);">Viewers Stream</div>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;">
+            <div style="background:var(--primary-dim);padding:16px;border-radius:8px;text-align:center;">
+              <div style="font-size:11px;color:var(--text-dim);">Ingresos</div>
+              <div style="font-size:24px;font-weight:800;color:var(--primary);">$${totalIngresos.toLocaleString()}</div>
+            </div>
+            <div style="background:var(--danger-dim);padding:16px;border-radius:8px;text-align:center;">
+              <div style="font-size:11px;color:var(--text-dim);">Egresos</div>
+              <div style="font-size:24px;font-weight:800;color:var(--danger);">$${totalEgresos.toLocaleString()}</div>
+            </div>
+          </div>`;
+
+        // Peleas table
+        if (d.peleas.length > 0) {
+          html += `<h4 style="font-size:14px;margin-bottom:8px;color:var(--secondary);">Peleas (${d.peleas.length})</h4>
+          <div style="max-height:250px;overflow-y:auto;background:var(--bg);border-radius:8px;padding:8px;margin-bottom:16px;">
+            <table class="table" style="font-size:11px;margin:0;">
+              <thead><tr><th>#</th><th>Rojo</th><th>Verde</th><th>Peso R</th><th>Peso V</th><th>Anillo</th><th>Estado</th><th>Resultado</th></tr></thead>
+              <tbody>`;
+          d.peleas.forEach(p => {
+            const resColor = p.resultado === 'rojo' ? 'var(--danger)' : p.resultado === 'verde' ? 'var(--primary)' : 'var(--text-dim)';
+            html += `<tr>
+              <td>${p.numero_pelea || '-'}</td>
+              <td>${p.gallera_rojo || '-'}${p.anillo_rojo ? '<br><span style="color:var(--text-dim);">'+p.anillo_rojo+'</span>' : ''}</td>
+              <td>${p.gallera_verde || '-'}${p.anillo_verde ? '<br><span style="color:var(--text-dim);">'+p.anillo_verde+'</span>' : ''}</td>
+              <td>${p.peso_rojo || '-'}</td>
+              <td>${p.peso_verde || '-'}</td>
+              <td>${p.anillo || '-'}</td>
+              <td><span class="badge badge-${p.estado || 'pendiente'}">${p.estado || '-'}</span></td>
+              <td style="color:${resColor};font-weight:700;">${p.resultado || '-'}</td>
+            </tr>`;
+          });
+          html += '</tbody></table></div>';
+        }
+
+        // Derby table
+        if (d.derbys.length > 0) {
+          html += `<h4 style="font-size:14px;margin-bottom:8px;color:var(--secondary);">Partidos Derby (${d.derbys.length})</h4>
+          <div style="max-height:250px;overflow-y:auto;background:var(--bg);border-radius:8px;padding:8px;margin-bottom:16px;">
+            <table class="table" style="font-size:11px;margin:0;">
+              <thead><tr><th>#</th><th>Nombre/Gallera</th><th>Puntos</th><th>Perdidas</th><th>Comodin</th><th>Estado</th></tr></thead>
+              <tbody>`;
+          d.derbys.forEach(dy => {
+            html += `<tr>
+              <td>${dy.numero_partido || '-'}</td>
+              <td><strong>${dy.nombre || '-'}</strong><br><span style="color:var(--text-dim);">${dy.nombre_gallera || dy.usuario_nombre || ''}</span></td>
+              <td style="font-weight:700;color:var(--primary);">${dy.puntos || 0}</td>
+              <td>${dy.perdidas || 0}</td>
+              <td>${dy.es_comodin ? '<span class="badge badge-plan">SI</span>' : '-'}</td>
+              <td><span class="badge badge-${dy.estado || 'activo'}">${dy.estado || '-'}</span></td>
+            </tr>`;
+          });
+          html += '</tbody></table></div>';
+        }
+
+        // Caja (finanzas)
+        if (d.caja.length > 0) {
+          html += `<h4 style="font-size:14px;margin-bottom:8px;color:var(--secondary);">Caja - Movimientos (${d.caja.length})</h4>
+          <div style="max-height:200px;overflow-y:auto;background:var(--bg);border-radius:8px;padding:8px;margin-bottom:16px;">
+            <table class="table" style="font-size:11px;margin:0;">
+              <thead><tr><th>Tipo</th><th>Concepto</th><th>Monto</th><th>Por</th><th>Fecha</th></tr></thead>
+              <tbody>`;
+          d.caja.forEach(c => {
+            const color = c.tipo === 'ingreso' ? 'var(--primary)' : 'var(--danger)';
+            html += `<tr>
+              <td><span class="badge badge-${c.tipo === 'ingreso' ? 'active' : 'inactive'}">${c.tipo}</span></td>
+              <td>${c.concepto || '-'}</td>
+              <td style="color:${color};font-weight:700;">$${parseFloat(c.monto || 0).toLocaleString()}</td>
+              <td>${c.creado_por_nombre || '-'}</td>
+              <td>${fmtDateTime(c.created_at)}</td>
+            </tr>`;
+          });
+          html += '</tbody></table></div>';
+        }
+
+        // Avisos
+        if (d.avisos.length > 0) {
+          html += `<h4 style="font-size:14px;margin-bottom:8px;color:var(--secondary);">Avisos (${d.avisos.length})</h4>
+          <div style="background:var(--bg);border-radius:8px;padding:8px;margin-bottom:16px;">`;
+          d.avisos.forEach(a => {
+            html += `<div style="padding:8px;border-bottom:1px solid var(--border);">
+              <div style="font-weight:600;">${a.titulo || '-'} <span class="badge badge-plan">${a.tipo || '-'}</span></div>
+              <div style="color:var(--text-dim);font-size:11px;margin-top:4px;">${a.contenido || ''}</div>
+              <div style="color:var(--text-dim);font-size:10px;margin-top:2px;">${fmtDateTime(a.created_at)}</div>
+            </div>`;
+          });
+          html += '</div>';
+        }
+
+        // Participantes
+        if (d.participantes.length > 0) {
+          html += `<h4 style="font-size:14px;margin-bottom:8px;color:var(--secondary);">Participantes (${d.participantes.length})</h4>
+          <div style="max-height:200px;overflow-y:auto;background:var(--bg);border-radius:8px;padding:8px;">
+            <table class="table" style="font-size:11px;margin:0;">
+              <thead><tr><th>#</th><th>Nombre</th><th>Gallera</th><th>Email</th><th>Rol</th><th>Registro</th></tr></thead>
+              <tbody>`;
+          d.participantes.forEach(p => {
+            html += `<tr>
+              <td>${p.numero_partido || '-'}</td>
+              <td>${p.nombre_usuario || '-'}</td>
+              <td>${p.nombre_gallera || '-'}</td>
+              <td style="font-size:11px;">${p.email || '-'}</td>
+              <td>${p.rol || 'participante'}</td>
+              <td>${fmtDateTime(p.created_at)}</td>
+            </tr>`;
+          });
+          html += '</tbody></table></div>';
+        }
+
+        document.getElementById('evento-detail-content').innerHTML = html;
+      } catch (err) {
+        document.getElementById('evento-detail-content').innerHTML = '<div style="color:var(--danger);padding:20px;text-align:center;">Error: ' + err.message + '</div>';
+      }
+    }
+
+    async function loadEventos() {
+      try {
+        const estado = document.getElementById('evento-estado-filter').value;
+        const params = new URLSearchParams({ limit: 50 });
+        if (estado) params.set('estado', estado);
+
+        const res = await api('/eventos?' + params);
+        document.getElementById('eventos-table').innerHTML = (res.data || []).map(e => `
+          <tr>
+            <td><strong>${e.nombre || '-'}</strong></td>
+            <td style="font-size:12px;">${e.organizador_nombre || '-'}<br><span style="color:var(--text-dim);">${e.organizador_email || ''}</span></td>
+            <td><span class="badge badge-${e.estado || 'programado'}">${e.estado || '-'}</span></td>
+            <td style="font-size:12px;">${fmtDate(e.fecha)}</td>
+            <td>${n(e.total_participantes)}</td>
+            <td>${n(e.total_peleas_registradas || e.total_peleas)}</td>
+            <td><button class="btn btn-primary btn-sm" onclick="viewEvento('${e.id}')">Ver</button></td>
+          </tr>
+        `).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--text-dim);padding:30px;">No hay eventos</td></tr>';
+      } catch (e) {
+        toast('Error: ' + e.message, true);
+      }
+    }
+
+    // ==================================================================
+    //  AUDIENCIA EN VIVO
+    // ==================================================================
+    let audienciaInterval = null;
+    async function loadAudiencia() {
+      try {
+        const res = await api('/audiencia');
+        const d = res.data;
+
+        // Stats cards
+        document.getElementById('audiencia-stats').innerHTML = `
+          <div class="stat-card">
+            <div class="stat-value" style="color:var(--primary);font-size:28px;">${d.stats.activeNow}</div>
+            <div class="stat-label">Viendo Ahora</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">${d.stats.totalUniqueViewers}</div>
+            <div class="stat-label">Viewers Unicos Total</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" style="color:var(--secondary);">${d.stats.maxPeak}</div>
+            <div class="stat-label">Peak Maximo</div>
+          </div>
+        `;
+
+        // Active viewers table
+        const parseUA = (ua) => {
+          if (!ua) return 'Desconocido';
+          if (ua.includes('Android')) return 'Android';
+          if (ua.includes('iPhone') || ua.includes('iPad')) return 'iOS';
+          if (ua.includes('Windows')) return 'Windows';
+          if (ua.includes('Mac')) return 'macOS';
+          if (ua.includes('Linux')) return 'Linux';
+          return ua.substring(0, 30);
+        };
+        const timeAgo = (ts) => {
+          const s = Math.floor((Date.now() - new Date(ts).getTime()) / 1000);
+          if (s < 10) return 'ahora';
+          if (s < 60) return s + 's';
+          return Math.floor(s / 60) + 'm';
+        };
+
+        document.getElementById('audiencia-activos').innerHTML = d.activos.length
+          ? d.activos.map((v, i) => `<tr>
+              <td>${i + 1}</td>
+              <td style="font-family:monospace;font-size:11px;">${v.viewer_id}</td>
+              <td style="font-family:monospace;">${v.ip || '—'}</td>
+              <td>${v.ciudad ? (v.ciudad + ', ' + (v.region || '') + ' ' + (v.pais || '')) : '<span style="color:var(--text-dim)">resolviendo...</span>'}</td>
+              <td>${parseUA(v.user_agent)}</td>
+              <td>${timeAgo(v.last_ping)}</td>
+              <td style="font-size:12px;">${v.evento_nombre || ''}</td>
+            </tr>`).join('')
+          : '<tr><td colspan="7" style="text-align:center;color:var(--text-dim);padding:30px;">Sin viewers activos</td></tr>';
+
+        // Per-event table
+        document.getElementById('audiencia-eventos').innerHTML = d.porEvento.length
+          ? d.porEvento.map(e => `<tr>
+              <td>${e.nombre}</td>
+              <td>${e.fecha ? new Date(e.fecha).toLocaleDateString('es-MX') : ''}</td>
+              <td style="font-weight:700;color:var(--primary);">${e.activos_ahora || 0}</td>
+              <td>${e.total_viewers || 0}</td>
+              <td>${e.unique_ips || 0}</td>
+              <td style="color:var(--secondary);font-weight:700;">${e.viewers_peak || 0}</td>
+              <td><span style="background:${e.stream_estado === 'activo' ? 'var(--primary-dim);color:var(--primary)' : 'var(--border);color:var(--text-dim)'};padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;">${e.stream_estado}</span></td>
+            </tr>`).join('')
+          : '<tr><td colspan="7" style="text-align:center;color:var(--text-dim);padding:30px;">Sin datos</td></tr>';
+
+        // Resolve IPs to locations via free API (for viewers without ciudad)
+        const unresolvedViewers = d.activos.filter(v => v.ip && !v.ciudad);
+        for (const v of unresolvedViewers) {
+          try {
+            const geo = await fetch('https://ipapi.co/' + v.ip + '/json/').then(r => r.json());
+            if (geo.city) {
+              // Update DB in background
+              api('/audiencia/geo', 'POST', { viewerId: v.viewer_id, streamIp: v.ip, ciudad: geo.city, region: geo.region, pais: geo.country_name }).catch(() => {});
+              // Update UI immediately
+              const row = document.querySelector('#audiencia-activos tr:nth-child(' + (d.activos.indexOf(v) + 1) + ') td:nth-child(4)');
+              if (row) row.textContent = geo.city + ', ' + (geo.region || '') + ' ' + (geo.country_name || '');
+            }
+          } catch {}
+        }
+
+        // Auto-refresh every 15s
+        if (audienciaInterval) clearInterval(audienciaInterval);
+        audienciaInterval = setInterval(() => {
+          if (currentPage === 'audiencia') loadAudiencia();
+          else clearInterval(audienciaInterval);
+        }, 15000);
+      } catch (e) {
+        toast('Error: ' + e.message, true);
+      }
+    }
+
+    // ==================================================================
+    //  6. DESCARGAS
+    // ==================================================================
+    async function loadDescargas() {
+      try {
+        const res = await api('/analytics?periodo=7d');
+        const d = res.data || {};
+        const descargas = d.descargas || d.descargas_detalle || [];
+        const total = n(d.total_descargas || descargas.length);
+
+        document.getElementById('descargas-stats').innerHTML = `
+          <div class="stat-card c-primary">
+            <div class="stat-label">Total Descargas</div>
+            <div class="stat-value">${total}</div>
+          </div>
+        `;
+
+        // Chart
+        const porDia = d.descargas_por_dia || [];
+        drawLineChart('chart-descargas-page',
+          porDia.map(r => r.fecha ? r.fecha.substring(5) : ''),
+          porDia.map(r => n(r.total || r.count)),
+          '#10B981'
+        );
+
+        // Table
+        document.getElementById('descargas-table').innerHTML = descargas.slice(0, 50).map(dl => `
+          <tr>
+            <td style="font-size:12px;">${fmtDateTime(dl.fecha || dl.created_at)}</td>
+            <td><code>${dl.ip || '-'}</code></td>
+            <td>${dl.plataforma || dl.platform || '-'}</td>
+            <td style="font-size:11px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${dl.user_agent || ''}">${truncate(dl.user_agent, 40)}</td>
+            <td style="font-size:11px;">${truncate(dl.referer || dl.referrer, 30)}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--text-dim);padding:30px;">Sin descargas registradas</td></tr>';
+      } catch (e) {
+        toast('Error cargando descargas: ' + e.message, true);
+      }
+    }
+
+    // ==================================================================
+    //  7. AUDIT LOG
+    // ==================================================================
+    async function loadAuditLog() {
+      try {
+        const accion = document.getElementById('audit-accion-filter').value;
+        const params = new URLSearchParams({ page: auditPage, limit: 30 });
+        if (accion) params.set('accion', accion);
+
+        const res = await api('/audit-log?' + params);
+        const logs = res.data || [];
+        const pagination = res.pagination || {};
+
+        document.getElementById('audit-table').innerHTML = logs.map((l, i) => `
+          <tr>
+            <td style="font-size:12px;">${fmtDateTime(l.fecha || l.created_at)}</td>
+            <td>${l.admin_email || l.admin || '-'}</td>
+            <td><span class="badge badge-plan">${l.accion || l.action || '-'}</span></td>
+            <td>${l.entidad || l.entity || '-'}</td>
+            <td><code style="font-size:11px;">${l.ip || '-'}</code></td>
+            <td>
+              ${l.detalles || l.details ? `<button class="btn btn-outline btn-sm" onclick="toggleAuditDetail(${i})">Ver</button>` : ''}
+            </td>
+          </tr>
+          <tr class="expand-row" id="audit-detail-${i}">
+            <td colspan="6">
+              <div class="expand-content"><code>${JSON.stringify(l.detalles || l.details || {}, null, 2)}</code></div>
+            </td>
+          </tr>
+        `).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--text-dim);padding:30px;">Sin registros</td></tr>';
+
+        // Pagination
+        const totalPages = pagination.pages || Math.ceil((pagination.total || 0) / 30);
+        let html = '';
+        for (let i = 1; i <= Math.min(totalPages, 10); i++) {
+          html += `<button class="btn ${i === auditPage ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="auditPage=${i};loadAuditLog()">${i}</button>`;
+        }
+        document.getElementById('audit-pagination').innerHTML = html;
+      } catch (e) {
+        toast('Error cargando audit log: ' + e.message, true);
+      }
+    }
+
+    function toggleAuditDetail(i) {
+      const row = document.getElementById('audit-detail-' + i);
+      if (row) row.classList.toggle('active');
+    }
+
+    // ==================================================================
+    //  8. BASE DE DATOS
+    // ==================================================================
+    async function loadDatabase() {
+      const loading = document.getElementById('db-loading');
+      const content = document.getElementById('db-content');
+      loading.style.display = 'block';
+      content.style.display = 'none';
+      try {
+        const res = await api('/database');
+        const d = res.data;
+
+        // Tables with row counts
+        const tables = d.tables || [];
+        const rowCounts = d.row_counts || {};
+
+        // Build combined table
+        let rows = '';
+        if (tables.length > 0) {
+          rows = tables.map(t => {
+            const count = rowCounts[t.tablename] !== undefined ? n(rowCounts[t.tablename]) : '-';
+            return `<tr>
+              <td><code>${t.tablename}</code></td>
+              <td style="font-weight:700;color:var(--primary);">${typeof count === 'number' ? count.toLocaleString() : count}</td>
+              <td>${t.size || '-'}</td>
+            </tr>`;
+          }).join('');
+        } else {
+          // Fallback: just show row_counts
+          const keys = Object.keys(rowCounts).filter(k => k !== '?').sort();
+          rows = keys.map(k => `
+            <tr>
+              <td><code>${k}</code></td>
+              <td style="font-weight:700;color:var(--primary);">${n(rowCounts[k]).toLocaleString()}</td>
+              <td>-</td>
+            </tr>
+          `).join('');
+        }
+
+        document.getElementById('db-tables').innerHTML = rows || '<tr><td colspan="3" style="text-align:center;color:var(--text-dim);">Sin datos</td></tr>';
+
+        loading.style.display = 'none';
+        content.style.display = 'block';
+      } catch (e) {
+        loading.innerHTML = '<span style="color:var(--danger);">Error: ' + e.message + '</span>';
+      }
+    }
+
+    // ==================================================================
+    //  9. EMAIL
+    // ==================================================================
+    function previewEmail() {
+      const html = document.getElementById('email-html').value;
+      document.getElementById('email-preview').innerHTML = html || '<span style="color:#999;">Sin contenido</span>';
+    }
+
+    async function sendEmail() {
+      const to = document.getElementById('email-to').value.trim();
+      const subject = document.getElementById('email-subject').value.trim();
+      const html = document.getElementById('email-html').value.trim();
+      const statusEl = document.getElementById('email-status');
+      const btn = document.getElementById('send-email-btn');
+
+      if (!to || !subject || !html) { toast('Completa todos los campos', true); return; }
+
+      btn.disabled = true;
+      btn.textContent = 'Enviando...';
+      statusEl.textContent = '';
+      try {
+        await api('/send-email', 'POST', { to, subject, html });
+        toast('Email enviado correctamente');
+        statusEl.textContent = 'Enviado a ' + to;
+        statusEl.style.color = 'var(--primary)';
+      } catch (e) {
+        toast('Error: ' + e.message, true);
+        statusEl.textContent = 'Error: ' + e.message;
+        statusEl.style.color = 'var(--danger)';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Enviar';
+      }
+    }
+
+    // ==================================================================
+    //  GAMING — Apuestas Management
+    // ==================================================================
+    let gamingAcredCtx = null;
+
+    async function loadGaming() {
+      try {
+        const res = await fetch(API + '/api/v1/gaming/empresarios', {
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('admin_token') }
+        });
+        const data = await res.json();
+        const emps = data.data || [];
+
+        // Global stats
+        const totalSaldo = emps.reduce((s, e) => s + parseFloat(e.saldo_puntos || 0), 0);
+        const totalApostadores = emps.reduce((s, e) => s + parseInt(e.total_apostadores || 0), 0);
+        document.getElementById('gaming-global-stats').innerHTML = `
+          <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;text-align:center;">
+            <div style="font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:2px;">Empresarios</div>
+            <div style="font-size:28px;font-weight:700;color:var(--primary);margin-top:4px;">${emps.length}</div>
+          </div>
+          <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;text-align:center;">
+            <div style="font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:2px;">Saldo total empresarios</div>
+            <div style="font-size:28px;font-weight:700;color:var(--secondary);margin-top:4px;">${totalSaldo.toLocaleString('es-MX')}</div>
+          </div>
+          <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;text-align:center;">
+            <div style="font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:2px;">Apostadores totales</div>
+            <div style="font-size:28px;font-weight:700;color:var(--accent);margin-top:4px;">${totalApostadores}</div>
+          </div>
+        `;
+
+        // Table
+        document.getElementById('gaming-emp-table').innerHTML = emps.length ? emps.map(e => `
+          <tr>
+            <td style="font-weight:600;">${esc(e.apodo)}</td>
+            <td style="font-family:monospace;letter-spacing:2px;">${esc(e.codigo)}</td>
+            <td style="font-weight:700;color:var(--primary);font-family:monospace;">${parseFloat(e.saldo_puntos || 0).toLocaleString('es-MX')}</td>
+            <td>${e.total_apostadores}</td>
+            <td>${e.activo ? '<span class="badge badge-active">Activo</span>' : '<span class="badge badge-inactive">Inactivo</span>'}</td>
+            <td>${fmtDate(e.created_at)}</td>
+            <td style="display:flex;gap:6px;">
+              <button class="btn btn-sm" onclick="openGamingAcreditar('${e.id}','${esc(e.apodo)}',${parseFloat(e.saldo_puntos||0)})">+ Acreditar</button>
+              <button class="btn btn-sm btn-danger" onclick="openGamingDebitar('${e.id}','${esc(e.apodo)}',${parseFloat(e.saldo_puntos||0)})">- Debitar</button>
+            </td>
+          </tr>
+        `).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--text-dim);padding:32px;">Sin empresarios gaming</td></tr>';
+      } catch (e) {
+        toast('Error cargando gaming: ' + e.message, true);
+      }
+    }
+
+    async function createGamingEmpresario() {
+      const apodo = document.getElementById('gaming-emp-apodo').value.trim();
+      if (!apodo) return toast('Escribe un apodo', true);
+      try {
+        const r = await fetch(API + '/api/v1/gaming/empresarios', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('admin_token') },
+          body: JSON.stringify({ apodo })
+        });
+        const res = await r.json();
+        if (!res.success) throw new Error(res.error?.message || res.error || 'Error');
+        document.getElementById('gaming-created-code').textContent = res.data.codigo;
+        document.getElementById('gaming-created-pw').textContent = res.data.password;
+        closeModal('modal-create-emp-gaming');
+        document.getElementById('modal-gaming-emp-created').classList.add('active');
+        document.getElementById('gaming-emp-apodo').value = '';
+        loadGaming();
+      } catch (e) { toast(e.message, true); }
+    }
+
+    function openGamingAcreditar(id, apodo, saldo) {
+      gamingAcredCtx = { id };
+      document.getElementById('gaming-acred-title').textContent = 'Acreditar Puntos';
+      document.getElementById('gaming-acred-name').textContent = apodo;
+      document.getElementById('gaming-acred-saldo').textContent = 'Saldo actual: ' + saldo.toLocaleString('es-MX');
+      document.getElementById('gaming-acred-monto').value = '';
+      document.getElementById('gaming-acred-desc').value = '';
+      document.getElementById('gaming-acreditar-btn').style.display = '';
+      document.getElementById('gaming-debitar-btn').style.display = 'none';
+      document.getElementById('modal-gaming-acreditar').classList.add('active');
+    }
+
+    function openGamingDebitar(id, apodo, saldo) {
+      gamingAcredCtx = { id };
+      document.getElementById('gaming-acred-title').textContent = 'Debitar Puntos';
+      document.getElementById('gaming-acred-name').textContent = apodo;
+      document.getElementById('gaming-acred-saldo').textContent = 'Saldo actual: ' + saldo.toLocaleString('es-MX');
+      document.getElementById('gaming-acred-monto').value = '';
+      document.getElementById('gaming-acred-desc').value = '';
+      document.getElementById('gaming-acreditar-btn').style.display = 'none';
+      document.getElementById('gaming-debitar-btn').style.display = '';
+      document.getElementById('modal-gaming-acreditar').classList.add('active');
+    }
+
+    async function doGamingAcreditar(tipo) {
+      if (!gamingAcredCtx) return;
+      const monto = parseFloat(document.getElementById('gaming-acred-monto').value);
+      if (!monto || monto <= 0) return toast('Monto invalido', true);
+      const descripcion = document.getElementById('gaming-acred-desc').value.trim() || undefined;
+      try {
+        const res = await fetch(API + '/api/v1/gaming/empresarios/' + gamingAcredCtx.id + '/acreditar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('admin_token') },
+          body: JSON.stringify({ tipo, monto, descripcion })
+        });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error?.message || data.error || 'Error');
+        toast(tipo === 'acreditar' ? `+${monto.toLocaleString('es-MX')} acreditados a ${data.data.apodo}` : `-${monto.toLocaleString('es-MX')} debitados de ${data.data.apodo}`);
+        closeModal('modal-gaming-acreditar');
+        loadGaming();
+      } catch (e) { toast(e.message, true); }
+    }
+
+    // ==================================================================
+    //  RESIZE HANDLER (redraw charts)
+    // ==================================================================
+    let resizeTimeout;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimeout);
+      resizeTimeout = setTimeout(() => {
+        if (currentPage === 'analytics') loadAnalytics();
+        if (currentPage === 'descargas') loadDescargas();
+      }, 300);
+    });
+
+    // ==================================================================
+    //  INIT
+    // ==================================================================
+    checkAuth();
+  </script>
+</body>
+</html>

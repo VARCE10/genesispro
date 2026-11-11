@@ -1,0 +1,2129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GenesisPro — Pantalla</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100vw; height: 100vh; overflow: hidden; background: #0a0a0a; font-family: 'Inter', sans-serif; color: #fff; cursor: none; }
+
+  .split { display: flex; width: 100%; height: 100%; overflow: hidden; }
+
+  /* ── LEFT: Stream ── */
+  .stream-side {
+    flex: 3;
+    background: #000;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+  }
+  .stream-side video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #000;
+  }
+  #stream-status {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    color: #888;
+    font-size: 14px;
+    font-family: monospace;
+  }
+  .live-badge {
+    position: absolute;
+    top: 16px; right: 16px;
+    background: #e53e3e;
+    color: #fff;
+    font-weight: 900;
+    font-size: 13px;
+    padding: 4px 14px;
+    border-radius: 4px;
+    letter-spacing: 2px;
+    display: none;
+    animation: pulse-live 2s ease-in-out infinite;
+  }
+  @keyframes pulse-live {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .6; }
+  }
+  .viewers-badge {
+    position: absolute;
+    top: 42px; right: 16px;
+    background: rgba(0,0,0,.7);
+    color: #ccc;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 4px;
+    display: none;
+    gap: 5px;
+    align-items: center;
+  }
+
+  /* ── PiP: segundo anillo (miniatura) ── */
+  .pip-container {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    width: 280px;
+    height: 158px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 2px solid rgba(251,191,36,.6);
+    background: #000;
+    cursor: none;
+    box-shadow: 0 10px 30px rgba(0,0,0,.6), 0 0 20px rgba(251,191,36,.25);
+    display: none;
+    z-index: 10;
+    transition: transform .2s ease, box-shadow .2s ease;
+  }
+  .pip-container:hover {
+    /* Sin efecto hover — controlado desde panel */
+  }
+  .pip-container.visible { display: block; }
+  .pip-container video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: #000;
+  }
+  .pip-label {
+    position: absolute;
+    top: 6px; left: 6px;
+    background: rgba(0,0,0,.75);
+    color: #fbbf24;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    pointer-events: none;
+  }
+  .pip-hint {
+    position: absolute;
+    bottom: 4px;
+    right: 6px;
+    background: rgba(0,0,0,.65);
+    color: #e5e7eb;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    padding: 2px 6px;
+    border-radius: 3px;
+    pointer-events: none;
+    text-transform: uppercase;
+  }
+  /* ── Swap visual por CSS — cuando .stream-side tiene .swapped ── */
+  .stream-side.swapped #player {
+    position: absolute;
+    top: 16px; left: 16px;
+    width: 280px; height: 158px;
+    border-radius: 10px;
+    border: 2px solid rgba(251,191,36,.6);
+    box-shadow: 0 10px 30px rgba(0,0,0,.6), 0 0 20px rgba(251,191,36,.25);
+    z-index: 10;
+    object-fit: cover;
+  }
+  .stream-side.swapped .pip-container {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    z-index: 1;
+  }
+  .stream-side.swapped .pip-container video {
+    object-fit: contain;
+  }
+
+  @media (max-width: 900px) {
+    .pip-container { width: 160px; height: 90px; top: 10px; left: 10px; }
+    .pip-label { font-size: 8px; padding: 2px 5px; }
+    .pip-hint { display: none; }
+    .stream-side.swapped #player { width: 160px; height: 90px; top: 10px; left: 10px; }
+  }
+
+  /* ── Stream + overlay wrapper ── */
+  .stream-wrapper {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: #000;
+  }
+
+  /* ── Fight Overlay (below video) ── */
+  .fight-overlay {
+    background: rgba(5,8,12,.97);
+    padding: 12px 24px 10px;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: none;
+    flex-shrink: 0;
+  }
+  .fight-overlay.visible { display: flex; }
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .fo-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 700;
+    color: #d1d5db;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+  .fo-header .fo-round {
+    background: rgba(67,241,147,.15);
+    color: #43f193;
+    padding: 4px 12px;
+    border-radius: 4px;
+    font-weight: 900;
+    letter-spacing: 2px;
+  }
+  .fo-header .fo-pelea {
+    color: #9ca3af;
+    font-size: 12px;
+  }
+  .fo-header .fo-pelea strong {
+    color: #fff;
+    font-size: 15px;
+    font-weight: 900;
+  }
+
+  .fo-ring { display: flex; flex-direction: column; gap: 6px; position: relative; }
+  .fo-ring-label {
+    display: block;
+    font-size: 10px;
+    font-weight: 800;
+    color: #9ca3af;
+    letter-spacing: 4px;
+    margin-bottom: 2px;
+    text-transform: uppercase;
+  }
+
+  /* Cronómetro de pelea */
+  .fo-timer {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    font-family: 'Courier New', monospace;
+    font-size: 20px;
+    font-weight: 900;
+    color: #fbbf24;
+    background: rgba(20,26,36,.85);
+    border: 1px solid rgba(251,191,36,.4);
+    padding: 4px 12px;
+    border-radius: 6px;
+    letter-spacing: 2px;
+    box-shadow: 0 0 12px rgba(251,191,36,.25);
+    min-width: 78px;
+    justify-content: center;
+  }
+  .fo-timer.visible { display: inline-flex; }
+  .fo-timer::before {
+    content: '●';
+    color: #ef4444;
+    font-size: 11px;
+    animation: fo-pulse 1s ease-in-out infinite;
+  }
+  @keyframes fo-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .3; }
+  }
+  .fo-header .fo-timer { margin-left: auto; }
+  .fo-ring.dual .fo-timer {
+    position: absolute;
+    top: -2px;
+    right: 0;
+    font-size: 15px;
+    padding: 2px 8px;
+    min-width: 62px;
+  }
+
+  .fo-row {
+    display: grid;
+    grid-template-columns: 28px 1fr auto auto auto;
+    align-items: center;
+    gap: 14px;
+    padding: 8px 14px;
+    background: rgba(20,26,36,.75);
+    border-radius: 6px;
+    border-left: 4px solid transparent;
+  }
+  .fo-row.rojo { border-left-color: #ef4444; }
+  .fo-row.verde { border-left-color: #22c55e; }
+
+  .fo-dot {
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    box-shadow: 0 0 10px currentColor;
+  }
+  .fo-row.rojo .fo-dot { background: #ef4444; color: #ef4444; }
+  .fo-row.verde .fo-dot { background: #22c55e; color: #22c55e; }
+
+  /* Record por ronda */
+  .fo-record {
+    display: flex;
+    gap: 3px;
+    align-items: center;
+    white-space: nowrap;
+  }
+  .fo-rnd {
+    width: 22px; height: 22px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-weight: 800;
+    color: rgba(255,255,255,.7);
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.1);
+    position: relative;
+  }
+  .fo-rnd.win  { background: #166534; border-color: #22c55e; color: #4ade80; }
+  .fo-rnd.loss { background: #7f1d1d; border-color: #ef4444; color: #fca5a5; }
+  .fo-rnd.draw { background: #374151; border-color: #6b7280; color: #d1d5db; }
+  .fo-rnd.pending { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.08); color: rgba(255,255,255,.25); }
+
+  .fo-name {
+    font-size: 17px;
+    font-weight: 800;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    letter-spacing: .5px;
+  }
+  .fo-peso {
+    font-size: 12px;
+    font-weight: 600;
+    color: #9ca3af;
+    font-family: monospace;
+    white-space: nowrap;
+  }
+  .fo-pts {
+    font-size: 18px;
+    font-weight: 900;
+    color: #43f193;
+    min-width: 54px;
+    text-align: right;
+    letter-spacing: 1px;
+  }
+  .fo-pts .fo-pts-lbl {
+    font-size: 9px;
+    color: #6b7280;
+    letter-spacing: 2px;
+    display: block;
+    font-weight: 600;
+    margin-top: -2px;
+  }
+
+  /* Responsive overlay */
+  @media (max-width: 900px) {
+    .fight-overlay { padding: 16px 12px 10px; gap: 6px; }
+    .fo-header { font-size: 11px; letter-spacing: 2px; }
+    .fo-name { font-size: 14px; }
+    .fo-pts { font-size: 15px; }
+  }
+
+  /* ── Winner banner (centrado sobre el video) ── */
+  .winner-banner {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(.7);
+    padding: 28px 56px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, rgba(0,0,0,.85), rgba(17,24,39,.92));
+    border: 3px solid transparent;
+    box-shadow: 0 20px 60px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.08) inset;
+    text-align: center;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .35s ease, transform .45s cubic-bezier(.2,1.4,.4,1);
+    z-index: 30;
+    min-width: 360px;
+    max-width: 80%;
+    backdrop-filter: blur(6px);
+  }
+  .winner-banner.visible {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  .winner-banner.rojo {
+    border-color: #ef4444;
+    box-shadow: 0 20px 60px rgba(0,0,0,.7), 0 0 60px rgba(239,68,68,.6), 0 0 0 1px rgba(239,68,68,.3) inset;
+  }
+  .winner-banner.verde {
+    border-color: #22c55e;
+    box-shadow: 0 20px 60px rgba(0,0,0,.7), 0 0 60px rgba(34,197,94,.6), 0 0 0 1px rgba(34,197,94,.3) inset;
+  }
+  .wb-label {
+    font-size: 13px;
+    letter-spacing: 6px;
+    font-weight: 700;
+    color: #9ca3af;
+    margin-bottom: 10px;
+  }
+  .wb-title {
+    font-size: 56px;
+    font-weight: 900;
+    letter-spacing: 4px;
+    line-height: 1;
+    margin: 0;
+    text-shadow: 0 4px 20px rgba(0,0,0,.6);
+  }
+  .winner-banner.rojo .wb-title { color: #ef4444; }
+  .winner-banner.verde .wb-title { color: #22c55e; }
+  .wb-sub {
+    font-size: 18px;
+    font-weight: 600;
+    color: #e5e7eb;
+    margin-top: 14px;
+    letter-spacing: 2px;
+  }
+  .wb-ring {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 3px 12px;
+    border-radius: 6px;
+    background: rgba(255,255,255,.1);
+    font-weight: 900;
+    font-family: monospace;
+  }
+
+  @media (max-width: 900px) {
+    .winner-banner { padding: 18px 32px; min-width: 260px; }
+    .wb-title { font-size: 36px; }
+    .wb-sub { font-size: 14px; }
+  }
+
+  /* ── RIGHT: Info panel ── */
+  .info-side {
+    flex: 2;
+    min-width: 380px;
+    max-width: 520px;
+    height: 100%;
+    background: linear-gradient(180deg, #0f1318 0%, #111820 50%, #0a0f14 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 20px 16px;
+    gap: 0;
+    border-left: 1px solid #1a2030;
+    overflow: hidden;
+  }
+
+  /* Top info (fixed) */
+  .info-top {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+  }
+
+  /* Logo */
+  .logo-area { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .logo-area img {
+    width: 140px;
+    height: 140px;
+    object-fit: contain;
+    filter: drop-shadow(0 0 24px rgba(245,158,11,.35)) drop-shadow(0 4px 12px rgba(0,0,0,.6));
+  }
+  .logo-area p {
+    color: #9ca3af;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+  }
+
+  /* Event code + QR row */
+  .code-qr-row {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    width: 100%;
+    justify-content: center;
+  }
+  .event-code-box { text-align: center; }
+  .event-code-label {
+    color: #9ca3af;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .event-code {
+    font-size: 42px;
+    font-weight: 900;
+    letter-spacing: 6px;
+    color: #43f193;
+    text-shadow: 0 0 40px rgba(67,241,147,.3);
+    font-family: monospace;
+  }
+  .event-name {
+    color: #9ca3af;
+    font-size: 11px;
+    font-weight: 600;
+    margin-top: 4px;
+    max-width: 200px;
+    text-align: center;
+    line-height: 1.3;
+  }
+  .event-date {
+    color: #fbbf24;
+    font-size: 12px;
+    font-weight: 700;
+    margin-top: 4px;
+    text-align: center;
+    letter-spacing: 1px;
+  }
+  .qr-block { text-align: center; flex-shrink: 0; }
+  .qr-label {
+    color: #9ca3af;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .qr-container {
+    background: #fff;
+    padding: 8px;
+    border-radius: 8px;
+    display: inline-block;
+  }
+  .qr-container canvas { display: block; }
+  .qr-url {
+    color: #6b7280;
+    font-size: 9px;
+    margin-top: 4px;
+    font-family: monospace;
+  }
+
+  /* Divider */
+  .divider {
+    width: 100%;
+    height: 1px;
+    background: #1a2030;
+    margin: 12px 0 8px;
+    flex-shrink: 0;
+  }
+
+  /* ── Standings table ── */
+  .standings-area {
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .standings-title {
+    color: #9ca3af;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    text-align: center;
+    margin-bottom: 6px;
+    flex-shrink: 0;
+  }
+  .standings-header {
+    display: grid;
+    grid-template-columns: 28px 1fr 50px;
+    gap: 0;
+    padding: 4px 8px;
+    background: #161c24;
+    border-radius: 4px 4px 0 0;
+    flex-shrink: 0;
+  }
+  .standings-header span {
+    font-size: 9px;
+    font-weight: 700;
+    color: #6b7280;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    text-align: center;
+  }
+  .standings-header span:nth-child(2) { text-align: left; }
+  .standings-scroll {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #2a3040 transparent;
+  }
+  .standings-scroll::-webkit-scrollbar { width: 4px; }
+  .standings-scroll::-webkit-scrollbar-track { background: transparent; }
+  .standings-scroll::-webkit-scrollbar-thumb { background: #2a3040; border-radius: 2px; }
+  .st-row {
+    display: grid;
+    grid-template-columns: 28px 1fr auto 40px;
+    gap: 0;
+    padding: 5px 8px;
+    border-bottom: 1px solid #141a22;
+    align-items: center;
+    transition: background .2s;
+  }
+  .st-row:nth-child(odd) { background: rgba(255,255,255,.015); }
+  .st-row.top3 { background: rgba(67,241,147,.04); }
+  .st-pos {
+    font-size: 12px;
+    font-weight: 900;
+    color: #6b7280;
+    text-align: center;
+  }
+  .st-row.top3 .st-pos { color: #43f193; }
+  .st-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: #e5e7eb;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-right: 8px;
+  }
+  .st-record {
+    font-size: 10px;
+    font-weight: 600;
+    text-align: center;
+    padding-right: 6px;
+    white-space: nowrap;
+  }
+  .st-pts {
+    font-size: 14px;
+    font-weight: 900;
+    text-align: center;
+    color: #fff;
+  }
+  .st-row.top3 .st-pts { color: #43f193; text-shadow: 0 0 12px rgba(67,241,147,.4); }
+  .st-empty {
+    color: #4b5563;
+    font-size: 11px;
+    text-align: center;
+    padding: 24px;
+    font-style: italic;
+  }
+
+  /* Auto-scroll: hide scrollbar during animation */
+  .standings-scroll.auto-scrolling {
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .standings-scroll.auto-scrolling::-webkit-scrollbar { display: none; }
+
+  /* Footer */
+  .powered {
+    color: #374151;
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    flex-shrink: 0;
+    margin-top: 6px;
+  }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .split { flex-direction: column; }
+    .stream-wrapper { flex: 1; min-height: 200px; }
+    .stream-side { flex: 1; min-height: 180px; }
+    .stream-side video { min-height: 180px; }
+    .info-side { width: 100%; min-width: unset; flex-shrink: 1; max-height: 45%; padding: 12px; border-left: none; border-top: 1px solid #1a2030; overflow-y: auto; }
+    .logo-area h1 { font-size: 20px; }
+    .event-code { font-size: 32px; }
+    .qr-container { padding: 6px; }
+  }
+
+  /* ── Ad overlay ── */
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&display=swap');
+  .ad-overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: radial-gradient(ellipse at center, #1a1000 0%, #0a0a0a 70%);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    animation: adFadeIn .6s ease-out;
+    overflow: hidden;
+  }
+  .ad-overlay::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y="50" font-size="80" opacity=".015">🔥</text></svg>') repeat;
+    background-size: 80px;
+    pointer-events: none;
+  }
+  .ad-overlay.visible { display: flex; }
+  @keyframes adFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .ad-card {
+    position: relative;
+    width: 90%;
+    max-width: 900px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 48px;
+    padding: 40px;
+    animation: adScaleIn .6s ease-out;
+    z-index: 1;
+  }
+  @keyframes adScaleIn {
+    from { opacity: 0; transform: scale(.92); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  @keyframes adFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+  .ad-product-side {
+    flex: 0 0 280px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .ad-product-img {
+    width: 260px;
+    max-width: 100%;
+    border-radius: 16px;
+    filter: drop-shadow(0 20px 50px rgba(230,195,100,.25));
+    animation: adFloat 3s ease-in-out infinite;
+  }
+  .ad-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, #e6c364, #b8962e);
+    color: #0a0a0a;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 6px 20px;
+    border-radius: 20px;
+    margin-bottom: 16px;
+  }
+  .ad-info-side {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .ad-brand {
+    font-family: 'Playfair Display', serif;
+    font-size: 52px;
+    font-weight: 900;
+    color: #e6c364;
+    line-height: 1.1;
+    margin-bottom: 6px;
+    text-shadow: 0 2px 30px rgba(230,195,100,.3);
+  }
+  .ad-tagline {
+    font-size: 16px;
+    color: #888;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 28px;
+  }
+  .ad-features {
+    display: flex;
+    gap: 28px;
+    margin-bottom: 24px;
+  }
+  .ad-feature {
+    text-align: center;
+  }
+  .ad-feature-icon {
+    font-size: 32px;
+    margin-bottom: 4px;
+  }
+  .ad-feature-label {
+    font-size: 12px;
+    color: #aaa;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .ad-description {
+    font-size: 16px;
+    line-height: 1.7;
+    color: #ccc;
+    margin-bottom: 28px;
+    max-width: 420px;
+  }
+  .ad-description strong {
+    color: #e6c364;
+  }
+  .ad-whatsapp {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: linear-gradient(135deg, #25D366, #128C7E);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 14px 28px;
+    border-radius: 50px;
+    text-decoration: none;
+    box-shadow: 0 4px 24px rgba(37,211,102,.3);
+    margin-bottom: 16px;
+  }
+  .ad-origin {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 18px;
+    background: rgba(230,195,100,.08);
+    border: 1px solid rgba(230,195,100,.15);
+    border-radius: 12px;
+    margin-top: 8px;
+  }
+  .ad-origin-flag { font-size: 26px; }
+  .ad-origin-text { font-size: 13px; color: #e6c364; font-weight: 600; }
+  .ad-origin-sub { font-size: 11px; color: #666; }
+  .ad-powered {
+    position: absolute;
+    bottom: 16px;
+    right: 24px;
+    font-size: 11px;
+    color: #444;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .ad-powered span { color: #10B981; font-weight: 700; }
+  .ad-timer {
+    position: absolute;
+    bottom: 0; left: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #e6c364, #10B981);
+    border-radius: 0 2px 0 0;
+    animation: adTimer 10s linear forwards;
+  }
+  @keyframes adTimer {
+    from { width: 100%; }
+    to { width: 0%; }
+  }
+  /* Responsive: stack vertically on narrow screens */
+  @media (max-width: 700px) {
+    .ad-card { flex-direction: column; gap: 20px; padding: 24px; }
+    .ad-product-side { flex: none; }
+    .ad-product-img { width: 180px; }
+    .ad-brand { font-size: 36px; text-align: center; }
+    .ad-info-side { align-items: center; text-align: center; }
+    .ad-description { text-align: center; }
+  }
+
+  /* ── Cartel overlay ── */
+  .cartel-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: #000;
+    display: none;
+    z-index: 50;
+  }
+  .cartel-overlay.visible { display: block; }
+  .cartel-overlay iframe { width: 100%; height: 100%; border: none; }
+
+  /* ── Aviso overlay ── */
+  .aviso-overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,.8);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 25;
+    animation: adFadeIn .5s ease-out;
+  }
+  .aviso-overlay.visible { display: flex; }
+  .aviso-card {
+    max-width: 85%;
+    text-align: center;
+    padding: 40px;
+    animation: adScaleIn .5s ease-out;
+  }
+  .aviso-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+  }
+  .aviso-label {
+    font-size: 12px;
+    color: #e6c364;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+  .aviso-text {
+    font-size: 32px;
+    font-weight: 900;
+    color: #fff;
+    line-height: 1.3;
+    text-shadow: 0 2px 10px rgba(0,0,0,.5);
+  }
+  .aviso-footer {
+    margin-top: 20px;
+    font-size: 11px;
+    color: #555;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .aviso-footer span { color: #10B981; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="split">
+  <!-- LEFT: Stream + info bar -->
+  <div class="stream-wrapper">
+  <div class="stream-side">
+    <video id="player" autoplay playsinline muted></video>
+    <div id="stream-status">Esperando transmision...</div>
+    <div class="live-badge" id="live-badge">EN VIVO</div>
+    <div class="viewers-badge" id="viewers-badge"></div>
+    <div id="audio-btn" onclick="toggleAudio()" style="position:absolute;top:16px;left:16px;background:rgba(0,0,0,.7);color:#f5c754;font-weight:900;font-size:12px;padding:6px 14px;border-radius:4px;cursor:pointer;display:none;letter-spacing:1px;z-index:20;user-select:none;">🔇 ACTIVAR AUDIO</div>
+
+    <!-- PiP: segundo anillo (miniatura) -->
+    <div class="pip-container" id="pip-container">
+      <video id="pip-player" autoplay playsinline muted></video>
+      <div class="pip-label" id="pip-label">ANILLO B</div>
+    </div>
+
+    <!-- Ad overlay -->
+    <div class="ad-overlay" id="ad-overlay">
+      <div class="ad-card">
+        <div class="ad-product-side">
+          <div class="ad-badge">Premium · Artesanal</div>
+          <img class="ad-product-img" id="ad-img" src="/palenque/elpatron-producto.jpeg" alt="El Patrón Beef Jerky">
+        </div>
+        <div class="ad-info-side">
+          <h2 class="ad-brand" id="ad-title">El Patrón</h2>
+          <p class="ad-tagline">El sabor que manda</p>
+          <div class="ad-features">
+            <div class="ad-feature"><div class="ad-feature-icon">🥩</div><div class="ad-feature-label">100% Res</div></div>
+            <div class="ad-feature"><div class="ad-feature-icon">🌶️</div><div class="ad-feature-label">Chile-Limón</div></div>
+            <div class="ad-feature"><div class="ad-feature-icon">🔥</div><div class="ad-feature-label">Flamin' Hot</div></div>
+            <div class="ad-feature"><div class="ad-feature-icon">💪</div><div class="ad-feature-label">Alto Proteína</div></div>
+          </div>
+          <p class="ad-description">Carne deshidratada <strong>artesanal</strong>, elaborada con res de primera calidad. Sin conservadores, deshidratación lenta para un sabor intenso. <strong>Solo para verdaderos patrones.</strong></p>
+          <div class="ad-whatsapp">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.625.846 5.059 2.284 7.034L.789 23.492a.5.5 0 00.611.611l4.458-1.495A11.952 11.952 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22c-2.353 0-4.528-.804-6.254-2.152l-.436-.352-3.2 1.073 1.073-3.2-.352-.436A9.956 9.956 0 012 12C2 6.486 6.486 2 12 2s10 4.486 10 10-4.486 10-10 10z"/></svg>
+            Pedir por WhatsApp
+          </div>
+          <div class="ad-origin">
+            <div class="ad-origin-flag">🇲🇽</div>
+            <div><div class="ad-origin-text">Hecho en Tomatlán, Jalisco</div><div class="ad-origin-sub">Producción artesanal local</div></div>
+          </div>
+        </div>
+        <div class="ad-powered">Publicidad en <span>GenesisPro</span></div>
+        <div class="ad-timer"></div>
+      </div>
+    </div>
+
+    <!-- Aviso overlay -->
+    <div class="aviso-overlay" id="aviso-overlay">
+      <div class="aviso-card">
+        <div class="aviso-icon">📢</div>
+        <div class="aviso-label">AVISO</div>
+        <div class="aviso-text" id="aviso-text"></div>
+        <div class="aviso-footer">Transmitido por <span>GenesisPro</span></div>
+      </div>
+    </div>
+
+    <!-- Winner banner (aparece al finalizar una pelea) -->
+    <div class="winner-banner" id="winner-banner">
+      <div class="wb-label">RESULTADO</div>
+      <h2 class="wb-title" id="wb-title">GANA ROJO</h2>
+      <div class="wb-sub">
+        Pelea <strong id="wb-pelea">--</strong>
+        <span class="wb-ring" id="wb-ring">A</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Fight info bar (debajo del video, fuera del stream) -->
+  <div class="fight-overlay" id="fight-overlay">
+    <div class="fo-header">
+      <span class="fo-round" id="fo-round">RONDA 1</span>
+      <span class="fo-pelea">PELEA <strong id="fo-pelea-num">--</strong> / <span id="fo-pelea-total">--</span></span>
+      <span class="fo-timer" id="fo-timer-header">00:00</span>
+    </div>
+
+    <!-- Ring A (o unica pelea) -->
+    <div class="fo-ring" id="fo-ring-a">
+      <div class="fo-ring-label" id="fo-ring-label-a">PELEA — · ANILLO A</div>
+      <span class="fo-timer" id="fo-timer-a">00:00</span>
+      <div class="fo-row rojo" id="fo-a-rojo">
+        <div class="fo-dot"></div>
+        <div class="fo-name" id="fo-a-rojo-name">—</div>
+        <div class="fo-record" id="fo-a-rojo-record"></div>
+        <div class="fo-peso" id="fo-a-rojo-peso"></div>
+        <div class="fo-pts"><span id="fo-a-rojo-pts">0</span><span class="fo-pts-lbl">PTS</span></div>
+      </div>
+      <div class="fo-row verde" id="fo-a-verde">
+        <div class="fo-dot"></div>
+        <div class="fo-name" id="fo-a-verde-name">—</div>
+        <div class="fo-record" id="fo-a-verde-record"></div>
+        <div class="fo-peso" id="fo-a-verde-peso"></div>
+        <div class="fo-pts"><span id="fo-a-verde-pts">0</span><span class="fo-pts-lbl">PTS</span></div>
+      </div>
+    </div>
+
+    <!-- Ring B (solo visible en dual-ring) -->
+    <div class="fo-ring" id="fo-ring-b" style="display:none;">
+      <div class="fo-ring-label" id="fo-ring-label-b">PELEA — · ANILLO B</div>
+      <span class="fo-timer" id="fo-timer-b">00:00</span>
+      <div class="fo-row rojo" id="fo-b-rojo">
+        <div class="fo-dot"></div>
+        <div class="fo-name" id="fo-b-rojo-name">—</div>
+        <div class="fo-record" id="fo-b-rojo-record"></div>
+        <div class="fo-peso" id="fo-b-rojo-peso"></div>
+        <div class="fo-pts"><span id="fo-b-rojo-pts">0</span><span class="fo-pts-lbl">PTS</span></div>
+      </div>
+      <div class="fo-row verde" id="fo-b-verde">
+        <div class="fo-dot"></div>
+        <div class="fo-name" id="fo-b-verde-name">—</div>
+        <div class="fo-record" id="fo-b-verde-record"></div>
+        <div class="fo-peso" id="fo-b-verde-peso"></div>
+        <div class="fo-pts"><span id="fo-b-verde-pts">0</span><span class="fo-pts-lbl">PTS</span></div>
+      </div>
+    </div>
+  </div>
+  </div><!-- /stream-wrapper -->
+
+  <!-- RIGHT: Info Panel -->
+  <div class="info-side">
+    <div class="info-top">
+      <div class="logo-area">
+        <img src="/palenque/logo.png" alt="GenesisPro" />
+        <p>Sistema Profesional</p>
+      </div>
+      <div class="code-qr-row">
+        <div class="event-code-box">
+          <div class="event-code-label">Codigo del evento</div>
+          <div class="event-code" id="event-code">---</div>
+          <div class="event-name" id="event-name"></div>
+          <div class="event-date" id="event-date"></div>
+        </div>
+        <div class="qr-block">
+          <div class="qr-label">Descarga la app</div>
+          <div class="qr-container">
+            <canvas id="qr-canvas"></canvas>
+          </div>
+          <div class="qr-url">genesispro.vip/app</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Standings -->
+    <div class="standings-area">
+      <div class="standings-title">Tabla de posiciones</div>
+      <div class="standings-header">
+        <span>#</span>
+        <span>Partido</span>
+        <span>Pts</span>
+      </div>
+      <div class="standings-scroll" id="standings-list">
+        <div class="st-empty">Cargando tabla...</div>
+      </div>
+    </div>
+
+    <div class="powered">genesispro.vip</div>
+  </div>
+</div>
+
+<!-- Cartel overlay (persistent, controlled by panel) -->
+<div class="cartel-overlay" id="cartel-overlay">
+  <iframe id="cartel-iframe" src="" allowfullscreen></iframe>
+</div>
+
+<script>
+// ── QR Code generator ──
+const QR=(function(){
+  function generateQR(text, typeNumber, errorCorrection) {
+    const canvas = document.getElementById('qr-canvas');
+    if (!canvas) return;
+    if (window._qrcode) {
+      const qr = window._qrcode(typeNumber || 0, errorCorrection || 'M');
+      qr.addData(text);
+      qr.make();
+      const size = 140;
+      const modules = qr.getModuleCount();
+      const cellSize = size / modules;
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, size, size);
+      ctx.fillStyle = '#000';
+      for (let r = 0; r < modules; r++) {
+        for (let c = 0; c < modules; c++) {
+          if (qr.isDark(r, c)) {
+            ctx.fillRect(c * cellSize, r * cellSize, cellSize + 0.5, cellSize + 0.5);
+          }
+        }
+      }
+    }
+  }
+  return { generate: generateQR };
+})();
+
+const qrScript = document.createElement('script');
+qrScript.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+qrScript.onload = () => {
+  window._qrcode = qrcode;
+  QR.generate(APP_DOWNLOAD_URL, 0, 'M');
+};
+document.head.appendChild(qrScript);
+
+// ── Config ──
+const API_BASE = 'https://api.genesispro.vip/api/v1';
+const APP_DOWNLOAD_URL = 'https://genesispro.vip/app';
+const params = new URLSearchParams(window.location.search);
+const eventoCodigo = params.get('evento') || '';
+
+let currentEventId = null;
+let authToken = null;
+let hideNames = params.get('hideNames') === '1';
+
+
+// Listen for toggle from parent (panel iframe)
+window.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'toggleNames') {
+    hideNames = !!e.data.hide;
+  }
+  if (e.data && e.data.type === 'cartel') {
+    if (e.data.activo) showCartel(e.data.url || '/palenque/cartel-dia6.html');
+    else hideCartel();
+  }
+});
+
+// ── Init ──
+async function init() {
+  if (eventoCodigo) {
+    document.getElementById('event-code').textContent = eventoCodigo;
+  }
+
+  // Get auth token: URL param > localStorage > parent iframe localStorage
+  authToken = params.get('token')
+    || localStorage.getItem('gp_token')
+    || null;
+  try {
+    if (!authToken && window.parent !== window) {
+      authToken = window.parent.localStorage.getItem('gp_token');
+    }
+  } catch {}
+
+  // Validate token works
+  if (authToken) {
+    try {
+      const checkRes = await fetch(API_BASE + '/auth/me', {
+        headers: { 'Authorization': 'Bearer ' + authToken }
+      });
+      if (!checkRes.ok) authToken = null;
+    } catch { authToken = null; }
+  }
+
+  if (eventoCodigo) {
+    try {
+      const hdrs = {};
+      if (authToken) hdrs['Authorization'] = 'Bearer ' + authToken;
+      const evRes = await fetch(API_BASE + '/eventos/por-codigo/' + eventoCodigo, { headers: hdrs });
+      const evData = await evRes.json();
+      if (evData.success && evData.data) {
+        currentEventId = evData.data.id;
+        window._peleaActual = evData.data.pelea_cargada_at ? evData.data.pelea_actual : null;
+        document.getElementById('event-name').textContent = evData.data.nombre || '';
+        if (evData.data.fecha) {
+          const raw = evData.data.fecha;
+          const d = new Date(raw.length === 10 ? raw + 'T12:00:00' : raw.replace('T00:00:00.000Z', 'T12:00:00'));
+          const opciones = { day: 'numeric', month: 'long', year: 'numeric' };
+          document.getElementById('event-date').textContent = d.toLocaleDateString('es-MX', opciones);
+        }
+      }
+    } catch {}
+  }
+
+  console.log('[INIT] eventId:', currentEventId, 'token:', !!authToken);
+  if (currentEventId) {
+    connectStream();
+    pollViewers();
+    pollStandings();
+    pollFightOverlay();
+    setInterval(pollViewers, 10000);
+    setInterval(pollStandings, 15000);
+    setInterval(pollFightOverlay, 4000);
+    setInterval(connectStream, 5000);
+    pollMainAnillo();
+    setInterval(pollMainAnillo, 1500);
+  }
+  // Poll for panel commands (publicidad + avisos)
+  pollPantallaCommands();
+  setInterval(pollPantallaCommands, 3000);
+  // Poll cartel state
+  pollCartelState();
+  setInterval(pollCartelState, 3000);
+}
+
+// ── Ad overlay (triggered by panel command) ──
+function showAd() {
+  const overlay = document.getElementById('ad-overlay');
+  // Reset timer animation
+  const timer = overlay.querySelector('.ad-timer');
+  if (timer) { timer.style.animation = 'none'; timer.offsetHeight; timer.style.animation = ''; }
+  overlay.classList.add('visible');
+
+  setTimeout(() => {
+    overlay.classList.remove('visible');
+  }, 10000);
+}
+
+// ── Aviso overlay (triggered by panel command) ──
+function showAviso(mensaje) {
+  const overlay = document.getElementById('aviso-overlay');
+  const text = document.getElementById('aviso-text');
+  text.textContent = mensaje;
+  overlay.classList.add('visible');
+
+  setTimeout(() => {
+    overlay.classList.remove('visible');
+  }, 8000);
+}
+
+// ── Cartel overlay (persistent — survives refresh via localStorage + backend) ──
+let _cartelActivo = false;
+function showCartel(url) {
+  const overlay = document.getElementById('cartel-overlay');
+  const iframe = document.getElementById('cartel-iframe');
+  if (!overlay || !iframe) return;
+  if (iframe.src !== url) iframe.src = url;
+  overlay.classList.add('visible');
+  _cartelActivo = true;
+  try { localStorage.setItem('gp_cartel_activo', '1'); localStorage.setItem('gp_cartel_url', url); } catch {}
+}
+function hideCartel() {
+  const overlay = document.getElementById('cartel-overlay');
+  if (!overlay) return;
+  overlay.classList.remove('visible');
+  _cartelActivo = false;
+  try { localStorage.setItem('gp_cartel_activo', ''); } catch {}
+}
+
+async function pollCartelState() {
+  if (!currentEventId) return;
+  try {
+    const res = await fetch(API_BASE + '/streaming/cartel/' + currentEventId);
+    const data = await res.json();
+    if (data.success && data.data && data.data.activo) {
+      if (!_cartelActivo) showCartel(data.data.url);
+    } else {
+      if (_cartelActivo) hideCartel();
+    }
+  } catch {
+    // Backend unreachable — fall back to localStorage
+    if (!_cartelActivo && localStorage.getItem('gp_cartel_activo')) {
+      showCartel(localStorage.getItem('gp_cartel_url') || '/palenque/cartel-dia6.html');
+    }
+  }
+}
+
+// ── Poll for panel commands ──
+async function pollPantallaCommands() {
+  if (!currentEventId || !authToken) return;
+  try {
+    const res = await fetch(API_BASE + '/streaming/pantalla-cmd/' + currentEventId, {
+      headers: { 'Authorization': 'Bearer ' + authToken }
+    });
+    const data = await res.json();
+    if (data.success && data.data) {
+      if (data.data.tipo === 'publicidad') showAd();
+      else if (data.data.tipo === 'aviso' && data.data.mensaje) showAviso(data.data.mensaje);
+    }
+  } catch {}
+}
+
+// ── Fight overlay (ronda + pelea + partidos + puntos) ──
+let _lastOverlayKey = '';
+
+async function pollFightOverlay() {
+  if (!currentEventId) return;
+  try {
+    // Endpoints públicos (sin auth) — pensados para la pantalla
+    const [peleasRes, tablaRes, evRes] = await Promise.all([
+      fetch(API_BASE + '/peleas/publico/evento/' + currentEventId),
+      fetch(API_BASE + '/derby/' + currentEventId + '/tabla-publica'),
+      fetch(API_BASE + '/eventos/por-codigo/' + (new URLSearchParams(location.search).get('evento') || ''))
+    ]);
+    const peleasData = await peleasRes.json();
+    const tablaData = await tablaRes.json();
+    if (!peleasData.success || !tablaData.success) return;
+
+    // Refresh pelea_actual from server (solo si fue cargada manualmente)
+    try {
+      const evData = await evRes.json();
+      if (evData.success && evData.data) {
+        window._peleaActual = evData.data.pelea_cargada_at ? evData.data.pelea_actual : null;
+      }
+    } catch {}
+
+    const peleas = peleasData.data || [];
+    const tabla = tablaData.data || [];
+    if (!peleas.length) { hideOverlay(); return; }
+
+    // Detecta peleas recién finalizadas → banner ganador
+    checkWinnerBanner(peleas);
+
+    // Mapa puntos por nombre de partido
+    const statsMap = {};
+    tabla.forEach(p => {
+      const n = (p.nombre_partido || '').trim().toUpperCase();
+      if (n) statsMap[n] = { pts: Number(p.puntos) || 0 };
+    });
+
+    // Mapa resultados por ronda: { "PARTIDO": { 1: 'win', 2: 'loss', ... } }
+    const roundMap = {};
+    const totalRondas = Math.max(...peleas.map(p => Number(p.numero_ronda) || 0), 0);
+    peleas.filter(p => p.estado === 'finalizada' && p.numero_ronda).forEach(p => {
+      const rNom = (p.partido_rojo_nombre || p.derby_partido_rojo_nombre || p.placa_rojo || '').trim().toUpperCase();
+      const vNom = (p.partido_verde_nombre || p.derby_partido_verde_nombre || p.placa_verde || '').trim().toUpperCase();
+      const ronda = Number(p.numero_ronda);
+      if (rNom) {
+        if (!roundMap[rNom]) roundMap[rNom] = {};
+        roundMap[rNom][ronda] = p.resultado === 'rojo' ? 'win' : p.resultado === 'verde' ? 'loss' : 'draw';
+      }
+      if (vNom) {
+        if (!roundMap[vNom]) roundMap[vNom] = {};
+        roundMap[vNom][ronda] = p.resultado === 'verde' ? 'win' : p.resultado === 'rojo' ? 'loss' : 'draw';
+      }
+    });
+
+    // Mostrar overlay: peleas en_curso + pelea cargada (dual-ring)
+    let enCurso = peleas.filter(p => p.estado === 'en_curso');
+    // Si hay pelea cargada y no está ya en enCurso, agregarla
+    if (window._peleaActual) {
+      const cargada = peleas.find(p => Number(p.numero_pelea) === Number(window._peleaActual) && p.estado !== 'finalizada');
+      if (cargada && !enCurso.some(p => p.id === cargada.id)) {
+        enCurso.push(cargada);
+      }
+    }
+    if (enCurso.length === 0) {
+      hideOverlay();
+      return;
+    }
+    const activas = enCurso.slice(0, 2); // dual-ring hasta 2
+
+    // Genera llave para detectar cambios (incluye pelea_actual para detectar cargas)
+    const key = activas.map(p => `${p.id}:${p.estado}`).join('|') + ':' + window._peleaActual;
+    if (key === _lastOverlayKey) {
+      // Solo actualiza puntos (pueden cambiar sin cambiar peleas activas)
+      refreshPoints(activas, statsMap, roundMap, totalRondas);
+      return;
+    }
+    _lastOverlayKey = key;
+
+    renderOverlay(activas, statsMap, peleas.length, roundMap, totalRondas);
+  } catch (e) {
+    // Silencio: reintenta en el próximo tick
+  }
+}
+
+function hideOverlay() {
+  const ov = document.getElementById('fight-overlay');
+  if (ov) ov.classList.remove('visible');
+  _lastOverlayKey = '';
+  _activePeleas = [];
+}
+
+function renderOverlay(activas, statsMap, totalPeleas, roundMap, totalRondas) {
+  const ov = document.getElementById('fight-overlay');
+  if (!ov || !activas.length) return;
+
+  _activePeleas = activas;
+
+  const isDual = activas.length > 1;
+  const primary = activas[0];
+
+  const ronda = primary.numero_ronda ? `RONDA ${primary.numero_ronda}` : 'PELEA';
+  document.getElementById('fo-round').textContent = ronda;
+
+  if (isDual) {
+    document.getElementById('fo-pelea-num').textContent = activas.map(p => p.numero_pelea).join(' · ');
+  } else {
+    document.getElementById('fo-pelea-num').textContent = primary.numero_pelea || '--';
+  }
+  document.getElementById('fo-pelea-total').textContent = totalPeleas;
+
+  fillRing('a', activas[0], statsMap, roundMap, totalRondas);
+
+  const ringB = document.getElementById('fo-ring-b');
+  const ringA = document.getElementById('fo-ring-a');
+  if (isDual) {
+    ringA.classList.add('dual');
+    ringB.classList.add('dual');
+    ringB.style.display = '';
+    fillRing('b', activas[1], statsMap, roundMap, totalRondas);
+  } else {
+    ringA.classList.remove('dual');
+    ringB.classList.remove('dual');
+    ringB.style.display = 'none';
+  }
+
+  ov.classList.add('visible');
+}
+
+function fillRing(prefix, pelea, statsMap, roundMap, totalRondas) {
+  const rNom = pelea.partido_rojo_nombre || pelea.derby_partido_rojo_nombre || pelea.placa_rojo || '—';
+  const vNom = pelea.partido_verde_nombre || pelea.derby_partido_verde_nombre || pelea.placa_verde || '—';
+  const rPeso = pelea.peso_rojo ? `${Number(pelea.peso_rojo).toFixed(0)} g` : '';
+  const vPeso = pelea.peso_verde ? `${Number(pelea.peso_verde).toFixed(0)} g` : '';
+  const rStats = statsMap[rNom.trim().toUpperCase()] || { pts: 0 };
+  const vStats = statsMap[vNom.trim().toUpperCase()] || { pts: 0 };
+
+  // Label: PELEA 22 · ANILLO A
+  const ringLabel = document.getElementById(`fo-ring-label-${prefix}`);
+  if (ringLabel) {
+    const anillo = (pelea.anillo || prefix).toUpperCase();
+    ringLabel.textContent = `PELEA ${pelea.numero_pelea || '—'} · ANILLO ${anillo}`;
+  }
+
+  document.getElementById(`fo-${prefix}-rojo-name`).textContent = hideNames ? '•••' : rNom;
+  document.getElementById(`fo-${prefix}-verde-name`).textContent = hideNames ? '•••' : vNom;
+  document.getElementById(`fo-${prefix}-rojo-peso`).textContent = rPeso;
+  document.getElementById(`fo-${prefix}-verde-peso`).textContent = vPeso;
+  document.getElementById(`fo-${prefix}-rojo-pts`).textContent = rStats.pts;
+  document.getElementById(`fo-${prefix}-verde-pts`).textContent = vStats.pts;
+
+  // Record por ronda
+  fillRecord(`fo-${prefix}-rojo-record`, rNom.trim().toUpperCase(), roundMap, totalRondas);
+  fillRecord(`fo-${prefix}-verde-record`, vNom.trim().toUpperCase(), roundMap, totalRondas);
+}
+
+function fillRecord(id, partidoKey, roundMap, totalRondas) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const results = roundMap[partidoKey] || {};
+  let html = '';
+  for (let r = 1; r <= totalRondas; r++) {
+    const res = results[r];
+    const cls = res === 'win' ? 'win' : res === 'loss' ? 'loss' : res === 'draw' ? 'draw' : 'pending';
+    const label = res === 'win' ? 'G' : res === 'loss' ? 'P' : res === 'draw' ? 'T' : r;
+    html += `<span class="fo-rnd ${cls}" title="Ronda ${r}">${label}</span>`;
+  }
+  el.innerHTML = html;
+}
+
+function refreshPoints(activas, statsMap, roundMap, totalRondas) {
+  activas.forEach((p, idx) => {
+    const prefix = idx === 0 ? 'a' : 'b';
+    const rNom = (p.partido_rojo_nombre || p.derby_partido_rojo_nombre || p.placa_rojo || '').trim().toUpperCase();
+    const vNom = (p.partido_verde_nombre || p.derby_partido_verde_nombre || p.placa_verde || '').trim().toUpperCase();
+    const rStats = statsMap[rNom] || { pts: 0 };
+    const vStats = statsMap[vNom] || { pts: 0 };
+    const rEl = document.getElementById(`fo-${prefix}-rojo-pts`);
+    const vEl = document.getElementById(`fo-${prefix}-verde-pts`);
+    if (rEl) rEl.textContent = rStats.pts;
+    if (vEl) vEl.textContent = vStats.pts;
+    fillRecord(`fo-${prefix}-rojo-record`, rNom, roundMap, totalRondas);
+    fillRecord(`fo-${prefix}-verde-record`, vNom, roundMap, totalRondas);
+  });
+}
+
+// ── Timer de pelea ──
+let _activePeleas = [];
+let _timerInterval = null;
+
+function fmtTimer(ms) {
+  if (ms < 0) ms = 0;
+  const total = Math.floor(ms / 1000);
+  const mm = String(Math.floor(total / 60)).padStart(2, '0');
+  const ss = String(total % 60).padStart(2, '0');
+  return `${mm}:${ss}`;
+}
+
+function tickTimers() {
+  const activas = _activePeleas;
+  const isDual = activas.length > 1;
+  const now = Date.now();
+
+  const header = document.getElementById('fo-timer-header');
+  const tA = document.getElementById('fo-timer-a');
+  const tB = document.getElementById('fo-timer-b');
+
+  // Reset
+  header.classList.remove('visible');
+  tA.classList.remove('visible');
+  tB.classList.remove('visible');
+
+  activas.forEach((p, idx) => {
+    if (p.estado !== 'en_curso' || !p.hora_inicio) return;
+    const started = new Date(p.hora_inicio).getTime();
+    const elapsed = now - started;
+    const txt = fmtTimer(elapsed);
+
+    if (isDual) {
+      const el = idx === 0 ? tA : tB;
+      el.textContent = txt;
+      el.classList.add('visible');
+    } else {
+      header.textContent = txt;
+      header.classList.add('visible');
+    }
+  });
+}
+
+// Inicia el tick del cronómetro (1s)
+if (!_timerInterval) {
+  _timerInterval = setInterval(tickTimers, 1000);
+}
+
+// ── Winner banner ──
+// Snapshot del estado previo de cada pelea (id → estado)
+const _peleaEstadoPrev = {};
+let _winnerBannerTimer = null;
+let _bootstrapped = false;
+
+function checkWinnerBanner(peleas) {
+  // En el primer poll solo registra el estado (evita mostrar banner al cargar)
+  if (!_bootstrapped) {
+    peleas.forEach(p => { _peleaEstadoPrev[p.id] = p.estado; });
+    _bootstrapped = true;
+    return;
+  }
+
+  for (const p of peleas) {
+    const prev = _peleaEstadoPrev[p.id];
+    const curr = p.estado;
+    _peleaEstadoPrev[p.id] = curr;
+
+    // Transición a finalizada con resultado rojo/verde/tablas
+    if (prev && prev !== 'finalizada' && curr === 'finalizada' && (p.resultado === 'rojo' || p.resultado === 'verde' || p.resultado === 'tabla')) {
+      showWinnerBanner(p);
+      break; // una a la vez
+    }
+  }
+}
+
+function showWinnerBanner(pelea) {
+  const banner = document.getElementById('winner-banner');
+  const title = document.getElementById('wb-title');
+  const peleaEl = document.getElementById('wb-pelea');
+  const ringEl = document.getElementById('wb-ring');
+  if (!banner || !title) return;
+
+  const ganador = pelea.resultado; // 'rojo' | 'verde' | 'tabla'
+
+  if (ganador === 'tabla') {
+    title.textContent = 'TABLAS';
+    banner.classList.remove('rojo', 'verde');
+    banner.style.background = 'linear-gradient(135deg, #6B7280, #4B5563)';
+  } else {
+    const nombre = ganador === 'rojo'
+      ? (pelea.partido_rojo_nombre || pelea.derby_partido_rojo_nombre || pelea.placa_rojo || 'ROJO')
+      : (pelea.partido_verde_nombre || pelea.derby_partido_verde_nombre || pelea.placa_verde || 'VERDE');
+    title.textContent = hideNames ? `GANA ${ganador.toUpperCase()}` : `GANA ${nombre.toUpperCase()}`;
+    banner.classList.remove('rojo', 'verde');
+    banner.style.background = '';
+    banner.classList.add(ganador);
+  }
+
+  peleaEl.textContent = pelea.numero_pelea ?? '--';
+  ringEl.textContent = pelea.anillo || 'A';
+  banner.classList.add('visible');
+
+  if (_winnerBannerTimer) clearTimeout(_winnerBannerTimer);
+  _winnerBannerTimer = setTimeout(() => {
+    banner.classList.remove('visible');
+  }, 8000); // 8 segundos visible
+}
+
+// ── Standings ──
+let _lastStandingsHTML = '';
+
+async function pollStandings() {
+  if (!currentEventId || !authToken) return;
+  try {
+    const hdrs = {};
+    if (authToken) hdrs['Authorization'] = 'Bearer ' + authToken;
+    const res = await fetch(API_BASE + '/derby/' + currentEventId + '/tabla-publica', {
+      headers: hdrs
+    });
+    const data = await res.json();
+    if (!data.success || !data.data) return;
+
+    const rows = data.data;
+    const container = document.getElementById('standings-list');
+    if (!container) return;
+
+    if (!rows.length) {
+      container.innerHTML = '<div class="st-empty">Sin partidos registrados</div>';
+      return;
+    }
+
+    let html = '';
+    rows.forEach((r, i) => {
+      const pos = i + 1;
+      const isTop3 = pos <= 3;
+      const v = Number(r.victorias) || 0;
+      const d = Number(r.derrotas) || 0;
+      const t = Number(r.tablas) || 0;
+      const pts = (v * 2) + t;
+      const nom = r.nombre || r.nombre_partido || '??';
+      const detalle = r.detalle_entradas || '';
+      html += `<div class="st-row${isTop3 ? ' top3' : ''}">
+        <div class="st-pos">${pos}</div>
+        <div class="st-name" title="${esc(nom)}">${esc(nom)}</div>
+        <div class="st-record">${detalle ? esc(detalle).replace(/G/g,'<span style="color:#10B981">G</span>').replace(/P/g,'<span style="color:#EF4444">P</span>').replace(/T/g,'<span style="color:#94A3B8">T</span>') : `<span style="color:#64748B">—</span>`}</div>
+        <div class="st-pts">${pts}</div>
+      </div>`;
+    });
+
+    // Only update DOM if changed
+    if (html !== _lastStandingsHTML) {
+      container.innerHTML = html;
+      _lastStandingsHTML = html;
+      startAutoScroll();
+    }
+  } catch {}
+}
+
+function esc(s) {
+  if (!s) return '';
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Auto-scroll standings if content overflows ──
+let _scrollInterval = null;
+let _scrollDir = 1;
+let _scrollPaused = false;
+
+function startAutoScroll() {
+  // Don't restart if already running — only restart on DOM change
+  if (_scrollInterval) clearInterval(_scrollInterval);
+  _scrollInterval = null;
+  _scrollPaused = false;
+
+  const el = document.getElementById('standings-list');
+  if (!el) return;
+
+  // Wait a moment then start scrolling
+  setTimeout(() => {
+    if (el.scrollHeight <= el.clientHeight + 5) return; // no overflow
+    el.classList.add('auto-scrolling');
+    el.scrollTop = 0;
+    _scrollDir = 1;
+    _scrollInterval = setInterval(() => {
+      if (_scrollPaused) return;
+      el.scrollTop += _scrollDir * 0.8;
+      // Pause at bottom then reverse
+      if (_scrollDir === 1 && el.scrollTop + el.clientHeight >= el.scrollHeight - 2) {
+        _scrollPaused = true;
+        setTimeout(() => {
+          _scrollDir = -1;
+          _scrollPaused = false;
+        }, 4000);
+      }
+      // Pause at top then reverse
+      if (_scrollDir === -1 && el.scrollTop <= 0) {
+        _scrollPaused = true;
+        setTimeout(() => {
+          _scrollDir = 1;
+          _scrollPaused = false;
+        }, 4000);
+      }
+    }, 30);
+  }, 2000);
+}
+
+// ── WebRTC Player (multi-stream: main + PiP) ──
+// Cada "slot" es un player independiente (RTCPeerConnection + WebSocket)
+// slots.main = video principal (con audio)
+// slots.pip  = video miniatura (muted siempre)
+const slots = {
+  main: { video: 'player',     pc: null, ws: null, retries: 0, streamKey: null, anillo: null, muted: false, connecting: false },
+  pip:  { video: 'pip-player', pc: null, ws: null, retries: 0, streamKey: null, anillo: null, muted: true,  connecting: false },
+};
+
+// Anillo que va en el slot principal (por default A; cambia solo manualmente por click)
+let _mainAnillo = 'A';
+// Estado de swap visual — slots son fijos, solo se intercambia srcObject
+let _visuallySwapped = false;
+
+// Conecta un slot a un stream específico (streamKey)
+async function connectSlot(slotName, streamKey) {
+  const slot = slots[slotName];
+  if (!slot) return;
+  if (slot.connecting) { console.log('[' + slotName + '] ya conectando, skip'); return; }
+  slot.connecting = true;
+  cleanupSlot(slotName);
+
+  slot.streamKey = streamKey;
+  const video = document.getElementById(slot.video);
+  const statusEl = slotName === 'main' ? document.getElementById('stream-status') : null;
+
+  const wsUrl = slot._pendingWsUrl;
+  if (!wsUrl) { console.warn('[' + slotName + '] no wsUrl'); slot.connecting = false; return; }
+
+  const fullUrl = wsUrl + '?direction=recv';
+  console.log('[' + slotName + '] WS conectando:', fullUrl);
+
+  try {
+    slot.ws = new WebSocket(fullUrl);
+  } catch (err) {
+    console.error('[' + slotName + '] WS constructor error:', err);
+    slot.connecting = false;
+    return;
+  }
+  const ws = slot.ws;
+  let offerReceived = false;
+  let offerTimer = null;
+
+  const wsTimeout = setTimeout(() => {
+    if (slot.ws !== ws) return;
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      console.log('[' + slotName + '] WS timeout readyState=' + (ws ? ws.readyState : 'null'));
+      if (statusEl) statusEl.textContent = 'Timeout - reintentando...';
+      slot.connecting = false;
+      slotRetry(slotName);
+    }
+  }, 10000);
+
+  ws.onopen = () => {
+    clearTimeout(wsTimeout);
+    console.log('[' + slotName + '] WS abierto OK');
+    if (statusEl) statusEl.textContent = 'Conectando stream...';
+    ws.send(JSON.stringify({ command: 'request_offer' }));
+    // OME puede aceptar el socket antes de que el publisher esté listo. Sin
+    // este límite la interfaz queda congelada indefinidamente en
+    // "Conectando stream..." y nunca vuelve a pedir la oferta.
+    offerTimer = setTimeout(() => {
+      if (!offerReceived && slot.ws === ws) {
+        console.log('[' + slotName + '] oferta aún no disponible; reintentando en segundo plano');
+        slot.connecting = false;
+        try { ws.close(); } catch {}
+        slotRetry(slotName);
+      }
+    }, 8000);
+  };
+
+  ws.onmessage = async (event) => {
+    if (slot.ws !== ws) return;
+    try {
+    const msg = JSON.parse(event.data);
+    console.log('[' + slotName + '] msg:', msg.command);
+    if (msg.command === 'offer') {
+      offerReceived = true;
+      if (offerTimer) { clearTimeout(offerTimer); offerTimer = null; }
+      const sid = msg.id;
+      const pid = msg.peer_id;
+      const omeIce = (msg.ice_servers || msg.iceServers || []).map(s => ({
+        urls: s.urls || s.url,
+        username: s.username || s.user_name,
+        credential: s.credential
+      })).filter(s => s.urls);
+      // See dashboard/index.html for why this isn't forced to 'relay' anymore.
+      slot.pc = new RTCPeerConnection({ iceServers: omeIce, iceTransportPolicy: 'all' });
+      const stream = new MediaStream();
+      // Cada slot siempre usa su propio video — el swap es por CSS
+      video.srcObject = stream;
+
+      slot.pc.ontrack = (e) => {
+        // Hint only: the browser retains its network-adaptive safety buffer.
+        try {
+          if ('jitterBufferTarget' in e.receiver) e.receiver.jitterBufferTarget = 100;
+        } catch (_) {}
+        stream.addTrack(e.track);
+        if (e.track.kind === 'video') {
+          console.log('[' + slotName + '] VIDEO track en', video.id);
+          if (statusEl) statusEl.style.display = 'none';
+          video.muted = true;
+          video.play().catch(() => {});
+          if (slotName === 'main') { document.getElementById('live-badge').style.display = 'block'; document.getElementById('audio-btn').style.display = 'block'; }
+          slot.retries = 0;
+          slot.connecting = false;
+        }
+      };
+
+      slot.pc.onicecandidate = (e) => {
+        if (e.candidate && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ command: 'candidate', id: sid, peer_id: pid, candidates: [e.candidate] }));
+        }
+      };
+
+      slot.pc.onconnectionstatechange = () => {
+        const s = slot.pc?.connectionState;
+        console.log('[' + slotName + '] PC:', s);
+        if (s === 'connected') slot.connecting = false;
+        if (s === 'failed' || s === 'disconnected') {
+          slot.connecting = false;
+          slotRetry(slotName);
+        }
+      };
+
+      await slot.pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+      if (msg.candidates) {
+        for (const c of msg.candidates) {
+          try { await slot.pc.addIceCandidate(new RTCIceCandidate(c)); } catch {}
+        }
+      }
+      const answer = await slot.pc.createAnswer();
+      await slot.pc.setLocalDescription(answer);
+      ws.send(JSON.stringify({ command: 'answer', id: sid, peer_id: pid, sdp: slot.pc.localDescription }));
+    } else if (msg.command === 'candidate' && slot.pc) {
+      if (msg.candidates) {
+        for (const c of msg.candidates) {
+          try { await slot.pc.addIceCandidate(new RTCIceCandidate(c)); } catch {}
+        }
+      }
+    }
+    } catch (err) {
+      if (slot.ws !== ws) return;
+      console.warn('[' + slotName + '] negociación fallida', err.name);
+      slot.connecting = false;
+      slotRetry(slotName);
+    }
+  };
+
+  ws.onerror = () => {
+    if (slot.ws !== ws) return;
+    console.error('[' + slotName + '] WS error');
+    clearTimeout(wsTimeout);
+    if (offerTimer) { clearTimeout(offerTimer); offerTimer = null; }
+    slot.connecting = false;
+    slotRetry(slotName);
+  };
+
+  ws.onclose = (e) => {
+    if (slot.ws !== ws) return;
+    console.log('[' + slotName + '] WS cerrado code=' + e.code);
+    clearTimeout(wsTimeout);
+    if (offerTimer) { clearTimeout(offerTimer); offerTimer = null; }
+    slot.connecting = false;
+    // Si el PC no está conectado o el WS se cerró inesperadamente, reintentar
+    if (!slot.pc || slot.pc.connectionState !== 'connected') {
+      slotRetry(slotName);
+    } else {
+      // PC conectado pero WS cerrado — el video puede congelarse pronto, forzar reconexión tras 3s
+      setTimeout(() => {
+        if (slot.ws !== ws) return;
+        if (slot.pc && (slot.pc.connectionState === 'connected' || slot.pc.connectionState === 'connecting')) {
+          // Si el PC sigue "conectado" pero el WS murió, el stream morirá pronto
+          console.log('[' + slotName + '] WS muerto con PC activo, forzando reconexion');
+          slot.connecting = false;
+          slotRetry(slotName);
+        }
+      }, 3000);
+    }
+  };
+}
+
+function cleanupSlot(slotName) {
+  const slot = slots[slotName];
+  if (!slot) return;
+  if (slot._retryTimer) { clearTimeout(slot._retryTimer); slot._retryTimer = null; }
+  if (slot.pc) {
+    slot.pc.ontrack = slot.pc.onicecandidate = slot.pc.onconnectionstatechange = null;
+    try { slot.pc.close(); } catch {} slot.pc = null;
+  }
+  if (slot.ws) {
+    slot.ws.onopen = slot.ws.onmessage = slot.ws.onerror = slot.ws.onclose = null;
+    try { slot.ws.close(); } catch {} slot.ws = null;
+  }
+  // NO limpiar video.srcObject — mantiene el último frame visible durante reconexión
+}
+
+// ── Auto-reconnect: detecta video congelado y fuerza reconexión ──
+const _lastFrameCount = { main: 0, pip: 0 };
+const _stalledCount = { main: 0, pip: 0 };
+setInterval(() => {
+  ['main', 'pip'].forEach(slotName => {
+    const slot = slots[slotName];
+    if (!slot.pc || !slot.streamKey || slot.connecting) { _stalledCount[slotName] = 0; return; }
+    const video = document.getElementById(slot.video);
+    if (!video || !video.srcObject) { _stalledCount[slotName] = 0; return; }
+
+    // Contar frames via getVideoPlaybackQuality o webkitDecodedFrameCount
+    let frames = 0;
+    if (video.getVideoPlaybackQuality) {
+      frames = video.getVideoPlaybackQuality().totalVideoFrames;
+    } else if (typeof video.webkitDecodedFrameCount === 'number') {
+      frames = video.webkitDecodedFrameCount;
+    }
+
+    if (frames > 0 && frames === _lastFrameCount[slotName]) {
+      _stalledCount[slotName]++;
+      if (_stalledCount[slotName] >= 3) {
+        console.log('[' + slotName + '] Video congelado (' + _stalledCount[slotName] + 'x), forzando reconexion');
+        _stalledCount[slotName] = 0;
+        slot.connecting = false;
+        slotRetry(slotName);
+      }
+    } else {
+      _stalledCount[slotName] = 0;
+    }
+    _lastFrameCount[slotName] = frames;
+  });
+}, 3000);
+
+function slotRetry(slotName) {
+  const slot = slots[slotName];
+  if (!slot || slot.connecting || slot._retryTimer) return;
+  cleanupSlot(slotName);
+  slot.retries = (slot.retries || 0) + 1;
+  if (slot.retries > 20) {
+    console.log('[' + slotName + '] max retries, esperando siguiente poll');
+    slot.retries = 0;
+    return;
+  }
+
+  if (slotName === 'main') {
+    const statusEl = document.getElementById('stream-status');
+    if (statusEl) {
+      statusEl.textContent = 'Conectando stream...';
+      statusEl.style.display = 'block';
+    }
+  }
+
+  const delay = 2000;
+  slot._retryTimer = setTimeout(() => {
+    slot._retryTimer = null;
+    if (slot.streamKey && slot._pendingWsUrl && !slot.connecting) {
+      connectSlot(slotName, slot.streamKey);
+    }
+  }, delay);
+}
+
+// Orquesta: decide qué cámara va al slot principal y cuál al PiP
+// Usa slot assignments del backend — Eduardo asigna fuentes desde el panel
+async function connectStream() {
+  let camaras = [];
+  let isLive = false;
+  let slotA = null, slotB = null;
+
+  try {
+    const [streamRes, slotsRes] = await Promise.all([
+      fetch(API_BASE + '/streaming/evento/' + currentEventId, {
+        headers: authToken ? { 'Authorization': 'Bearer ' + authToken } : {}
+      }),
+      fetch(API_BASE + '/streaming/slots/' + currentEventId)
+    ]);
+    const streamData = await streamRes.json();
+    const slotsData = await slotsRes.json();
+    if (streamData.success && streamData.data) {
+      camaras = streamData.data.camaras || [];
+      isLive = !!streamData.data.isLive;
+    }
+    if (slotsData.success && slotsData.data) {
+      slotA = slotsData.data.A;
+      slotB = slotsData.data.B;
+    }
+  } catch {}
+
+  const statusEl = document.getElementById('stream-status');
+  const pipEl = document.getElementById('pip-container');
+
+  console.log('[connectStream] camaras:', camaras.length, 'slotA:', slotA?.streamKey, 'slotB:', slotB?.streamKey);
+  if (!camaras.length) {
+    if (statusEl) statusEl.textContent = 'Sin transmision activa';
+    return;
+  }
+
+  if (isLive) document.getElementById('live-badge').style.display = 'block';
+
+  // Resolve cameras from slot assignments, fallback to regex matching
+  let mainCam = null, pipCam = null;
+
+  if (slotA) {
+    mainCam = camaras.find(c => c.streamKey === slotA.streamKey);
+  }
+  if (slotB) {
+    pipCam = camaras.find(c => c.streamKey === slotB.streamKey);
+  }
+
+  // Fallback to old regex matching if no slot assignments
+  if (!mainCam) {
+    mainCam = camaras.find(c => /anillo\s*a/i.test(c.nombreCamara || '')) || camaras[0];
+  }
+  if (!pipCam && camaras.length > 1) {
+    pipCam = camaras.find(c => /anillo\s*b/i.test(c.nombreCamara || '') && c.streamKey !== mainCam?.streamKey);
+  }
+
+  // Conectar slot principal
+  const mainDead = !slots.main.pc || ['failed','disconnected','closed'].includes(slots.main.pc.connectionState);
+  if (mainCam && !slots.main.connecting && (slots.main.streamKey !== mainCam.streamKey || mainDead)) {
+    slots.main._pendingWsUrl = mainCam.webrtcUrl;
+    slots.main.retries = 0;
+    cleanupSlot('main');
+    connectSlot('main', mainCam.streamKey);
+    slots.main.anillo = slotA ? 'A' : (/anillo\s*b/i.test(mainCam.nombreCamara || '') ? 'B' : 'A');
+  }
+
+  // PiP: solo si hay segunda cámara diferente
+  if (pipCam && pipCam.streamKey !== mainCam?.streamKey) {
+    const pipDead = !slots.pip.pc || ['failed','disconnected','closed'].includes(slots.pip.pc.connectionState);
+    if (!slots.pip.connecting && (slots.pip.streamKey !== pipCam.streamKey || pipDead)) {
+      slots.pip._pendingWsUrl = pipCam.webrtcUrl;
+      slots.pip.retries = 0;
+      cleanupSlot('pip');
+      connectSlot('pip', pipCam.streamKey);
+      slots.pip.anillo = slotB ? 'B' : (/anillo\s*b/i.test(pipCam.nombreCamara || '') ? 'B' : 'A');
+    }
+    const pipLabel = _visuallySwapped ? slots.main.anillo : slots.pip.anillo;
+    document.getElementById('pip-label').textContent = 'ANILLO ' + pipLabel;
+    pipEl.classList.add('visible');
+  } else {
+    cleanupSlot('pip');
+    pipEl.classList.remove('visible');
+  }
+}
+
+// Poll slot assignments desde el backend (controlado por el panel)
+// Detecta cambios de asignacion y reconecta WebRTC si la fuente cambio
+let _lastSlotA = null, _lastSlotB = null;
+async function pollMainAnillo() {
+  if (!currentEventId) return;
+  try {
+    const res = await fetch(API_BASE + '/streaming/slots/' + currentEventId);
+    const data = await res.json();
+    if (!data.success) return;
+
+    const newA = data.data.A?.streamKey || null;
+    const newB = data.data.B?.streamKey || null;
+
+    // Detect if slot assignments changed (source swap from panel)
+    const aChanged = newA && _lastSlotA && newA !== _lastSlotA;
+    const bChanged = newB && _lastSlotB && newB !== _lastSlotB;
+
+    _lastSlotA = newA;
+    _lastSlotB = newB;
+
+    if (aChanged || bChanged) {
+      console.log('[slots] Assignment changed — reconnecting. A:', newA, 'B:', newB);
+      // Reset swap state and reconnect fresh
+      _visuallySwapped = false;
+      const streamSide = document.querySelector('.stream-side');
+      if (streamSide) streamSide.classList.remove('swapped');
+      connectStream();
+      return;
+    }
+
+    // Legacy: also check main-anillo for backward compat (CSS swap)
+    const mainRes = await fetch(API_BASE + '/streaming/main-anillo/' + currentEventId);
+    const mainData = await mainRes.json();
+    if (mainData.success && mainData.data.anillo !== _mainAnillo) {
+      console.log('[anillo] Cambio de anillo principal:', _mainAnillo, '->', mainData.data.anillo);
+      _mainAnillo = mainData.data.anillo;
+
+      const streamSide = document.querySelector('.stream-side');
+      if (!streamSide) return;
+
+      const needSwap = (slots.main.anillo !== _mainAnillo);
+
+      if (needSwap && !_visuallySwapped) {
+        streamSide.classList.add('swapped');
+        _visuallySwapped = true;
+        document.getElementById('pip-label').textContent = 'ANILLO ' + slots.main.anillo;
+        console.log('[anillo] CSS swap ON — main muestra', _mainAnillo);
+      } else if (!needSwap && _visuallySwapped) {
+        streamSide.classList.remove('swapped');
+        _visuallySwapped = false;
+        document.getElementById('pip-label').textContent = 'ANILLO ' + slots.pip.anillo;
+        console.log('[anillo] CSS swap OFF — volvió a original');
+      }
+    }
+  } catch {}
+}
+
+// Click en PiP: deshabilitado — el control es desde el panel
+document.getElementById('pip-container').addEventListener('click', (e) => {
+  e.stopPropagation();
+  // No hacer nada — el swap se controla desde el panel web
+});
+
+// Audio toggle
+function toggleAudio() {
+  const v = document.getElementById('player');
+  const btn = document.getElementById('audio-btn');
+  if (v.muted) {
+    v.muted = false;
+    slots.main.muted = false;
+    v.volume = 1;
+    v.play().catch(() => {});
+    btn.innerHTML = '🔊 AUDIO ON';
+    btn.style.color = '#43f193';
+  } else {
+    v.muted = true;
+    slots.main.muted = true;
+    btn.innerHTML = '🔇 ACTIVAR AUDIO';
+    btn.style.color = '#f5c754';
+  }
+}
+
+// Click en video principal para unmute
+document.getElementById('player').addEventListener('click', () => {
+  const v = document.getElementById('player');
+  if (v && v.muted) {
+    v.muted = false;
+    slots.main.muted = false;
+    v.volume = 1;
+    v.play().catch(() => {});
+    const btn = document.getElementById('audio-btn');
+    if (btn) { btn.innerHTML = '🔊 AUDIO ON'; btn.style.color = '#43f193'; }
+  }
+});
+
+// ── Poll viewers ──
+async function pollViewers() {
+  if (!currentEventId || !authToken) return;
+  try {
+    const res = await fetch(API_BASE + '/streaming/evento/' + currentEventId, {
+      headers: { 'Authorization': 'Bearer ' + authToken }
+    });
+    const data = await res.json();
+    if (data.success && data.data) {
+      const badge = document.getElementById('viewers-badge');
+      const count = data.data.viewersCount || 0;
+      if (badge) {
+        badge.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> ' + count;
+        badge.style.display = 'flex';
+      }
+      if (!data.data.isLive && slots.main.pc) {
+        document.getElementById('live-badge').style.display = 'none';
+        cleanupSlot('main');
+        cleanupSlot('pip');
+      }
+      if (data.data.isLive && !slots.main.pc) {
+        slots.main.retries = 0;
+        slots.pip.retries = 0;
+        connectStream();
+      }
+    }
+  } catch {}
+}
+
+init();
+</script>
+</body>
+</html>

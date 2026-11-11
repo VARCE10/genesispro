@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>GenesisPro Carriles · Carreras Parejeras en Vivo</title>
+  <meta name="theme-color" content="#070a13">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="icon" type="image/png" href="/carreras/logo-carreras.png">
+
+  <!-- Tailwind CSS & FontAwesome -->
+  <script src="/palenque/tailwind.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Montserrat:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap');
+
+    :root {
+      --gold: #f59e0b;
+      --gold-light: #fbbf24;
+      --horse-blue: #3b82f6;
+      --horse-blue-light: #60a5fa;
+      --turf-green: #10b981;
+      --dark-bg: #070a13;
+      --card-bg: rgba(15, 23, 42, 0.94);
+      --border-gold: rgba(245, 158, 11, 0.25);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background-color: var(--dark-bg);
+      color: #f8fafc;
+      font-family: 'Montserrat', sans-serif;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .font-cinzel { font-family: 'Cinzel', serif; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* Glassmorphism panel */
+    .glass-panel {
+      background: var(--card-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-gold);
+    }
+
+    /* Glows */
+    .gold-glow { box-shadow: 0 0 25px rgba(245, 158, 11, 0.35); }
+    .blue-glow { box-shadow: 0 0 25px rgba(59, 130, 246, 0.35); }
+    .green-glow { box-shadow: 0 0 25px rgba(16, 185, 129, 0.35); }
+
+    /* Touch targets 48px+ for ergonomic thumb tapping */
+    .btn-touch {
+      min-height: 48px;
+      touch-action: manipulation;
+    }
+
+    .btn-touch-lg {
+      min-height: 56px;
+      touch-action: manipulation;
+    }
+
+    /* Ticker */
+    @keyframes ticker {
+      0% { transform: translateX(100%); }
+      100% { transform: translateX(-100%); }
+    }
+    .animate-ticker {
+      display: inline-block;
+      white-space: nowrap;
+      animation: ticker 26s linear infinite;
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #070a13; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--gold); }
+
+    /* ════════════════════════════════════════════════════════════════════════
+       REGLA DE ORO DE ESPACIOS: PC (DESKTOP/LAPTOP) vs MÓVIL
+       ════════════════════════════════════════════════════════════════════════ */
+    
+    /* 💻 EN PC / LAPTOP (>= 1024px): 
+       - Toda la pantalla cabe en 100vh exactos sin scroll general de ventana
+       - Aprovecha hasta 2200px de ancho de pantalla (cero franjas vacías laterales)
+       - Video a la izquierda en proporción 16:9 ocupando toda la altura vertical disponible
+       - Cockpit a la derecha (clamp 480px a 560px) con selector de fichas arriba y tabs abajo en scroll suave
+    */
+    @media (min-width: 1024px) {
+      html, body {
+        height: 100vh !important;
+        overflow: hidden !important;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+      }
+      .pc-workspace {
+        flex: 1 1 0px;
+        min-height: 0;
+        height: calc(100vh - 82px);
+        max-height: calc(100vh - 82px);
+        display: flex;
+        flex-direction: row;
+        align-items: stretch;
+        gap: 18px;
+        width: 100%;
+        max-width: 2200px;
+        margin: 0 auto;
+        padding: 6px 16px 12px;
+        overflow: hidden;
+      }
+      .pc-left-col {
+        flex: 1 1 0;
+        min-width: 0;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .pc-video-card {
+        flex: 1 1 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border-radius: 16px;
+      }
+      .pc-video-wrap {
+        flex: 1 1 0;
+        min-height: 0;
+        position: relative;
+        background: radial-gradient(circle at center, #1e293b 0%, #070a13 100%);
+        overflow: hidden;
+        border-radius: 14px 14px 0 0;
+        aspect-ratio: 16 / 9;
+        margin: 0 auto;
+        max-height: 100%;
+        width: auto;
+      }
+      .pc-right-cockpit {
+        flex: 0 0 clamp(480px, 28vw, 560px);
+        width: clamp(480px, 28vw, 560px);
+        max-width: 560px;
+        flex-shrink: 0;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
+        padding-right: 6px;
+      }
+    }
+
+    /* 📱 EN MÓVIL (< 1024px):
+       - Full-Bleed Edge-to-Edge: Cero franjas vacías
+       - Video 16:9 sticky / fijo en la parte superior con bordes Oro (izq) y Azul (der)
+       - Cockpit ergonómico con botones grandes directamente debajo del video (INMEDIATO)
+       - Pestañas debajo del cockpit para no estorbar las apuestas
+    */
+    @media (max-width: 1023px) {
+      .pc-workspace {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        padding: 0;
+        margin: 0;
+        gap: 8px;
+      }
+      .pc-left-col {
+        order: 1;
+        width: 100%;
+        padding: 0;
+        margin: 0;
+      }
+      .pc-video-card {
+        border-radius: 0 !important;
+        border-left: none !important;
+        border-right: none !important;
+        border-top: none !important;
+      }
+      .mobile-video-wrap {
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        position: relative;
+        background: radial-gradient(circle at center, #1e293b 0%, #070a13 100%);
+        overflow: hidden;
+        border-radius: 0;
+        border-left: 4.5px solid var(--gold) !important;
+        border-right: 4.5px solid var(--horse-blue) !important;
+        box-shadow: inset 4px 0 14px rgba(245, 158, 11, 0.4), inset -4px 0 14px rgba(59, 130, 246, 0.4);
+      }
+      .pc-right-cockpit {
+        order: 2;
+        width: 100%;
+        padding: 0 8px 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+    }
+  </style>
+</head>
+<body class="bg-[#070a13] text-slate-100">
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       1. CABECERA PRINCIPAL (CON EL LOGO OFICIAL DEL CABALLO DE ORO)
+       ════════════════════════════════════════════════════════════════════════ -->
+  <header class="sticky top-0 z-40 bg-slate-950/95 border-b border-amber-500/20 backdrop-blur-md px-2 sm:px-3 py-1.5 sm:py-2 shrink-0">
+    <div class="max-w-[2200px] mx-auto flex items-center justify-between gap-1.5 sm:gap-2">
+      
+      <!-- Brand con el Caballo de Oro Oficial -->
+      <div class="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+        <a href="/carreras/live" class="flex items-center gap-1.5 sm:gap-2 group shrink-0">
+          <img src="/carreras/logo-carreras.png" alt="GenesisPro Carriles" class="w-8 h-8 sm:w-10 sm:h-10 object-contain drop-shadow-[0_2px_10px_rgba(245,158,11,0.55)] group-hover:scale-105 transition transform shrink-0">
+          <div class="leading-none">
+            <div class="flex items-center gap-1">
+              <span class="font-cinzel font-black text-amber-400 text-xs sm:text-base tracking-wider">GENESIS<span class="text-white">PRO</span></span>
+              <span class="bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 text-[9px] sm:text-[10px] font-black px-1 sm:px-1.5 py-0.5 rounded uppercase">CARRILES</span>
+            </div>
+            <p class="text-[9px] text-slate-400 hidden sm:block mt-0.5">Carreras Parejeras Oficiales en Vivo</p>
+          </div>
+        </a>
+
+        <!-- Switcher a Palenque Live (solo desktop) -->
+        <a href="/palenque/live" class="hidden md:inline-flex items-center gap-1.5 ml-2 px-2.5 py-1 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-slate-400 hover:text-white transition shadow-sm shrink-0">
+          <span>🐓</span>
+          <span>Palenque Live</span>
+        </a>
+      </div>
+
+      <!-- Right: Live Badge, Ojito Viewers, Monedero Unificado & Cajero -->
+      <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+        <!-- Live Status Badge -->
+        <div id="liveBadge" class="flex items-center gap-1 bg-emerald-950/90 border border-emerald-500/50 text-emerald-400 text-[10px] sm:text-[11px] font-extrabold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full shadow-sm shrink-0">
+          <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-400 animate-ping"></span>
+          <span id="liveBadgeText" class="hidden xs:inline">EN VIVO</span>
+        </div>
+
+        <!-- Real-time Viewers Counter -->
+        <div class="flex items-center gap-1 bg-slate-900 border border-slate-800 text-slate-300 text-[11px] sm:text-xs font-bold px-2 py-0.5 sm:py-1 rounded-full shadow-inner shrink-0" title="Apostadores en línea">
+          <i class="fa-solid fa-eye text-amber-400 text-[10px] sm:text-xs"></i>
+          <span id="viewersCount">1</span>
+        </div>
+
+        <!-- Wallet / User Bar (Dynamic) -->
+        <div id="userBarContainer" class="flex items-center shrink-0">
+          <!-- Populated by JS -->
+          <button onclick="abrirModalAuth()" class="btn-touch bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 text-slate-950 font-black text-xs px-2.5 sm:px-3.5 py-1.5 rounded-xl shadow-lg shadow-amber-500/20 transition flex items-center gap-1 shrink-0">
+            <i class="fa-solid fa-user-check text-xs"></i>
+            <span>Ingresar</span>
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+  </header>
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       2. TICKER OFICIAL DEL CARRIL
+       ════════════════════════════════════════════════════════════════════════ -->
+  <div class="bg-black/90 border-b border-slate-800/80 px-3 py-1.5 overflow-hidden flex items-center text-xs shrink-0">
+    <div class="flex items-center gap-1.5 text-amber-400 font-extrabold mr-2.5 shrink-0">
+      <i class="fa-solid fa-flag-checkered text-[11px]"></i>
+      <span class="uppercase tracking-wider text-[10px]">CARRIL:</span>
+    </div>
+    <div class="overflow-hidden w-full relative">
+      <span id="tickerAviso" class="animate-ticker text-slate-300 font-semibold">
+        🏇 Bienvenidos a GenesisPro Carriles — Apuestas Parejeras en Vivo · Forma A Oficial (10% de corretaje únicamente sobre la ganancia neta) · Pagos y retiros inmediatos vía SPEI.
+      </span>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       3. WORKSPACE (RESPONSIVE: PC EN 100VH SIN SCROLL GENERAL / MÓVIL ERGONÓMICO)
+       ════════════════════════════════════════════════════════════════════════ -->
+  <main class="pc-workspace flex-1">
+    
+    <!-- ════════════════════════════════════════════════════════════════════
+         COLUMNA IZQUIERDA: VIDEO EN VIVO + CINTILLO + TABS DE INFORMACIÓN
+         ════════════════════════════════════════════════════════════════════ -->
+    <div class="pc-left-col">
+      
+      <!-- Card de Transmisión en Vivo -->
+      <div class="pc-video-card glass-panel rounded-2xl overflow-hidden border border-amber-500/30 shadow-2xl relative flex flex-col">
+        
+        <!-- Video Wrapper -->
+        <div class="pc-video-wrap mobile-video-wrap flex items-center justify-center">
+          
+          <!-- Stream Video Element -->
+          <video id="liveVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+
+          <!-- Poster Standby / Sin Señal Heroico con el Caballo de Oro -->
+          <div id="videoPoster" class="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-b from-slate-950/85 via-slate-900/95 to-slate-950 p-3 sm:p-4 text-center z-10">
+            <img src="/carreras/logo-carreras.png" alt="GenesisPro Carriles" class="w-16 h-16 sm:w-28 sm:h-28 object-contain mb-1.5 drop-shadow-[0_0_25px_rgba(245,158,11,0.5)] transition transform hover:scale-105 duration-300">
+            <h3 class="font-cinzel text-base sm:text-2xl font-black text-amber-300 tracking-wide" id="posterEventoNombre">GRAN DERBY DE CARRILES 2026</h3>
+            <p class="text-[11px] sm:text-sm text-slate-400 mt-0.5 sm:mt-1" id="posterEventoSub">Carrera Parejera Estelar · 250 Varas</p>
+            <div class="mt-2 sm:mt-3 flex items-center gap-1.5 sm:gap-2 bg-slate-900/90 border border-slate-700/80 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs text-amber-400 font-bold shadow-lg">
+              <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+              <span id="posterCamStatus">Cámara en Partideros y Meta lista para transmisión</span>
+            </div>
+          </div>
+
+          <!-- HUD Superior: Ángulo de Cámara -->
+          <div class="absolute top-2.5 left-2.5 z-20">
+            <span class="bg-black/75 backdrop-blur-md border border-white/10 text-white text-[11px] font-black px-2.5 py-1 rounded-lg flex items-center gap-1.5 shadow-md">
+              <i class="fa-solid fa-video text-amber-400 text-[10px]"></i>
+              <span id="hudCamTag">META & FOTO-FINISH</span>
+            </span>
+          </div>
+
+          <!-- HUD Superior: Cronómetro en Centésimas -->
+          <div class="absolute top-2.5 right-2.5 z-20">
+            <div class="bg-black/85 backdrop-blur-md border border-amber-500/40 px-3 py-1 rounded-lg flex items-center gap-1.5 text-amber-400 font-mono font-black text-sm shadow-xl">
+              <i class="fa-solid fa-stopwatch text-xs"></i>
+              <span id="cronometroTxt">00:00.00</span>
+            </div>
+          </div>
+
+          <!-- Foto Finish Modal Overlay (Automático si está en estado foto_finish) -->
+          <div id="fotoFinishOverlay" class="absolute inset-0 bg-black/90 hidden flex-col items-center justify-center p-3 z-30">
+            <span class="bg-purple-900/80 text-purple-200 border border-purple-500 text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider mb-2 animate-pulse">
+              📸 FOTO-FINISH EN REVISIÓN OFICIAL DE META
+            </span>
+            <img id="fotoFinishImg" src="" alt="Llegada Oficial Meta" class="max-h-[75%] rounded-lg border-2 border-purple-500/60 shadow-2xl object-contain">
+            <p class="text-xs text-slate-300 mt-2 font-bold">El juez de meta está revisando la línea de llegada.</p>
+          </div>
+
+        </div>
+
+        <!-- CINTILLO TELEVISIVO OFICIAL (ALTO CONTRASTE) -->
+        <div class="bg-slate-950 p-2.5 sm:p-3 border-t border-amber-500/20 shrink-0">
+          <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-800">
+            <div class="flex items-center gap-2">
+              <span class="bg-amber-500 text-slate-950 font-black text-xs px-2.5 py-0.5 rounded shadow" id="hudCarreraNum">CARRERA #1</span>
+              <span class="text-white font-extrabold text-sm tracking-wide" id="hudDistancia">250 VARAS</span>
+              <span class="text-amber-400 text-xs font-bold" id="hudVentaja">· Parejo</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span id="hudBadgeEstado" class="bg-emerald-950 border border-emerald-500 text-emerald-400 text-[11px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider animate-pulse">
+                APUESTAS ABIERTAS
+              </span>
+            </div>
+          </div>
+
+          <!-- Matchup Caballo 1 vs Caballo 2 (Visualmente grande) -->
+          <div class="grid grid-cols-2 gap-2 relative">
+            <!-- VS Badge -->
+            <div class="absolute inset-y-0 left-1/2 -translate-x-1/2 flex items-center justify-center pointer-events-none z-10">
+              <span class="w-7 h-7 rounded-full bg-slate-950 border border-amber-500/60 flex items-center justify-center font-cinzel font-black text-amber-400 text-[10px] shadow-lg">VS</span>
+            </div>
+
+            <!-- Caballo 1 (Oro) -->
+            <div class="bg-gradient-to-r from-amber-500/15 to-transparent border-l-4 border-amber-500 p-2 sm:p-2.5 rounded-r-xl">
+              <span class="text-[10px] text-amber-400 font-black uppercase tracking-wider block truncate" id="c1Cuadra">CUADRA SANTA CECILIA</span>
+              <h4 class="text-white font-black text-sm sm:text-base truncate" id="c1Nombre">El As de Oros</h4>
+              <p class="text-[11px] text-slate-400 truncate mt-0.5">Jinete: <span id="c1Jinete" class="text-slate-200 font-bold">Martín Ortiz</span></p>
+            </div>
+
+            <!-- Caballo 2 (Azul) -->
+            <div class="bg-gradient-to-l from-blue-500/15 to-transparent border-r-4 border-blue-500 p-2 sm:p-2.5 rounded-l-xl text-right">
+              <span class="text-[10px] text-blue-400 font-black uppercase tracking-wider block truncate" id="c2Cuadra">CUADRA LOS TRES GALLOS</span>
+              <h4 class="text-white font-black text-sm sm:text-base truncate" id="c2Nombre">El Relámpago</h4>
+              <p class="text-[11px] text-slate-400 truncate mt-0.5">Jinete: <span id="c2Jinete" class="text-slate-200 font-bold">Juan Carlos Vega</span></p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- ════════════════════════════════════════════════════════════════════
+         COLUMNA DERECHA: COCKPIT DE APUESTAS ERGONÓMICO ADULTOS (ANCHO FIJO PC)
+         ════════════════════════════════════════════════════════════════════ -->
+    <div class="pc-right-cockpit">
+      
+      <!-- Cockpit Card Principal -->
+      <div class="glass-panel rounded-2xl p-3 sm:p-4 border border-amber-500/40 shadow-2xl flex flex-col gap-3">
+        
+        <!-- Header Cockpit: Título & Bolsa Cazada -->
+        <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></span>
+            <h3 class="font-black text-sm text-white uppercase tracking-wider">APUESTAS P2P EN FIRME</h3>
+          </div>
+          <span class="text-xs font-mono font-black text-amber-400 bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 rounded-lg" id="bolsaCazadaHeader">
+            Bolsa: $0
+          </span>
+        </div>
+
+        <!-- PASO 1: SELECTOR ERGONÓMICO DE FICHAS (BOTONES GRANDES 48px) -->
+        <div>
+          <label class="text-xs font-black text-slate-300 uppercase tracking-wider block mb-1.5 flex items-center justify-between">
+            <span>1. Elige tu Importe:</span>
+            <span class="text-amber-400 font-mono font-bold" id="lblMontoSeleccionado">$500 MXN</span>
+          </label>
+
+          <!-- Fichas Cuadrangulares Grandes (La Regla de Oro) -->
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="setFicha(100)" class="chip-btn btn-touch bg-slate-900 border-2 border-slate-800 hover:border-amber-500/60 rounded-xl font-mono font-black text-base text-white transition flex items-center justify-center active:scale-95">$100</button>
+            <button type="button" onclick="setFicha(200)" class="chip-btn btn-touch bg-slate-900 border-2 border-slate-800 hover:border-amber-500/60 rounded-xl font-mono font-black text-base text-white transition flex items-center justify-center active:scale-95">$200</button>
+            <button type="button" onclick="setFicha(500)" class="chip-btn btn-touch bg-amber-500/20 border-2 border-amber-500 rounded-xl font-mono font-black text-base text-amber-400 transition flex items-center justify-center active:scale-95 shadow-md shadow-amber-500/20">$500</button>
+            <button type="button" onclick="setFicha(1000)" class="chip-btn btn-touch bg-slate-900 border-2 border-slate-800 hover:border-amber-500/60 rounded-xl font-mono font-black text-base text-white transition flex items-center justify-center active:scale-95">$1,000</button>
+            <button type="button" onclick="setFicha(2000)" class="chip-btn btn-touch bg-slate-900 border-2 border-slate-800 hover:border-amber-500/60 rounded-xl font-mono font-black text-base text-white transition flex items-center justify-center active:scale-95">$2,000</button>
+            <button type="button" onclick="setFicha(5000)" class="chip-btn btn-touch bg-slate-900 border-2 border-slate-800 hover:border-amber-500/60 rounded-xl font-mono font-black text-base text-white transition flex items-center justify-center active:scale-95">$5,000</button>
+          </div>
+
+          <!-- Input Manual si el usuario prefiere otra cantidad -->
+          <div class="mt-2 flex items-center gap-2">
+            <div class="relative flex-1">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-amber-400 font-black text-base">$</span>
+              <input type="number" id="inputMontoManual" value="500" min="100" step="50" oninput="manualMontoInput()" class="w-full bg-slate-950 border border-slate-800 rounded-xl py-2 pl-7 pr-3 text-white font-mono font-black text-base focus:outline-none focus:border-amber-400">
+            </div>
+            <button type="button" onclick="setFicha(500)" class="btn-touch px-3 bg-slate-900 border border-slate-800 rounded-xl text-xs font-bold text-slate-400 hover:text-white">
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <!-- PASO 2: SELECCIÓN DE CABALLO Y MODALIDAD DIRECTA (COLUMNAS SIMÉTRICAS) -->
+        <div>
+          <label class="text-xs font-black text-slate-300 uppercase tracking-wider block mb-2">
+            2. Elige Caballo y Modalidad con 1 Toque:
+          </label>
+
+          <!-- Grid Simétrico: Caballo 1 (Oro) vs Caballo 2 (Azul) -->
+          <div class="grid grid-cols-2 gap-2.5">
+            
+            <!-- ═════════ COLUMNA CABALLO 1 (ORO) ═════════ -->
+            <div class="flex flex-col gap-2 bg-gradient-to-b from-amber-500/10 to-slate-900/80 border-2 border-amber-500/40 rounded-2xl p-2.5 text-center">
+              
+              <!-- Cabecera Caballo 1 -->
+              <div class="pb-1.5 border-b border-amber-500/20">
+                <span class="text-[10px] text-amber-400 font-black uppercase tracking-wider block truncate" id="colC1Cuadra">STA. CECILIA</span>
+                <h4 class="text-white font-black text-sm sm:text-base truncate" id="colC1Nombre">El As de Oros</h4>
+              </div>
+
+              <!-- Botón PAREJO Caballo 1 -->
+              <button type="button" onclick="lanzarPosturaRapida(1, 'parejo')" class="btn-touch-lg bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl p-2 flex flex-col items-center justify-center transition active:scale-95 shadow-lg shadow-amber-500/20">
+                <span class="text-[11px] font-black uppercase tracking-wider">PAREJO (1 a 1)</span>
+                <span class="text-xs font-black" id="pagoC1Parejo">Cobras $950</span>
+              </button>
+
+              <!-- Botón DOY 80 Caballo 1 -->
+              <button type="button" onclick="lanzarPosturaRapida(1, 'doy80')" class="btn-touch-lg bg-slate-900 hover:bg-slate-800 border border-amber-500/50 text-white rounded-xl p-2 flex flex-col items-center justify-center transition active:scale-95">
+                <span class="text-[11px] font-extrabold text-amber-400 uppercase tracking-wider">DOY 80</span>
+                <span class="text-xs font-black" id="pagoC1Doy80">Cobras $860</span>
+              </button>
+
+              <!-- Botón AGARRO 80 Caballo 1 -->
+              <button type="button" onclick="lanzarPosturaRapida(1, 'agarro80')" class="btn-touch-lg bg-slate-900 hover:bg-slate-800 border border-amber-500/50 text-white rounded-xl p-2 flex flex-col items-center justify-center transition active:scale-95">
+                <span class="text-[11px] font-extrabold text-amber-400 uppercase tracking-wider">AGARRO 80</span>
+                <span class="text-xs font-black text-emerald-400" id="pagoC1Agarro80">Cobras $1,062</span>
+              </button>
+
+            </div>
+
+            <!-- ═════════ COLUMNA CABALLO 2 (AZUL) ═════════ -->
+            <div class="flex flex-col gap-2 bg-gradient-to-b from-blue-500/10 to-slate-900/80 border-2 border-blue-500/40 rounded-2xl p-2.5 text-center">
+              
+              <!-- Cabecera Caballo 2 -->
+              <div class="pb-1.5 border-b border-blue-500/20">
+                <span class="text-[10px] text-blue-400 font-black uppercase tracking-wider block truncate" id="colC2Cuadra">LOS 3 GALLOS</span>
+                <h4 class="text-white font-black text-sm sm:text-base truncate" id="colC2Nombre">El Relámpago</h4>
+              </div>
+
+              <!-- Botón PAREJO Caballo 2 -->
+              <button type="button" onclick="lanzarPosturaRapida(2, 'parejo')" class="btn-touch-lg bg-blue-500 hover:bg-blue-400 text-white rounded-xl p-2 flex flex-col items-center justify-center transition active:scale-95 shadow-lg shadow-blue-500/20">
+                <span class="text-[11px] font-black uppercase tracking-wider">PAREJO (1 a 1)</span>
+                <span class="text-xs font-black" id="pagoC2Parejo">Cobras $950</span>
+              </button>
+
+              <!-- Botón DOY 80 Caballo 2 -->
+              <button type="button" onclick="lanzarPosturaRapida(2, 'doy80')" class="btn-touch-lg bg-slate-900 hover:bg-slate-800 border border-blue-500/50 text-white rounded-xl p-2 flex flex-col items-center justify-center transition active:scale-95">
+                <span class="text-[11px] font-extrabold text-blue-400 uppercase tracking-wider">DOY 80</span>
+                <span class="text-xs font-black" id="pagoC2Doy80">Cobras $860</span>
+              </button>
+
+              <!-- Botón AGARRO 80 Caballo 2 -->
+              <button type="button" onclick="lanzarPosturaRapida(2, 'agarro80')" class="btn-touch-lg bg-slate-900 hover:bg-slate-800 border border-blue-500/50 text-white rounded-xl p-2 flex flex-col items-center justify-center transition active:scale-95">
+                <span class="text-[11px] font-extrabold text-blue-400 uppercase tracking-wider">AGARRO 80</span>
+                <span class="text-xs font-black text-emerald-400" id="pagoC2Agarro80">Cobras $1,062</span>
+              </button>
+
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Indicador de Regla Forma A a la vista -->
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2 text-center text-[11px] text-slate-400">
+          💡 <span class="text-slate-300 font-bold">Cobro Neto Garantizado:</span> Incluye el 10% de comisión Forma A descontado únicamente sobre la utilidad neta. Tu dinero apostado se reintegra al 100%.
+        </div>
+
+      </div>
+
+      <!-- DOCK DE NAVEGACIÓN (Pestañas en la columna derecha) -->
+      <div class="glass-panel rounded-2xl p-2.5 sm:p-3 border border-slate-800 shrink-0">
+        <div class="flex items-center gap-1.5 border-b border-slate-800 pb-2 mb-2.5">
+          <button onclick="switchTab('misjugadas')" id="tabBtnMisJugadas" class="btn-touch flex-1 font-extrabold text-xs rounded-xl bg-amber-500 text-slate-950 transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-receipt"></i>
+            <span>Mis Jugadas</span>
+            <span id="badgeCountJugadas" class="bg-slate-950 text-amber-400 text-[10px] font-black px-1.5 py-0.2 rounded-full ml-0.5">0</span>
+          </button>
+          <button onclick="switchTab('programa')" id="tabBtnPrograma" class="btn-touch flex-1 font-extrabold text-xs rounded-xl text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-list-ol"></i>
+            <span>Programa del Día</span>
+          </button>
+          <button onclick="switchTab('chat')" id="tabBtnChat" class="btn-touch flex-1 font-extrabold text-xs rounded-xl text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5">
+            <i class="fa-regular fa-comments"></i>
+            <span>Chat de Carril</span>
+          </button>
+          <button onclick="switchTab('reglas')" id="tabBtnReglas" class="btn-touch font-extrabold text-xs px-3 rounded-xl text-slate-400 hover:text-white transition flex items-center justify-center" title="Reglas Forma A">
+            <i class="fa-solid fa-scale-balanced"></i>
+          </button>
+        </div>
+
+        <!-- TAB: MIS JUGADAS -->
+        <div id="tabContentMisJugadas" class="space-y-2">
+          <div id="misJugadasContainer" class="space-y-2 max-h-52 overflow-y-auto pr-1">
+            <div class="text-center py-4 text-slate-500 text-xs">
+              Inicia sesión con tu Folio para ver tus jugadas aquí.
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB: PROGRAMA -->
+        <div id="tabContentPrograma" class="hidden space-y-2">
+          <div id="programaContainer" class="space-y-2 max-h-52 overflow-y-auto pr-1">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- TAB: CHAT -->
+        <div id="tabContentChat" class="hidden flex flex-col h-52">
+          <div id="chatMessages" class="flex-1 overflow-y-auto space-y-2 text-xs pr-1">
+            <div class="bg-slate-900/60 p-2 rounded-lg border border-slate-800">
+              <span class="text-amber-400 font-bold">Oficial Carril:</span>
+              <span class="text-slate-300">¡Bienvenidos! Apuestas abiertas para el Clásico Parejero. Suerte a las cuadras.</span>
+            </div>
+          </div>
+          <div class="mt-2 flex gap-1.5 shrink-0">
+            <input type="text" id="chatInputTxt" placeholder="Mensaje al carril..." class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
+            <button onclick="enviarChat()" class="btn-touch bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-4 rounded-xl text-xs flex items-center justify-center">
+              <i class="fa-solid fa-paper-plane"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB: REGLAS FORMA A -->
+        <div id="tabContentReglas" class="hidden text-xs text-slate-300 space-y-2 p-1">
+          <div class="bg-amber-500/10 border border-amber-500/20 rounded-xl p-2.5">
+            <strong class="text-amber-400 block mb-0.5">⚖️ Corretaje Oficial Forma A (10%):</strong>
+            En GenesisPro la casa cobra el 10% únicamente sobre la <strong>ganancia neta</strong> que le ganas al rival. Tu dinero apostado te regresa 100% íntegro.
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+            <div class="bg-slate-900 p-2 rounded-lg border border-slate-800">
+              <strong class="text-emerald-400 block mb-0.5">🏁 Ganador Oficial:</strong>
+              Fallo inapelable del juez de meta y fotografía de Photo-Finish.
+            </div>
+            <div class="bg-slate-900 p-2 rounded-lg border border-slate-800">
+              <strong class="text-amber-400 block mb-0.5">🤝 Empate (Dead Heat):</strong>
+              Reembolso automático del 100% de saldos con $0 de comisión.
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       MODAL 1: CONFIRMACIÓN DE APUESTA (HÁPTICA Y TOQUE SEGURO)
+       ════════════════════════════════════════════════════════════════════════ -->
+  <div id="modalConfirmarApuesta" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-3">
+    <div class="glass-panel rounded-2xl max-w-sm w-full p-5 border border-amber-500/50 shadow-2xl relative">
+      <button onclick="cerrarConfirmacionApuesta()" class="absolute top-3 right-3 text-slate-400 hover:text-white">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+
+      <div class="text-center mb-4">
+        <div class="w-12 h-12 rounded-full bg-amber-500/15 border border-amber-500/40 flex items-center justify-center mx-auto mb-2 text-amber-400 text-xl">
+          <i class="fa-solid fa-bolt"></i>
+        </div>
+        <h3 class="font-cinzel text-lg font-bold text-white">Confirmar Postura en Firme</h3>
+        <p class="text-xs text-slate-400" id="confirmSub">Carrera Parejera Oficial</p>
+      </div>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 mb-4 space-y-1.5 text-xs">
+        <div class="flex justify-between">
+          <span class="text-slate-400">Caballo Elegido:</span>
+          <span class="font-black text-white" id="confirmCaballo">--</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400">Modalidad:</span>
+          <span class="font-black text-amber-400 uppercase" id="confirmModalidad">--</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400">Tu Postura:</span>
+          <span class="font-mono font-black text-white text-sm" id="confirmMonto">$0 MXN</span>
+        </div>
+        <div class="border-t border-slate-800 pt-1.5 flex justify-between">
+          <span class="text-emerald-400 font-bold">Premio Neto al Ganar:</span>
+          <span class="font-mono font-black text-emerald-400 text-sm" id="confirmPremio">$0 MXN</span>
+        </div>
+      </div>
+
+      <button id="btnEjecutarApuesta" onclick="ejecutarApuestaConfirmada()" class="btn-touch-lg w-full bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 text-slate-950 font-black rounded-xl text-sm shadow-xl shadow-emerald-500/25 transition uppercase tracking-wider flex items-center justify-center gap-2">
+        <i class="fa-solid fa-check"></i>
+        <span>Confirmar y Meter al Carril</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       MODAL 2: CAJERO INTEGRADO NATIVO (RECARGAS BBVA & RETIRO SPEI)
+       ════════════════════════════════════════════════════════════════════════ -->
+  <div id="modalCajeroNativo" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-3">
+    <div class="glass-panel rounded-2xl max-w-md w-full p-5 border border-amber-500/40 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+      <button onclick="cerrarCajeroNativo()" class="absolute top-3 right-3 text-slate-400 hover:text-white">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+
+      <div class="flex items-center gap-2 border-b border-slate-800 pb-3 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold text-lg">
+          💳
+        </div>
+        <div>
+          <h3 class="font-cinzel text-base font-bold text-amber-400">Caja GenesisPro</h3>
+          <p class="text-xs text-slate-400">Monedero Oficial Compartido</p>
+        </div>
+      </div>
+
+      <!-- Tabs Cajero: Depósito / Retiro -->
+      <div class="grid grid-cols-2 gap-2 mb-3">
+        <button type="button" onclick="switchCajeroTab('deposito')" id="cajeroTabDep" class="btn-touch py-2 rounded-xl text-xs font-black bg-amber-500 text-slate-950 transition">
+          <i class="fa-solid fa-arrow-down mr-1"></i> Recargar Saldo
+        </button>
+        <button type="button" onclick="switchCajeroTab('retiro')" id="cajeroTabRet" class="btn-touch py-2 rounded-xl text-xs font-black bg-slate-900 border border-slate-800 text-slate-400 hover:text-white transition">
+          <i class="fa-solid fa-arrow-up mr-1"></i> Retirar Saldo
+        </button>
+      </div>
+
+      <!-- CONTENIDO RECARGA BBVA -->
+      <div id="cajeroViewDeposito" class="space-y-3">
+        <div class="bg-slate-950 border border-amber-500/30 rounded-xl p-3 space-y-1.5 text-xs">
+          <span class="text-amber-400 font-bold block mb-1">🏦 Cuenta Oficial para Transferencias SPEI:</span>
+          <div class="flex justify-between items-center text-slate-300">
+            <span>Banco:</span>
+            <span class="font-black text-white">BBVA México</span>
+          </div>
+          <div class="flex justify-between items-center text-slate-300">
+            <span>Beneficiario:</span>
+            <span class="font-black text-white">David Michel</span>
+          </div>
+          <div class="flex justify-between items-center text-slate-300 bg-slate-900/90 p-2 rounded-lg border border-slate-800">
+            <span>CLABE Interbancaria:</span>
+            <div class="flex items-center gap-2">
+              <span class="font-mono font-black text-amber-400" id="clabeBancariaTxt">012375015796245143</span>
+              <button type="button" onclick="copiarClabe()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-2 py-0.5 rounded text-[10px] font-black">
+                Copiar
+              </button>
+            </div>
+          </div>
+          <p class="text-[10px] text-slate-400 mt-1">
+            * Al transferir, pon tu <strong>Folio</strong> en el concepto para acreditarte automáticamente.
+          </p>
+        </div>
+
+        <a href="https://wa.me/525623655099?text=Hola,%20adjunto%20comprobante%20para%20recarga%20de%20saldo%20en%20Carreras." target="_blank" class="btn-touch-lg w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black rounded-xl text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/25 transition">
+          <i class="fa-brands fa-whatsapp text-base"></i>
+          <span>Enviar Comprobante por WhatsApp</span>
+        </a>
+      </div>
+
+      <!-- CONTENIDO RETIRO SPEI -->
+      <div id="cajeroViewRetiro" class="hidden space-y-3">
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs space-y-2">
+          <p class="text-slate-300 font-medium">
+            Los retiros se transfieren vía SPEI en un plazo máximo de <strong>24 horas hábiles</strong> a la cuenta a tu nombre.
+          </p>
+          <div>
+            <label class="text-[11px] font-bold text-slate-400 block mb-1">Monto a Retirar (MXN):</label>
+            <input type="number" id="inputRetiroMonto" placeholder="Ej: 1000" class="w-full bg-slate-900 border border-slate-800 rounded-xl py-2 px-3 text-white font-mono font-black text-sm focus:outline-none focus:border-amber-400">
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-400 block mb-1">Tu CLABE Interbancaria (18 dígitos):</label>
+            <input type="text" id="inputRetiroClabe" maxlength="18" placeholder="012345678901234567" class="w-full bg-slate-900 border border-slate-800 rounded-xl py-2 px-3 text-white font-mono font-black text-sm focus:outline-none focus:border-amber-400">
+          </div>
+        </div>
+
+        <button type="button" onclick="solicitarRetiro()" class="btn-touch-lg w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-xs flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 transition uppercase tracking-wider">
+          <i class="fa-solid fa-paper-plane"></i>
+          <span>Solicitar Retiro SPEI</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       MODAL 3: INGRESO CON FOLIO / PIN (CON EL LOGO OFICIAL DEL CABALLO)
+       ════════════════════════════════════════════════════════════════════════ -->
+  <div id="modalAuth" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-3">
+    <div class="glass-panel rounded-2xl max-w-sm w-full p-5 border border-amber-500/40 shadow-2xl relative">
+      <button onclick="cerrarModalAuth()" class="absolute top-3 right-3 text-slate-400 hover:text-white">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+
+      <div class="text-center mb-4">
+        <img src="/carreras/logo-carreras.png" alt="GenesisPro Carriles" class="w-20 h-20 object-contain mx-auto mb-2 drop-shadow-[0_0_15px_rgba(245,158,11,0.45)]">
+        <h3 class="font-cinzel text-lg font-bold text-amber-400">Acceso a GenesisPro</h3>
+        <p class="text-xs text-slate-400">Tu Folio y Saldo de Palenque son los mismos aquí.</p>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="text-[11px] font-bold text-slate-400 block mb-1">Folio o Teléfono:</label>
+          <input type="text" id="authIdInput" placeholder="Ej: 35815 o 3241126378" class="w-full bg-slate-950 border border-slate-800 rounded-xl py-2 px-3 text-white text-sm focus:outline-none focus:border-amber-400">
+        </div>
+        <div>
+          <label class="text-[11px] font-bold text-slate-400 block mb-1">Contraseña o PIN:</label>
+          <input type="password" id="authPassInput" placeholder="••••••" class="w-full bg-slate-950 border border-slate-800 rounded-xl py-2 px-3 text-white text-sm focus:outline-none focus:border-amber-400">
+        </div>
+        <button onclick="loginUser()" class="btn-touch w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 text-slate-950 font-black rounded-xl text-sm shadow-lg shadow-amber-500/20 transition">
+          Ingresar al Carril
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       JAVASCRIPT: TIEMPO REAL, WEBSOCKETS, CÁLCULO FORMA A Y WEBRTC
+       ════════════════════════════════════════════════════════════════════════ -->
+  <script>
+    // State
+    let currentUser = null;
+    let currentRace = null;
+    let currentEvent = null;
+    let carrerasPrograma = [];
+    let montoSeleccionado = 500;
+    let posturaPendienteConfirmar = null;
+    let ws = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      checkSession();
+      loadRaceState();
+      connectWebSocket();
+      calcularPremiosNetos();
+      connectCarrerasStream();
+      setInterval(checkSession, 15000);
+    });
+
+    // ─── 1. SESSION MANAGEMENT ───
+    function checkSession() {
+      const token = localStorage.getItem('lb_token') || localStorage.getItem('lb_session_token');
+      const userRaw = localStorage.getItem('lb_user');
+      if (token && userRaw) {
+        try {
+          const parsed = JSON.parse(userRaw);
+          currentUser = parsed.usuario || parsed;
+          renderUserBar();
+          loadMisJugadas();
+        } catch (e) {}
+      }
+
+      if (token) {
+        fetch('/api/v1/live-betting/me', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        })
+        .then(r => r.json())
+        .then(res => {
+          if (res.success && res.data) {
+            currentUser = res.data.usuario || res.data;
+            localStorage.setItem('lb_user', JSON.stringify(currentUser));
+            renderUserBar();
+            loadMisJugadas();
+          }
+        })
+        .catch(() => {});
+      } else {
+        currentUser = null;
+        renderUserBar();
+        const container = document.getElementById('misJugadasContainer');
+        if (container) {
+          container.innerHTML = `<div class="text-center py-4 text-slate-500 text-xs">Inicia sesión con tu Folio para ver tus jugadas aquí.</div>`;
+        }
+      }
+    }
+
+    function renderUserBar() {
+      const container = document.getElementById('userBarContainer');
+      if (!container) return;
+
+      if (!currentUser || !currentUser.id) {
+        container.innerHTML = `
+          <button onclick="abrirModalAuth()" class="btn-touch bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 text-slate-950 font-black text-xs px-2.5 sm:px-3.5 py-1.5 rounded-xl shadow-lg shadow-amber-500/20 transition flex items-center gap-1 shrink-0">
+            <i class="fa-solid fa-user-check text-xs"></i>
+            <span>Ingresar</span>
+          </button>
+        `;
+        return;
+      }
+
+      const saldoNum = Number(currentUser.saldo || 0);
+      const saldoFmt = '$' + saldoNum.toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+      const folioTxt = currentUser.folio ? `#${currentUser.folio}` : (currentUser.username ? `@${currentUser.username}` : '#---');
+
+      container.innerHTML = `
+        <div class="flex items-center gap-1.5 sm:gap-2 bg-slate-900/90 border border-amber-500/40 rounded-xl px-2 sm:px-2.5 py-1 shadow-md shrink-0">
+          <div class="text-right leading-tight">
+            <span class="text-[9px] text-amber-400 block font-extrabold font-mono">${folioTxt}</span>
+            <span class="font-mono text-emerald-400 font-black text-[11px] sm:text-xs block">${saldoFmt}</span>
+          </div>
+          <button onclick="abrirCajeroNativo()" title="Caja / Recargas BBVA & SPEI" class="w-7 h-7 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/50 flex items-center justify-center text-amber-400 transition text-xs active:scale-95 shrink-0">
+            <i class="fa-solid fa-wallet"></i>
+          </button>
+        </div>
+      `;
+    }
+
+    // ─── 2. WEBSOCKET REAL-TIME (CERO POLLING / CIERRE <50MS) ───
+    function connectWebSocket() {
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${proto}//${location.host}/ws/semillas`;
+
+      try {
+        ws = new WebSocket(wsUrl);
+
+        ws.onopen = () => {
+          ws.send(JSON.stringify({ type: 'join', eventoId: 'carreras' }));
+        };
+
+        ws.onmessage = (evt) => {
+          try {
+            const msg = JSON.parse(evt.data);
+            if (msg.type === 'viewer_count' || msg.type === 'joined') {
+              const count = msg.count || msg.viewers || 1;
+              document.getElementById('viewersCount').textContent = count;
+            }
+            if (msg.type === 'carreras:arrancan') {
+              // ¡BLOQUEO INMEDIATO SUB-50MS!
+              bloquearApuestasArrancaron();
+              loadRaceState();
+            }
+            if (msg.type === 'carreras:estado_update' || msg.type === 'carreras:apuesta' || msg.type === 'carreras:liquidada' || msg.type === 'carreras:foto_finish') {
+              loadRaceState();
+              if (currentUser) {
+                checkSession();
+                loadMisJugadas();
+              }
+            }
+          } catch (e) {}
+        };
+
+        ws.onclose = () => {
+          setTimeout(connectWebSocket, 3000);
+        };
+      } catch (err) {
+        setTimeout(connectWebSocket, 4000);
+      }
+    }
+
+    function bloquearApuestasArrancaron() {
+      const badge = document.getElementById('hudBadgeEstado');
+      if (badge) {
+        badge.className = 'bg-red-950 border border-red-500 text-red-400 text-[11px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider animate-pulse';
+        badge.textContent = '¡ARRANCARON! CERRADAS';
+      }
+      if (posturaPendienteConfirmar) {
+        cerrarConfirmacionApuesta();
+      }
+    }
+
+    // ─── 3. LOAD RACE STATE & SYNC HUD ───
+    async function loadRaceState() {
+      try {
+        const resp = await fetch('/api/v1/carreras/estado');
+        const json = await resp.json();
+        if (!json.success || !json.data) return;
+
+        const { evento, carreraActual, carreras, bolsa } = json.data;
+        currentEvent = evento;
+        currentRace = carreraActual;
+        carrerasPrograma = carreras || [];
+
+        if (evento) {
+          document.getElementById('posterEventoNombre').textContent = evento.nombre;
+          document.getElementById('posterEventoSub').textContent = evento.subtitulo || 'Carreras Parejeras en Vivo';
+          if (evento.aviso_ticker) {
+            document.getElementById('tickerAviso').textContent = evento.aviso_ticker;
+          }
+        }
+
+        if (carreraActual) {
+          document.getElementById('hudCarreraNum').textContent = `CARRERA #${carreraActual.numero_carrera}`;
+          document.getElementById('hudDistancia').textContent = carreraActual.distancia || '250 VARAS';
+          document.getElementById('hudVentaja').textContent = `· ${carreraActual.ventaja_pactada || 'Parejo'}`;
+
+          // Status Badge
+          const badge = document.getElementById('hudBadgeEstado');
+          const est = String(carreraActual.estado || '').toLowerCase();
+          if (est === 'abierta') {
+            badge.className = 'bg-emerald-950 border border-emerald-500 text-emerald-400 text-[11px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider animate-pulse';
+            badge.textContent = 'APUESTAS ABIERTAS';
+          } else if (est === 'partideros') {
+            badge.className = 'bg-amber-950 border border-amber-500 text-amber-400 text-[11px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider';
+            badge.textContent = 'EN PARTIDEROS';
+          } else if (est === 'en_carrera' || est === 'cerrada') {
+            badge.className = 'bg-red-950 border border-red-500 text-red-400 text-[11px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider';
+            badge.textContent = '¡ARRANCARON! CERRADAS';
+          } else if (est === 'foto_finish') {
+            badge.className = 'bg-purple-950 border border-purple-500 text-purple-400 text-[11px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider animate-pulse';
+            badge.textContent = 'FOTO FINISH';
+          } else {
+            badge.className = 'bg-slate-900 border border-slate-700 text-slate-400 text-[11px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider';
+            badge.textContent = est.toUpperCase();
+          }
+
+          // Caballo 1
+          document.getElementById('c1Nombre').textContent = carreraActual.caballo_1_nombre || 'Caballo 1';
+          document.getElementById('c1Cuadra').textContent = carreraActual.cuadra_1_nombre || 'CUADRA 1';
+          document.getElementById('c1Jinete').textContent = carreraActual.caballo_1_jinete || 'Martín Ortiz';
+          document.getElementById('colC1Nombre').textContent = carreraActual.caballo_1_nombre || 'Caballo 1';
+          document.getElementById('colC1Cuadra').textContent = carreraActual.cuadra_1_nombre || 'Cuadra 1';
+
+          // Caballo 2
+          document.getElementById('c2Nombre').textContent = carreraActual.caballo_2_nombre || 'Caballo 2';
+          document.getElementById('c2Cuadra').textContent = carreraActual.cuadra_2_nombre || 'CUADRA 2';
+          document.getElementById('c2Jinete').textContent = carreraActual.caballo_2_jinete || 'Juan Carlos Vega';
+          document.getElementById('colC2Nombre').textContent = carreraActual.caballo_2_nombre || 'Caballo 2';
+          document.getElementById('colC2Cuadra').textContent = carreraActual.cuadra_2_nombre || 'Cuadra 2';
+
+          // Foto finish overlay
+          const ffOverlay = document.getElementById('fotoFinishOverlay');
+          if (est === 'foto_finish' && carreraActual.foto_finish_url) {
+            document.getElementById('fotoFinishImg').src = carreraActual.foto_finish_url;
+            ffOverlay.classList.remove('hidden');
+            ffOverlay.classList.add('flex');
+          } else {
+            ffOverlay.classList.remove('flex');
+            ffOverlay.classList.add('hidden');
+          }
+        }
+
+        // Bolsa cazada
+        if (bolsa) {
+          const bFmt = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }).format(bolsa.cazadoEnFirme || 0);
+          document.getElementById('bolsaCazadaHeader').textContent = `Bolsa: ${bFmt}`;
+        }
+
+        renderPrograma();
+        calcularPremiosNetos();
+      } catch (e) {}
+    }
+
+    // ─── 4. CÁLCULO MATEMÁTICO FORMA A (10% SOBRE GANANCIA NETA) ───
+    function round2(n) {
+      return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+    }
+
+    function setFicha(monto) {
+      montoSeleccionado = Number(monto);
+      document.getElementById('inputMontoManual').value = montoSeleccionado;
+      document.getElementById('lblMontoSeleccionado').textContent = `$${montoSeleccionado.toLocaleString('es-MX')} MXN`;
+
+      // Update chips visual styles
+      document.querySelectorAll('.chip-btn').forEach(btn => {
+        if (Number(btn.textContent.replace(/[^0-9]/g, '')) === montoSeleccionado) {
+          btn.className = 'chip-btn btn-touch bg-amber-500/20 border-2 border-amber-500 rounded-xl font-mono font-black text-base text-amber-400 transition flex items-center justify-center active:scale-95 shadow-md shadow-amber-500/20';
+        } else {
+          btn.className = 'chip-btn btn-touch bg-slate-900 border-2 border-slate-800 hover:border-amber-500/60 rounded-xl font-mono font-black text-base text-white transition flex items-center justify-center active:scale-95';
+        }
+      });
+
+      calcularPremiosNetos();
+    }
+
+    function manualMontoInput() {
+      const v = Number(document.getElementById('inputMontoManual').value) || 0;
+      if (v > 0) {
+        montoSeleccionado = v;
+        document.getElementById('lblMontoSeleccionado').textContent = `$${montoSeleccionado.toLocaleString('es-MX')} MXN`;
+        calcularPremiosNetos();
+      }
+    }
+
+    function calcularPremiosNetos() {
+      const m = montoSeleccionado;
+
+      // PAREJO (1 a 1): Pones m, rival pone m. Ganancia neta = m - 10%. Cobras m + ganancia neta.
+      const cobroParejo = round2(m + (m * 0.90));
+
+      // DOY 80: Pones m (ej. $1000) para ganar 80% del rival (ej. $800).
+      // Ganancia neta = (m * 0.80) * 0.90 = m * 0.72. Cobras m + 0.72*m.
+      const cobroDoy80 = round2(m + (m * 0.80 * 0.90));
+
+      // AGARRO 80: Pones m (ej. $800) para ganar del rival (m * 1.25, ej. $1000).
+      // Ganancia neta = (m * 1.25) * 0.90 = m * 1.125. Cobras m + 1.125*m.
+      const cobroAgarro80 = round2(m + (m * 1.25 * 0.90));
+
+      const fmt = (val) => `Cobras $${Math.round(val).toLocaleString('es-MX')}`;
+
+      // Caballo 1
+      document.getElementById('pagoC1Parejo').textContent = fmt(cobroParejo);
+      document.getElementById('pagoC1Doy80').textContent = fmt(cobroDoy80);
+      document.getElementById('pagoC1Agarro80').textContent = fmt(cobroAgarro80);
+
+      // Caballo 2
+      document.getElementById('pagoC2Parejo').textContent = fmt(cobroParejo);
+      document.getElementById('pagoC2Doy80').textContent = fmt(cobroDoy80);
+      document.getElementById('pagoC2Agarro80').textContent = fmt(cobroAgarro80);
+    }
+
+    // ─── 5. CONFIRMACIÓN Y APUESTA EN FIRME ───
+    function lanzarPosturaRapida(caballoNum, modalidad) {
+      if (!currentUser) {
+        abrirModalAuth();
+        return;
+      }
+
+      if (!currentRace || currentRace.estado !== 'abierta') {
+        alert('Las apuestas están cerradas para esta carrera.');
+        return;
+      }
+
+      const caballoId = caballoNum === 1 ? currentRace.caballo_1_id : currentRace.caballo_2_id;
+      const caballoNombre = caballoNum === 1 ? currentRace.caballo_1_nombre : currentRace.caballo_2_nombre;
+
+      let premioNeto = round2(montoSeleccionado + (montoSeleccionado * 0.90));
+      if (modalidad === 'doy80') premioNeto = round2(montoSeleccionado + (montoSeleccionado * 0.72));
+      if (modalidad === 'agarro80') premioNeto = round2(montoSeleccionado + (montoSeleccionado * 1.125));
+
+      posturaPendienteConfirmar = {
+        carreraId: currentRace.id,
+        caballoId,
+        caballoNombre,
+        modalidad,
+        monto: montoSeleccionado,
+        premioNeto
+      };
+
+      document.getElementById('confirmCaballo').textContent = caballoNombre;
+      document.getElementById('confirmModalidad').textContent = modalidad.toUpperCase();
+      document.getElementById('confirmMonto').textContent = `$${montoSeleccionado.toLocaleString('es-MX')} MXN`;
+      document.getElementById('confirmPremio').textContent = `$${premioNeto.toLocaleString('es-MX')} MXN`;
+      document.getElementById('confirmSub').textContent = `Carrera #${currentRace.numero_carrera} · ${currentRace.distancia || '250 Varas'}`;
+
+      if (navigator.vibrate) navigator.vibrate(40);
+      document.getElementById('modalConfirmarApuesta').classList.remove('hidden');
+    }
+
+    function cerrarConfirmacionApuesta() {
+      document.getElementById('modalConfirmarApuesta').classList.add('hidden');
+      posturaPendienteConfirmar = null;
+    }
+
+    async function ejecutarApuestaConfirmada() {
+      if (!posturaPendienteConfirmar || !currentUser) return;
+
+      const p = posturaPendienteConfirmar;
+      if (Number(currentUser.saldo || 0) < p.monto) {
+        alert(`Saldo insuficiente. Tienes $${Number(currentUser.saldo || 0).toLocaleString('es-MX')} y requieres $${p.monto.toLocaleString('es-MX')}. Abre Cajero para recargar.`);
+        return;
+      }
+
+      const btn = document.getElementById('btnEjecutarApuesta');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Registrando...';
+
+      try {
+        const token = localStorage.getItem('lb_token') || localStorage.getItem('lb_session_token');
+        const resp = await fetch('/api/v1/carreras/ordenes', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            carreraId: p.carreraId,
+            caballoId: p.caballoId,
+            modalidad: p.modalidad,
+            monto: p.monto
+          })
+        });
+
+        const json = await resp.json();
+        if (!json.success) throw new Error(json.error || 'Error al meter la postura.');
+
+        cerrarConfirmacionApuesta();
+        alert(`✅ ${json.mensaje}`);
+        checkSession();
+        loadRaceState();
+        loadMisJugadas();
+      } catch (err) {
+        alert(`⚠️ ${err.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-check"></i> <span>Confirmar y Meter al Carril</span>';
+      }
+    }
+
+    // ─── 6. MIS JUGADAS & CANCELACIÓN ───
+    async function loadMisJugadas() {
+      const token = localStorage.getItem('lb_token') || localStorage.getItem('lb_session_token');
+      const container = document.getElementById('misJugadasContainer');
+      const badge = document.getElementById('badgeCountJugadas');
+
+      if (!token || !currentUser) {
+        if (container) {
+          container.innerHTML = `<div class="text-center py-4 text-slate-500 text-xs">Inicia sesión con tu Folio para ver tus jugadas aquí.</div>`;
+        }
+        if (badge) badge.textContent = '0';
+        return;
+      }
+
+      try {
+        const resp = await fetch('/api/v1/carreras/mis-ordenes', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const json = await resp.json();
+        if (!json.success || !json.data) return;
+
+        const ordenes = json.data.ordenes || [];
+        const cazadas = json.data.cazadas || [];
+        const totalCount = ordenes.length + cazadas.length;
+        if (badge) badge.textContent = totalCount;
+
+        if (totalCount === 0) {
+          container.innerHTML = `<div class="text-center py-4 text-slate-400 text-xs font-semibold">No tienes jugadas activas en esta carrera.</div>`;
+          return;
+        }
+
+        let html = '';
+
+        if (ordenes.length > 0) {
+          html += ordenes.map(ord => {
+            const est = ord.estado;
+            const pendiente = Number(ord.monto_pendiente || 0);
+            const cazado = Number(ord.monto_cazado || 0);
+
+            return `
+              <div class="bg-slate-900 border ${cazado > 0 ? 'border-emerald-500/40' : 'border-slate-800'} rounded-xl p-2.5 text-xs flex items-center justify-between">
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-black text-white">${ord.caballo_nombre}</span>
+                    <span class="text-[10px] bg-slate-800 text-amber-400 font-extrabold px-1.5 py-0.2 rounded uppercase">${ord.modalidad}</span>
+                  </div>
+                  <div class="text-[10px] text-slate-400 mt-0.5">
+                    Carrera #${ord.numero_carrera} · ${ord.cuadra_nombre}
+                  </div>
+                  <div class="font-mono font-bold mt-1 text-[11px]">
+                    ${cazado > 0 ? `<span class="text-emerald-400">✅ Cazado: $${cazado.toLocaleString('es-MX')}</span>` : ''}
+                    ${pendiente > 0 ? `<span class="text-amber-400 ml-1">⏳ Esperando rival: $${pendiente.toLocaleString('es-MX')}</span>` : ''}
+                  </div>
+                </div>
+
+                <div>
+                  ${pendiente > 0 && ord.carrera_estado === 'abierta' ? `
+                    <button onclick="cancelarOrden(${ord.id})" class="btn-touch px-3 py-1 bg-red-950 hover:bg-red-900 border border-red-500/50 text-red-300 font-bold rounded-lg text-xs">
+                      Cancelar
+                    </button>
+                  ` : `
+                    <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${cazado > 0 ? 'bg-emerald-950 text-emerald-400' : 'bg-slate-800 text-slate-400'}">${est}</span>
+                  `}
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        if (cazadas.length > 0) {
+          html += cazadas.map(cz => {
+            const isUser1 = (cz.folio_1 == currentUser.folio);
+            const miCaballo = isUser1 ? cz.caballo_1_nombre : cz.caballo_2_nombre;
+            const miMonto = isUser1 ? cz.monto_c1 : cz.monto_c2;
+            const rivalFolio = isUser1 ? cz.folio_2 : cz.folio_1;
+            return `
+              <div class="bg-emerald-950/40 border border-emerald-500/50 rounded-xl p-2.5 text-xs flex items-center justify-between">
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-black text-white">${miCaballo}</span>
+                    <span class="text-[10px] bg-emerald-900 text-emerald-300 font-extrabold px-1.5 py-0.2 rounded uppercase">CAZADA · ${cz.tipo_momio || 'parejo'}</span>
+                  </div>
+                  <div class="text-[10px] text-slate-400 mt-0.5">
+                    Rival: #${rivalFolio} · Carrera #${cz.carrera_id}
+                  </div>
+                  <div class="font-mono font-bold mt-1 text-[11px] text-emerald-400">
+                    ✅ Jugado: $${Number(miMonto).toLocaleString('es-MX')} en firme
+                  </div>
+                </div>
+                <div>
+                  <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-900 text-emerald-300">EN FIRME</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        container.innerHTML = html;
+
+      } catch (e) {}
+    }
+
+    async function cancelarOrden(id) {
+      if (!confirm('¿Deseas retirar esta postura pendiente y regresar el saldo a tu cuenta?')) return;
+      const token = localStorage.getItem('lb_token') || localStorage.getItem('lb_session_token');
+
+      try {
+        const resp = await fetch(`/api/v1/carreras/ordenes/${id}/cancelar`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const json = await resp.json();
+        if (!json.success) throw new Error(json.error || 'Error al cancelar.');
+
+        alert(`✅ ${json.mensaje}`);
+        checkSession();
+        loadRaceState();
+        loadMisJugadas();
+      } catch (err) {
+        alert(`⚠️ ${err.message}`);
+      }
+    }
+
+    // ─── 7. PROGRAMA DE CARRERAS ───
+    function renderPrograma() {
+      const container = document.getElementById('programaContainer');
+      if (!container) return;
+
+      if (!carrerasPrograma.length) {
+        container.innerHTML = `<div class="text-center py-4 text-slate-500 text-xs">No hay carreras registradas hoy.</div>`;
+        return;
+      }
+
+      container.innerHTML = carrerasPrograma.map(c => `
+        <div class="bg-slate-900 border ${c.id === currentRace?.id ? 'border-amber-500/60 shadow-lg' : 'border-slate-800'} rounded-xl p-2.5 text-xs flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-400 font-black flex items-center justify-center text-[11px]">#${c.numero_carrera}</span>
+            <div>
+              <div class="font-bold text-white">${c.c1_nombre || 'C1'} <span class="text-amber-400 text-[10px]">vs</span> ${c.c2_nombre || 'C2'}</div>
+              <div class="text-[10px] text-slate-400">${c.distancia} · ${c.ventaja_pactada || 'Parejo'}</div>
+            </div>
+          </div>
+          <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${c.estado === 'abierta' ? 'bg-emerald-950 text-emerald-400 border border-emerald-500/40' : 'bg-slate-800 text-slate-400'}">${c.estado}</span>
+        </div>
+      `).join('');
+    }
+
+    // ─── 8. CAJERO NATIVO INTEGRADO ───
+    function abrirCajeroNativo() {
+      document.getElementById('modalCajeroNativo').classList.remove('hidden');
+    }
+    function cerrarCajeroNativo() {
+      document.getElementById('modalCajeroNativo').classList.add('hidden');
+    }
+    function switchCajeroTab(tab) {
+      if (tab === 'deposito') {
+        document.getElementById('cajeroViewDeposito').classList.remove('hidden');
+        document.getElementById('cajeroViewRetiro').classList.add('hidden');
+        document.getElementById('cajeroTabDep').className = 'btn-touch py-2 rounded-xl text-xs font-black bg-amber-500 text-slate-950 transition';
+        document.getElementById('cajeroTabRet').className = 'btn-touch py-2 rounded-xl text-xs font-black bg-slate-900 border border-slate-800 text-slate-400 hover:text-white transition';
+      } else {
+        document.getElementById('cajeroViewDeposito').classList.add('hidden');
+        document.getElementById('cajeroViewRetiro').classList.remove('hidden');
+        document.getElementById('cajeroTabRet').className = 'btn-touch py-2 rounded-xl text-xs font-black bg-amber-500 text-slate-950 transition';
+        document.getElementById('cajeroTabDep').className = 'btn-touch py-2 rounded-xl text-xs font-black bg-slate-900 border border-slate-800 text-slate-400 hover:text-white transition';
+      }
+    }
+    function copiarClabe() {
+      const clabe = document.getElementById('clabeBancariaTxt').textContent.trim();
+      navigator.clipboard.writeText(clabe).then(() => {
+        alert('✅ CLABE Interbancaria copiada al portapapeles.');
+      });
+    }
+
+    async function solicitarRetiro() {
+      const monto = Number(document.getElementById('inputRetiroMonto').value);
+      const clabe = document.getElementById('inputRetiroClabe').value.trim();
+
+      if (!monto || monto < 100) return alert('El monto mínimo de retiro es de $100 MXN.');
+      if (clabe.length !== 18) return alert('Ingresa tu CLABE interbancaria completa de 18 dígitos.');
+
+      const token = localStorage.getItem('lb_token') || localStorage.getItem('lb_session_token');
+      try {
+        const resp = await fetch('/api/v1/live-betting/solicitar-retiro', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ monto, cuentaClabe: clabe })
+        });
+        const json = await resp.json();
+        if (!json.success) throw new Error(json.error || 'Error al solicitar retiro.');
+
+        alert(`✅ ${json.mensaje || 'Solicitud de retiro registrada para transferencia en 24h.'}`);
+        cerrarCajeroNativo();
+        checkSession();
+      } catch (err) {
+        alert(`⚠️ ${err.message}`);
+      }
+    }
+
+    // ─── 9. TABS NAVIGATION ───
+    function switchTab(tab) {
+      ['misjugadas', 'programa', 'chat', 'reglas'].forEach(t => {
+        const btn = document.getElementById('tabBtn' + t.charAt(0).toUpperCase() + t.slice(1));
+        const content = document.getElementById('tabContent' + t.charAt(0).toUpperCase() + t.slice(1));
+        if (t === tab) {
+          btn.className = 'btn-touch flex-1 font-extrabold text-xs rounded-xl bg-amber-500 text-slate-950 transition flex items-center justify-center gap-1.5';
+          content.classList.remove('hidden');
+        } else {
+          btn.className = 'btn-touch flex-1 font-extrabold text-xs rounded-xl text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5';
+          content.classList.add('hidden');
+        }
+      });
+    }
+
+    // ─── 10. AUTH MODAL ───
+    function abrirModalAuth() {
+      document.getElementById('modalAuth').classList.remove('hidden');
+    }
+    function cerrarModalAuth() {
+      document.getElementById('modalAuth').classList.add('hidden');
+    }
+    async function loginUser() {
+      const iden = document.getElementById('authIdInput').value.trim();
+      const pass = document.getElementById('authPassInput').value;
+      if (!iden || !pass) return alert('Ingresa tu Folio o Celular y tu PIN.');
+
+      try {
+        const resp = await fetch('/api/v1/live-betting/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identificador: iden, password: pass })
+        });
+        const json = await resp.json();
+        if (!json.success) throw new Error(json.error || 'Credenciales inválidas.');
+
+        localStorage.setItem('lb_token', json.data.token);
+        localStorage.setItem('lb_user', JSON.stringify(json.data.usuario));
+        currentUser = json.data.usuario;
+        cerrarModalAuth();
+        renderUserBar();
+        loadMisJugadas();
+        connectCarrerasStream();
+        alert(`¡Bienvenido, ${currentUser.nombre}!`);
+      } catch (e) {
+        alert(`⚠️ ${e.message}`);
+      }
+    }
+
+    // ─── 11. CHAT ───
+    function enviarChat() {
+      const inp = document.getElementById('chatInputTxt');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      if (!currentUser) return abrirModalAuth();
+
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: 'chat', texto: txt }));
+      }
+      const box = document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      div.className = 'bg-slate-900/60 p-2 rounded-lg border border-slate-800';
+      div.innerHTML = `<span class="text-amber-400 font-bold">${currentUser.nombre} (#${currentUser.folio}):</span> <span class="text-slate-300">${txt}</span>`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      inp.value = '';
+    }
+
+    // ─── 12. REPRODUCTOR WEBRTC ULTRA-BAJA LATENCIA (CARRILES) ───
+    let streamWs = null;
+    let streamPc = null;
+    let streamRetryTimer = null;
+    let streamSeq = 0;
+
+    function cleanupVideo() {
+      if (streamRetryTimer) {
+        clearTimeout(streamRetryTimer);
+        streamRetryTimer = null;
+      }
+      if (streamPc) {
+        try { streamPc.close(); } catch (e) {}
+        streamPc = null;
+      }
+      if (streamWs) {
+        try { streamWs.close(); } catch (e) {}
+        streamWs = null;
+      }
+      const video = document.getElementById('liveVideo');
+      if (video && video.srcObject) {
+        try {
+          const tracks = video.srcObject.getTracks ? video.srcObject.getTracks() : [];
+          tracks.forEach(t => { try { t.stop(); } catch (e) {} });
+        } catch (e) {}
+        video.srcObject = null;
+      }
+    }
+
+    async function connectCarrerasStream() {
+      const mySeq = ++streamSeq;
+      cleanupVideo();
+
+      const poster = document.getElementById('videoPoster');
+      const camStatus = document.getElementById('posterCamStatus');
+      const video = document.getElementById('liveVideo');
+
+      const token = localStorage.getItem('lb_token');
+      if (!token) {
+        if (poster) poster.style.display = 'flex';
+        if (camStatus) camStatus.textContent = 'Inicia sesión con tu Folio para ver la transmisión en vivo';
+        return;
+      }
+
+      try {
+        const streamKey = currentEvent?.stream_key || 'carril1';
+        const cleanKey = streamKey.split('/').pop().trim();
+        const res = await fetch(`/api/v1/live-betting/stream-token?key=${encodeURIComponent(cleanKey)}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const json = await res.json();
+        if (!json.success || !json.data || !json.data.wsUrl) {
+          if (camStatus) camStatus.textContent = 'Esperando señal de transmisión de Meta...';
+          streamRetryTimer = setTimeout(connectCarrerasStream, 4000);
+          return;
+        }
+
+        const wsUrl = json.data.wsUrl;
+        const wsInstance = new WebSocket(wsUrl);
+        streamWs = wsInstance;
+
+        wsInstance.onopen = () => {
+          if (mySeq !== streamSeq) return;
+          wsInstance.send(JSON.stringify({ command: 'request_offer' }));
+        };
+
+        wsInstance.onmessage = async (evt) => {
+          if (mySeq !== streamSeq) return;
+          let msg;
+          try { msg = JSON.parse(evt.data); } catch (e) { return; }
+
+          if (msg.error || (msg.code && msg.code >= 400)) {
+            cleanupVideo();
+            streamRetryTimer = setTimeout(connectCarrerasStream, 4000);
+            return;
+          }
+
+          if (msg.command === 'offer') {
+            const pc = new RTCPeerConnection({
+              iceServers: msg.ice_servers || [{ urls: 'stun:stun.l.google.com:19302' }]
+            });
+            streamPc = pc;
+
+            const mediaStream = new MediaStream();
+            video.srcObject = mediaStream;
+
+            pc.ontrack = (e) => {
+              if (mySeq !== streamSeq) return;
+              mediaStream.addTrack(e.track);
+              if (e.track.kind === 'video') {
+                video.play().catch(() => {});
+                if (poster) poster.style.display = 'none';
+              }
+            };
+
+            pc.onicecandidate = (e) => {
+              if (mySeq !== streamSeq) return;
+              if (e.candidate && wsInstance.readyState === WebSocket.OPEN) {
+                wsInstance.send(JSON.stringify({
+                  command: 'candidate',
+                  id: msg.id,
+                  peer_id: msg.peer_id,
+                  candidates: [e.candidate]
+                }));
+              }
+            };
+
+            pc.onconnectionstatechange = () => {
+              if (mySeq !== streamSeq) return;
+              if (pc.connectionState === 'connected') {
+                if (poster) poster.style.display = 'none';
+              } else if (['failed', 'disconnected', 'closed'].includes(pc.connectionState)) {
+                if (poster) poster.style.display = 'flex';
+                if (camStatus) camStatus.textContent = 'Reconectando transmisión en vivo...';
+                cleanupVideo();
+                streamRetryTimer = setTimeout(connectCarrerasStream, 3000);
+              }
+            };
+
+            await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+            if (msg.candidates) {
+              for (const c of msg.candidates) {
+                try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch (e) {}
+              }
+            }
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+
+            if (wsInstance.readyState === WebSocket.OPEN) {
+              wsInstance.send(JSON.stringify({
+                command: 'answer',
+                id: msg.id,
+                peer_id: msg.peer_id,
+                sdp: pc.localDescription
+              }));
+            }
+          }
+        };
+
+        wsInstance.onerror = () => {
+          if (poster) poster.style.display = 'flex';
+          cleanupVideo();
+          streamRetryTimer = setTimeout(connectCarrerasStream, 4000);
+        };
+      } catch (err) {
+        if (poster) poster.style.display = 'flex';
+        cleanupVideo();
+        streamRetryTimer = setTimeout(connectCarrerasStream, 4000);
+      }
+    }
+  </script>
+</body>
+</html>

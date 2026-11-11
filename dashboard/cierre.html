@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gracias — GenesisPro</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 100vw; height: 100vh; overflow: hidden;
+    font-family: 'Inter', sans-serif;
+    background: radial-gradient(ellipse at center, #1a1a2e 0%, #0a0a0a 70%);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff;
+  }
+  .container {
+    text-align: center;
+    max-width: 800px;
+    padding: 40px;
+    animation: fadeIn 1.5s ease forwards;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .logo {
+    width: 140px; height: auto;
+    margin: 0 auto 28px;
+    filter: drop-shadow(0 4px 24px rgba(245, 158, 11, 0.25));
+  }
+  .gracias {
+    font-size: 48px;
+    font-weight: 900;
+    letter-spacing: -1px;
+    background: linear-gradient(135deg, #F59E0B, #D97706);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 16px;
+  }
+  .subtitle {
+    font-size: 20px;
+    font-weight: 600;
+    color: #d1d5db;
+    margin-bottom: 36px;
+    line-height: 1.5;
+  }
+  .divider {
+    width: 120px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #F59E0B, transparent);
+    margin: 0 auto 36px;
+  }
+  .manana {
+    font-size: 26px;
+    font-weight: 700;
+    color: #10B981;
+    margin-bottom: 10px;
+  }
+  .hora {
+    font-size: 17px;
+    color: #9ca3af;
+    font-weight: 600;
+    margin-bottom: 40px;
+  }
+  .badge {
+    display: inline-block;
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    color: #F59E0B;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 10px 28px;
+    border-radius: 100px;
+  }
+  .qr-section {
+    margin-top: 32px;
+  }
+  .qr {
+    width: 140px; height: 140px;
+    border-radius: 12px;
+    background: #fff;
+    padding: 8px;
+  }
+  .qr-label {
+    margin-top: 8px;
+    font-size: 13px;
+    color: #6b7280;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+  .footer {
+    position: absolute;
+    bottom: 20px;
+    left: 0; right: 0;
+    text-align: center;
+    color: #2a2a3a;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <img src="/palenque/logo-gold.png" alt="GenesisPro" class="logo">
+    <div class="gracias">¡GRACIAS POR VERNOS!</div>
+    <div class="subtitle">Fue una gran noche de gallos.<br>Los esperamos mañana con más acción.</div>
+    <div class="divider"></div>
+    <div class="manana">MAÑANA TRANSMITIMOS EN VIVO</div>
+    <div class="hora">Tomatlan, Jalisco — Fiestas de Mayo 2026</div>
+    <div class="badge">genesispro.vip</div>
+    <div class="qr-section">
+      <img id="qr-code" class="qr" alt="QR Instalar">
+      <div class="qr-label">Escanea para instalar la app</div>
+    </div>
+  </div>
+  <div class="footer">Powered by GenesisPro</div>
+  <script>
+    document.getElementById('qr-code').src =
+      'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' +
+      encodeURIComponent('https://genesispro.vip/instalar') +
+      '&color=000000&bgcolor=ffffff&margin=8';
+  </script>
+</body>
+</html>

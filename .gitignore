@@ -1,0 +1,44 @@
+# Environment & Secrets
+.env
+.env.*
+editor.env
+.mcp.json
+recuperacion/
+ACCESO_SSH.md
+
+# Dependencies & Binaries
+node_modules/
+*/node_modules/
+*.apk
+*.zip
+*.tar
+*.tar.gz
+*.sql.gz
+
+# WhatsApp Session Keys & Credentials
+whatsapp-bot/auth_info/
+auth_info/
+
+# Local Backups & Staging Snapshots
+backups/
+audits/
+*.bak*
+*.old*
+backend/src/.codex-caja-stage/
+
+# User Uploads & Media
+uploads/
+dashboard/uploads/
+dashboard/carreras/uploads/
+
+# Logs & Runtime Locks
+*.log
+scripts/watchdog.lock
+scripts/watchdog.log
+scripts/backup-secure.sh
+scripts/rollback-security-release.py
+scripts/security-network.sh
+
+# IDE & OS Files
+.DS_Store
+Thumbs.db

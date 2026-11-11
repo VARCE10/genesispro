@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>El Patron — Publicidad</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --gold: #e6c364;
+  --gold-dark: #c9a84c;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #0a0a0a;
+  font-family: 'Inter', sans-serif;
+  color: #fff;
+  cursor: none;
+}
+
+/* -- SLIDES CONTAINER -- */
+.slides {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 1s ease-in-out;
+  pointer-events: none;
+}
+.slide.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* -- SLIDE 1: HERO BRAND -- */
+.slide-hero {
+  background: radial-gradient(ellipse at 60% 50%, #1a1000 0%, #0a0a0a 65%);
+}
+.slide-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y="50" font-size="80" opacity=".015">🔥</text></svg>') repeat;
+  background-size: 100px;
+  pointer-events: none;
+}
+.hero-layout {
+  display: flex;
+  align-items: center;
+  gap: 6vw;
+  padding: 4vh 5vw;
+  max-width: 100%;
+  z-index: 1;
+}
+.hero-img-wrap {
+  flex: 0 0 auto;
+}
+.hero-img-wrap img {
+  height: 75vh;
+  width: auto;
+  max-width: 35vw;
+  object-fit: contain;
+  filter: drop-shadow(0 20px 60px rgba(230,195,100,.2));
+  animation: float 4s ease-in-out infinite;
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+.hero-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5vh;
+}
+.hero-badge {
+  display: inline-block;
+  align-self: flex-start;
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  color: #0a0a0a;
+  font-size: clamp(10px, 1.2vw, 14px);
+  font-weight: 900;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  padding: 8px 24px;
+  border-radius: 24px;
+}
+.hero-brand {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(48px, 7vw, 100px);
+  font-weight: 900;
+  color: var(--gold);
+  line-height: 1;
+  text-shadow: 0 4px 40px rgba(230,195,100,.25);
+}
+.hero-tagline {
+  font-size: clamp(14px, 1.8vw, 22px);
+  color: #777;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+}
+.hero-features {
+  display: flex;
+  gap: clamp(20px, 3vw, 48px);
+  margin-top: 1vh;
+}
+.hero-feat {
+  text-align: center;
+}
+.hero-feat-icon {
+  font-size: clamp(28px, 3.5vw, 48px);
+  margin-bottom: 4px;
+}
+.hero-feat-label {
+  font-size: clamp(10px, 1.1vw, 14px);
+  color: #aaa;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.hero-desc {
+  font-size: clamp(14px, 1.5vw, 20px);
+  color: #bbb;
+  line-height: 1.7;
+  max-width: 600px;
+}
+.hero-desc strong { color: var(--gold); }
+.hero-contact {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-top: 1vh;
+}
+.hero-wa {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(135deg, #25D366, #128C7E);
+  color: #fff;
+  font-size: clamp(13px, 1.4vw, 18px);
+  font-weight: 700;
+  padding: 14px 32px;
+  border-radius: 50px;
+  box-shadow: 0 4px 30px rgba(37,211,102,.25);
+}
+.hero-wa svg { width: 24px; height: 24px; fill: #fff; }
+.hero-phone {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(16px, 1.8vw, 24px);
+  color: var(--gold);
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+/* -- SLIDE 2: PRODUCTS -- */
+.slide-products {
+  background: #0a0a0a;
+}
+.products-layout {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  height: 100%;
+}
+.prod-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4vh 3vw clamp(70px, 9vh, 100px);
+  position: relative;
+  overflow: hidden;
+}
+.prod-card:first-child {
+  border-right: 1px solid #1a1a1a;
+}
+.prod-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: .06;
+  pointer-events: none;
+}
+.prod-card:first-child::before {
+  background: radial-gradient(circle at center, rgba(230,195,100,.3), transparent 70%);
+}
+.prod-card:last-child::before {
+  background: radial-gradient(circle at center, rgba(220,38,38,.3), transparent 70%);
+}
+.prod-img {
+  height: 50vh;
+  width: auto;
+  max-width: 80%;
+  object-fit: contain;
+  margin-bottom: 3vh;
+  filter: drop-shadow(0 10px 40px rgba(0,0,0,.5));
+}
+.prod-tag {
+  font-size: clamp(9px, 1vw, 12px);
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  padding: 4px 16px;
+  border-radius: 20px;
+  margin-bottom: 1.5vh;
+}
+.prod-tag-gold {
+  background: rgba(230,195,100,.1);
+  color: var(--gold);
+  border: 1px solid rgba(230,195,100,.2);
+}
+.prod-tag-red {
+  background: rgba(220,38,38,.1);
+  color: #ef4444;
+  border: 1px solid rgba(220,38,38,.2);
+}
+.prod-name {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(28px, 4vw, 52px);
+  font-weight: 900;
+  margin-bottom: 1vh;
+}
+.prod-desc {
+  font-size: clamp(12px, 1.3vw, 18px);
+  color: #999;
+  text-align: center;
+  max-width: 400px;
+  line-height: 1.6;
+  margin-bottom: 2vh;
+}
+.prod-price {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(28px, 3.5vw, 48px);
+  font-weight: 900;
+  color: var(--gold);
+}
+.prod-size {
+  font-size: clamp(10px, 1vw, 13px);
+  color: #555;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+
+.prod-available {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 1.5vw, 24px);
+  padding: clamp(14px, 1.8vh, 24px) 2vw;
+  background: linear-gradient(135deg, rgba(230,195,100,.12), rgba(230,195,100,.05));
+  border-top: 1px solid rgba(230,195,100,.2);
+  backdrop-filter: blur(8px);
+  z-index: 2;
+}
+.prod-available-icon {
+  font-size: clamp(24px, 2.5vw, 36px);
+  animation: availPulse 2s ease-in-out infinite;
+}
+@keyframes availPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.15); }
+}
+.prod-available-text {
+  font-size: clamp(14px, 1.5vw, 22px);
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.3;
+}
+.prod-available-text span {
+  color: var(--gold);
+}
+.prod-available-sub {
+  font-size: clamp(11px, 1.1vw, 15px);
+  color: #999;
+  font-weight: 500;
+}
+
+/* -- SLIDE 3: ORIGIN + CTA -- */
+.slide-origin {
+  background: radial-gradient(ellipse at center, #111 0%, #0a0a0a 70%);
+}
+.origin-layout {
+  text-align: center;
+  padding: 6vh 6vw;
+  max-width: 900px;
+}
+.origin-tag {
+  font-size: clamp(10px, 1.1vw, 14px);
+  font-weight: 700;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 3vh;
+}
+.origin-title {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(32px, 5vw, 64px);
+  font-weight: 900;
+  line-height: 1.15;
+  font-style: italic;
+  margin-bottom: 3vh;
+}
+.origin-title span { color: var(--gold); }
+.origin-text {
+  font-size: clamp(14px, 1.5vw, 20px);
+  color: #999;
+  line-height: 1.8;
+  margin-bottom: 2vh;
+}
+.origin-line {
+  width: 80px;
+  height: 2px;
+  background: var(--gold);
+  margin: 3vh auto;
+  opacity: .3;
+}
+.origin-loc {
+  font-size: clamp(11px, 1.2vw, 15px);
+  color: #555;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  font-weight: 600;
+  margin-bottom: 4vh;
+}
+.origin-wa {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  background: linear-gradient(135deg, #25D366, #128C7E);
+  color: #fff;
+  font-size: clamp(15px, 1.6vw, 22px);
+  font-weight: 700;
+  padding: 18px 40px;
+  border-radius: 50px;
+  box-shadow: 0 4px 30px rgba(37,211,102,.25);
+}
+.origin-wa svg { width: 26px; height: 26px; fill: #fff; }
+
+/* -- PROGRESS BAR -- */
+.progress-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--gold), #10B981);
+  z-index: 50;
+  transition: width .3s linear;
+}
+
+/* -- POWERED -- */
+.powered {
+  position: fixed;
+  bottom: 12px;
+  right: 20px;
+  font-size: 11px;
+  color: #333;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  z-index: 50;
+}
+.powered span { color: #10B981; font-weight: 700; }
+
+/* -- SLIDE DOTS -- */
+.dots {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  z-index: 50;
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #333;
+  transition: all .3s;
+}
+.dot.active {
+  background: var(--gold);
+  width: 24px;
+  border-radius: 4px;
+}
+
+/* -- SLIDE: GenesisPro Preview -- */
+.slide-gp {
+  background: radial-gradient(ellipse at center, #0f1a12 0%, #0a0a0a 65%);
+}
+.slide-gp::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y="50" font-size="60" opacity=".02">🐓</text></svg>') repeat;
+  background-size: 90px;
+  pointer-events: none;
+}
+.gp-layout {
+  display: flex;
+  align-items: center;
+  gap: 5vw;
+  padding: 5vh 6vw;
+  z-index: 1;
+  max-width: 100%;
+}
+.gp-logo-side {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2vh;
+}
+.gp-logo {
+  width: clamp(140px, 18vw, 260px);
+  filter: drop-shadow(0 10px 40px rgba(16,185,129,.15));
+  animation: gpPulse 3s ease-in-out infinite;
+}
+@keyframes gpPulse {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 10px 40px rgba(16,185,129,.15)); }
+  50% { transform: scale(1.03); filter: drop-shadow(0 14px 50px rgba(16,185,129,.25)); }
+}
+.gp-qr {
+  width: clamp(80px, 8vw, 120px);
+  background: #fff;
+  border-radius: 12px;
+  padding: 8px;
+}
+.gp-qr-label {
+  font-size: clamp(9px, 0.9vw, 12px);
+  color: #555;
+  text-align: center;
+  margin-top: 6px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.gp-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5vh;
+}
+.gp-badge {
+  display: inline-block;
+  align-self: flex-start;
+  background: linear-gradient(135deg, #10B981, #059669);
+  color: #fff;
+  font-size: clamp(10px, 1.1vw, 13px);
+  font-weight: 900;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  padding: 6px 20px;
+  border-radius: 20px;
+}
+.gp-title {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(40px, 6vw, 80px);
+  font-weight: 900;
+  line-height: 1.05;
+}
+.gp-title span { color: #10B981; }
+.gp-subtitle {
+  font-size: clamp(14px, 1.6vw, 22px);
+  color: #888;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.gp-features {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(12px, 1.5vw, 24px);
+  max-width: 560px;
+}
+.gp-feat {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1vw, 14px);
+  padding: clamp(10px, 1.2vh, 16px) clamp(12px, 1.2vw, 20px);
+  background: rgba(16,185,129,.06);
+  border: 1px solid rgba(16,185,129,.12);
+  border-radius: 12px;
+}
+.gp-feat-icon {
+  font-size: clamp(22px, 2.5vw, 34px);
+  flex-shrink: 0;
+}
+.gp-feat-text {
+  font-size: clamp(11px, 1.1vw, 15px);
+  font-weight: 700;
+  color: #ccc;
+  line-height: 1.3;
+}
+.gp-feat-text small {
+  display: block;
+  font-weight: 500;
+  color: #666;
+  font-size: 0.85em;
+  margin-top: 2px;
+}
+.gp-cta {
+  font-size: clamp(13px, 1.4vw, 18px);
+  color: #10B981;
+  font-weight: 700;
+  letter-spacing: 1px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gp-cta .arrow {
+  display: inline-block;
+  animation: arrowBounce 1.5s ease-in-out infinite;
+}
+@keyframes arrowBounce {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(6px); }
+}
+
+/* Portrait for GP slide */
+@media (orientation: portrait) {
+  .gp-layout { flex-direction: column; text-align: center; gap: 3vh; }
+  .gp-info { align-items: center; }
+  .gp-badge { align-self: center; }
+  .gp-features { max-width: 90vw; }
+  .gp-logo { width: clamp(100px, 25vw, 180px); }
+}
+
+/* -- SLIDE: Galleros en el evento -- */
+.slide-galleros {
+  background: radial-gradient(ellipse at center, #0a1a10 0%, #0a0a0a 65%);
+}
+.slide-galleros::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y="50" font-size="60" opacity=".02">⚔️</text></svg>') repeat;
+  background-size: 90px;
+  pointer-events: none;
+}
+.galleros-layout {
+  display: flex;
+  align-items: center;
+  gap: 5vw;
+  padding: 4vh 5vw;
+  z-index: 1;
+  width: 100%;
+  max-width: 1200px;
+}
+.galleros-left {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2vh;
+}
+.galleros-hook {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(32px, 4.5vw, 60px);
+  font-weight: 900;
+  line-height: 1.1;
+  color: #fff;
+}
+.galleros-hook span { color: #10B981; }
+.galleros-sub {
+  font-size: clamp(14px, 1.5vw, 20px);
+  color: #aaa;
+  line-height: 1.6;
+  max-width: 520px;
+}
+.galleros-steps {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.2vh, 16px);
+  margin-top: 1vh;
+}
+.galleros-step {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.2vw, 18px);
+  padding: clamp(12px, 1.4vh, 20px) clamp(16px, 1.5vw, 24px);
+  background: rgba(16,185,129,.05);
+  border: 1px solid rgba(16,185,129,.1);
+  border-radius: 14px;
+}
+.galleros-step-num {
+  flex-shrink: 0;
+  width: clamp(32px, 3vw, 44px);
+  height: clamp(32px, 3vw, 44px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #10B981, #059669);
+  color: #fff;
+  font-size: clamp(14px, 1.4vw, 20px);
+  font-weight: 900;
+  border-radius: 50%;
+}
+.galleros-step-text {
+  font-size: clamp(13px, 1.3vw, 18px);
+  color: #ddd;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.galleros-step-text small {
+  display: block;
+  font-weight: 400;
+  color: #777;
+  font-size: 0.85em;
+  margin-top: 2px;
+}
+.galleros-right {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2vh;
+}
+.galleros-code-box {
+  background: rgba(16,185,129,.08);
+  border: 2px solid rgba(16,185,129,.25);
+  border-radius: 16px;
+  padding: clamp(16px, 2vh, 28px) clamp(24px, 3vw, 40px);
+  text-align: center;
+}
+.galleros-code-label {
+  font-size: clamp(10px, 1vw, 13px);
+  color: #10B981;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.galleros-code {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(36px, 5vw, 72px);
+  font-weight: 900;
+  color: #fff;
+  letter-spacing: 6px;
+  text-shadow: 0 0 30px rgba(16,185,129,.3);
+}
+.galleros-qr {
+  background: #fff;
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.galleros-qr img {
+  width: clamp(100px, 10vw, 160px);
+  height: auto;
+}
+.galleros-qr-label {
+  font-size: clamp(10px, 1vw, 13px);
+  color: #666;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  text-align: center;
+}
+.galleros-benefit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(245,158,11,.08);
+  border: 1px solid rgba(245,158,11,.15);
+  border-radius: 10px;
+  padding: clamp(8px, 1vh, 14px) clamp(12px, 1.2vw, 20px);
+  margin-top: 1vh;
+}
+.galleros-benefit-icon {
+  font-size: clamp(20px, 2.5vw, 32px);
+}
+.galleros-benefit-text {
+  font-size: clamp(12px, 1.2vw, 16px);
+  color: #F59E0B;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+@media (orientation: portrait) {
+  .galleros-layout { flex-direction: column; text-align: center; gap: 3vh; }
+  .galleros-left { align-items: center; }
+  .galleros-sub { text-align: center; }
+  .galleros-step { justify-content: center; }
+}
+
+/* -- SLIDE: Video with side text -- */
+.video-layout {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  height: 100%;
+  background: #0a0a0a;
+}
+.video-center {
+  flex: 0 0 auto;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.video-center video {
+  height: 100%;
+  max-width: 56vw;
+  object-fit: contain;
+}
+.video-side {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4vh 2.5vw;
+  gap: clamp(10px, 1.5vh, 20px);
+  text-align: center;
+}
+.video-side-left {
+  background: linear-gradient(135deg, #0f0f0f, #0a0a0a);
+  border-right: 1px solid #1a1a1a;
+}
+.video-side-right {
+  background: linear-gradient(225deg, #0f0f0f, #0a0a0a);
+  border-left: 1px solid #1a1a1a;
+}
+.video-side-brand {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(22px, 2.8vw, 38px);
+  font-weight: 900;
+  color: var(--gold);
+}
+.video-side-text {
+  font-size: clamp(12px, 1.2vw, 16px);
+  color: #888;
+  line-height: 1.5;
+  max-width: 200px;
+}
+.video-side-divider {
+  width: 40px;
+  height: 2px;
+  background: var(--gold);
+  opacity: .25;
+  margin: 4px 0;
+}
+.video-side-detail {
+  font-size: clamp(11px, 1.1vw, 14px);
+  color: #aaa;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.video-side-price {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(28px, 3.5vw, 48px);
+  font-weight: 900;
+  color: var(--gold);
+}
+.video-side-size {
+  font-size: clamp(10px, 1vw, 13px);
+  color: #666;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.video-side-wa {
+  display: inline-block;
+  background: linear-gradient(135deg, #25D366, #128C7E);
+  color: #fff;
+  font-size: clamp(11px, 1.1vw, 14px);
+  font-weight: 700;
+  padding: 10px 20px;
+  border-radius: 24px;
+}
+.video-side-phone {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(14px, 1.5vw, 20px);
+  color: var(--gold);
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+.video-side-loc {
+  font-size: clamp(10px, 1vw, 13px);
+  color: #555;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+/* -- Portrait / vertical screen -- */
+@media (orientation: portrait) {
+  .video-layout { flex-direction: column; }
+  .video-side { flex: none; padding: 2vh 4vw; }
+  .video-center video { max-width: 100vw; height: auto; max-height: 50vh; }
+  .video-side-left { border-right: none; border-bottom: 1px solid #1a1a1a; }
+  .video-side-right { border-left: none; border-top: 1px solid #1a1a1a; }
+}
+
+@media (orientation: portrait) {
+  .hero-layout {
+    flex-direction: column;
+    gap: 3vh;
+    text-align: center;
+  }
+  .hero-img-wrap img {
+    height: 40vh;
+    max-width: 60vw;
+  }
+  .hero-info { align-items: center; }
+  .hero-badge { align-self: center; }
+  .hero-desc { text-align: center; }
+  .hero-contact { flex-direction: column; gap: 12px; }
+  .products-layout { flex-direction: column; }
+  .prod-card:first-child { border-right: none; border-bottom: 1px solid #1a1a1a; }
+  .prod-img { height: 25vh; }
+  .prod-card { padding: 3vh 4vw; }
+}
+</style>
+</head>
+<body>
+
+<div class="slides" id="slides">
+
+  <!-- SLIDE 1: Hero brand -->
+  <div class="slide slide-hero active" data-duration="20">
+    <div class="hero-layout">
+      <div class="hero-img-wrap">
+        <img src="hero.jpg" alt="El Patron Beef Jerky">
+      </div>
+      <div class="hero-info">
+        <div class="hero-badge">Premium &middot; Artesanal</div>
+        <div class="hero-brand">El Patron</div>
+        <div class="hero-tagline">El sabor que manda</div>
+        <div class="hero-features">
+          <div class="hero-feat"><div class="hero-feat-icon">🥩</div><div class="hero-feat-label">100% Res</div></div>
+          <div class="hero-feat"><div class="hero-feat-icon">🌶️</div><div class="hero-feat-label">Chile-Limon</div></div>
+          <div class="hero-feat"><div class="hero-feat-icon">🔥</div><div class="hero-feat-label">Flamin Hot</div></div>
+          <div class="hero-feat"><div class="hero-feat-icon">💪</div><div class="hero-feat-label">Proteina</div></div>
+        </div>
+        <p class="hero-desc">Carne deshidratada <strong>artesanal</strong>, elaborada con res de primera calidad. Sin conservadores. Deshidratacion lenta para un sabor intenso. <strong>Solo para verdaderos patrones.</strong></p>
+        <div class="hero-contact">
+          <div class="hero-wa">
+            <svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2 22l4.832-1.438A9.955 9.955 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2z"/></svg>
+            Pedir por WhatsApp
+          </div>
+          <div class="hero-phone">56 2365 5099</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 2: Products side by side -->
+  <div class="slide slide-products" data-duration="18">
+    <div class="products-layout">
+      <div class="prod-card">
+        <img class="prod-img" src="chile-limon.png" alt="Chile-Limon">
+        <div class="prod-tag prod-tag-gold">El Clasico</div>
+        <div class="prod-name">Chile-Limon</div>
+        <p class="prod-desc">Citrico con un toque de chile que no falla. Equilibrio perfecto entre acidez y picante.</p>
+        <div class="prod-price">$120</div>
+        <div class="prod-size">60g Presentacion</div>
+      </div>
+      <div class="prod-card">
+        <img class="prod-img" src="flamin-hot.png" alt="Flamin Hot">
+        <div class="prod-tag prod-tag-red">Fuego Intenso</div>
+        <div class="prod-name">Flamin Hot</div>
+        <p class="prod-desc">Para los que buscan el picante real, sin pretextos. No apto para cobardes.</p>
+        <div class="prod-price">$120</div>
+        <div class="prod-size">60g Presentacion</div>
+      </div>
+    </div>
+    <div class="prod-available">
+      <div class="prod-available-icon">📍</div>
+      <div>
+        <div class="prod-available-text"><span>Disponible aqui en el palenque</span> — pidela con Vero o en el stand de GenesisPro</div>
+        <div class="prod-available-sub">Tambien por WhatsApp: 56 2365 5099</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 3: Origin + CTA -->
+  <div class="slide slide-origin" data-duration="18">
+    <div class="origin-layout">
+      <div class="origin-tag">Nuestro Origen</div>
+      <h2 class="origin-title">Tradicion que se siente en <span>cada fibra.</span></h2>
+      <p class="origin-text">El Patron nace en Tomatlan, Jalisco. Seleccionamos la mejor carne de res, la preparamos con recetas propias y la deshidratamos lentamente. Sin conservadores, sin atajos. Solo carne de verdad.</p>
+      <div class="origin-line"></div>
+      <div class="origin-loc">Tomatlan, Jalisco — Desde 2025</div>
+      <div class="origin-wa">
+        <svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2 22l4.832-1.438A9.955 9.955 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2z"/></svg>
+        Pedir Ahora — 56 2365 5099
+      </div>
+      <p class="origin-text" style="font-size:clamp(13px,1.3vw,17px);color:#e6c364;margin-top:2vh">📍 Pidela con Vero o en el stand de GenesisPro</p>
+    </div>
+  </div>
+
+  <!-- SLIDE 4: GenesisPro Preview -->
+  <div class="slide slide-gp" data-duration="18">
+    <div class="gp-layout">
+      <div class="gp-logo-side">
+        <img class="gp-logo" src="/palenque/logo-gold.png" alt="GenesisPro">
+      </div>
+      <div class="gp-info">
+        <div class="gp-badge">Disponible Gratis</div>
+        <div class="gp-title"><span>Genesis</span>Pro</div>
+        <div class="gp-subtitle">La app del mundo gallistico</div>
+        <div class="gp-features">
+          <div class="gp-feat">
+            <div class="gp-feat-icon">🐓</div>
+            <div class="gp-feat-text">Tu Criadero Completo<small>Aves, genealogia, cruces, fotos y marcas</small></div>
+          </div>
+          <div class="gp-feat">
+            <div class="gp-feat-icon">📡</div>
+            <div class="gp-feat-text">Eventos en Vivo<small>Streaming, peleas y resultados al instante</small></div>
+          </div>
+          <div class="gp-feat">
+            <div class="gp-feat-icon">💉</div>
+            <div class="gp-feat-text">Salud y Formulas<small>Vacunas, tratamientos y recetas propias</small></div>
+          </div>
+          <div class="gp-feat">
+            <div class="gp-feat-icon">🏆</div>
+            <div class="gp-feat-text">Derby y Finanzas<small>Torneos, eliminacion, caja del evento</small></div>
+          </div>
+        </div>
+        <div class="gp-cta">Hecha por un gallero, para galleros — genesispro.vip <span class="arrow">→</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 4: Galleros en el evento -->
+  <div class="slide slide-galleros" data-duration="22">
+    <div class="galleros-layout">
+      <div class="galleros-left">
+        <div class="galleros-hook">Estas en el <span>evento?</span></div>
+        <div class="galleros-sub">Descarga GenesisPro y te avisamos directo a tu celular cuando te toca pelear. No necesitas cuenta — solo la app y el codigo del evento.</div>
+        <div class="galleros-steps">
+          <div class="galleros-step">
+            <div class="galleros-step-num">1</div>
+            <div class="galleros-step-text">Descarga GenesisPro<small>Escanea el QR o entra a genesispro.vip/instalar</small></div>
+          </div>
+          <div class="galleros-step">
+            <div class="galleros-step-num">2</div>
+            <div class="galleros-step-text">Ingresa el codigo del evento<small>Lo encuentras en la pantalla de streaming</small></div>
+          </div>
+          <div class="galleros-step">
+            <div class="galleros-step-num">3</div>
+            <div class="galleros-step-text">Registra tu ave y pide tu numero de partido<small>El organizador te asigna tu turno</small></div>
+          </div>
+          <div class="galleros-step">
+            <div class="galleros-step-num">4</div>
+            <div class="galleros-step-text">Recibe la alerta cuando te toca<small>Notificacion directa a tu celular — sin estar pendiente</small></div>
+          </div>
+        </div>
+        <div class="galleros-benefit">
+          <div class="galleros-benefit-icon">🔔</div>
+          <div class="galleros-benefit-text">Ya no tienes que estar preguntando que numero va. La app te avisa.</div>
+        </div>
+      </div>
+      <div class="galleros-right">
+        <div class="galleros-code-box">
+          <div class="galleros-code-label">Codigo del Evento</div>
+          <div class="galleros-code" id="signage-event-code">------</div>
+        </div>
+        <div class="galleros-qr">
+          <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=https://genesispro.vip/instalar&bgcolor=ffffff&color=0a0a0a" alt="QR Descarga GenesisPro">
+        </div>
+        <div class="galleros-qr-label">Escanea para descargar</div>
+        <img src="/palenque/logo-gold.png" alt="GenesisPro" style="width:clamp(50px,6vw,80px);filter:drop-shadow(0 4px 12px rgba(16,185,129,.15))">
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 5: Video 1 — Para Criadores -->
+  <div class="slide slide-video" data-duration="video">
+    <div class="video-layout">
+      <div class="video-side video-side-left">
+        <div class="video-side-brand" style="color:#10B981">Para Criadores</div>
+        <div class="video-side-text">Todo tu criadero organizado en una sola app. Sin cuadernos, sin Excel, sin perder informacion.</div>
+        <div class="video-side-divider" style="background:#10B981"></div>
+        <div class="video-side-detail">🐓 Registro completo de aves</div>
+        <div class="video-side-detail">🧬 Genealogia, cruces y mezclas</div>
+        <div class="video-side-detail">⚔️ Historial de combates</div>
+        <div class="video-side-detail">💉 Vacunas y tratamientos</div>
+        <div class="video-side-detail">🍗 Planes de alimentacion</div>
+        <div class="video-side-detail">📅 Calendario y recordatorios</div>
+        <div class="video-side-detail">📊 Estadisticas por ave y linea</div>
+      </div>
+      <div class="video-center">
+        <video src="media/video-estado-1.mp4" muted playsinline preload="auto"></video>
+      </div>
+      <div class="video-side video-side-right">
+        <img src="/palenque/logo-gold.png" alt="GenesisPro" style="width:clamp(60px,7vw,100px);margin-bottom:1.5vh;filter:drop-shadow(0 4px 16px rgba(16,185,129,.2))">
+        <div class="video-side-brand" style="color:#10B981;font-size:clamp(18px,2.2vw,28px)">GenesisPro</div>
+        <div class="video-side-text" style="color:#666;font-size:clamp(11px,1vw,14px)">La app del mundo gallistico</div>
+        <div class="video-side-divider" style="background:#10B981"></div>
+        <div class="video-side-text">Si crias gallos y todavia llevas los registros en libreta o de memoria, esto es para ti.</div>
+        <div class="video-side-divider" style="background:#10B981"></div>
+        <div class="video-side-wa" style="background:linear-gradient(135deg,#10B981,#059669)">Descarga Gratis</div>
+        <div class="video-side-phone" style="color:#10B981">genesispro.vip/instalar</div>
+        <div class="video-side-loc">Hecha por un gallero, para galleros</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 5: Video 2 — Para Espectadores y Galleros a distancia -->
+  <div class="slide slide-video" data-duration="video">
+    <div class="video-layout">
+      <div class="video-side video-side-left">
+        <div class="video-side-brand" style="color:#10B981">No pudiste ir al evento?</div>
+        <div class="video-side-text">Con GenesisPro puedes ver las peleas en vivo desde tu celular, estes donde estes. Sin retraso, sin cortes.</div>
+        <div class="video-side-divider" style="background:#10B981"></div>
+        <div class="video-side-detail">📡 Streaming en vivo</div>
+        <div class="video-side-detail">🔔 Alertas de proxima pelea</div>
+        <div class="video-side-detail">📋 Resultados al instante</div>
+        <div class="video-side-detail">🏆 Seguimiento de derbys</div>
+        <div class="video-side-detail">👤 Sigue a tu empresario</div>
+        <div class="video-side-detail">📲 Notificacion de nuevos eventos</div>
+      </div>
+      <div class="video-center">
+        <video src="media/video-estado-2.mp4" muted playsinline preload="auto"></video>
+      </div>
+      <div class="video-side video-side-right">
+        <img src="/palenque/logo-gold.png" alt="GenesisPro" style="width:clamp(60px,7vw,100px);margin-bottom:1.5vh;filter:drop-shadow(0 4px 16px rgba(16,185,129,.2))">
+        <div class="video-side-brand" style="color:#10B981;font-size:clamp(18px,2.2vw,28px)">GenesisPro</div>
+        <div class="video-side-text" style="color:#666;font-size:clamp(11px,1vw,14px)">El palenque en tu bolsillo</div>
+        <div class="video-side-divider" style="background:#10B981"></div>
+        <div class="video-side-text">Enterarte de cada evento, ver cada pelea y seguir tus partidos favoritos. Todo desde la app.</div>
+        <div class="video-side-divider" style="background:#10B981"></div>
+        <div class="video-side-wa" style="background:linear-gradient(135deg,#10B981,#059669)">Descarga Gratis</div>
+        <div class="video-side-phone" style="color:#10B981">genesispro.vip/instalar</div>
+        <div class="video-side-loc">El mundo gallero evoluciono</div>
+      </div>
+    </div>
+  </div>
+
+
+</div>
+
+<!-- Progress bar -->
+<div class="progress-bar" id="progress"></div>
+
+<!-- Dots -->
+<div class="dots" id="dots"></div>
+
+<!-- Powered -->
+<div class="powered">Publicidad en <span>GenesisPro</span></div>
+
+<script>
+const slides = document.querySelectorAll('.slide');
+const progress = document.getElementById('progress');
+const dotsContainer = document.getElementById('dots');
+let current = 0;
+let timer = null;
+let elapsed = 0;
+const TICK = 100; // ms
+
+// Build dots
+slides.forEach((_, i) => {
+  const d = document.createElement('div');
+  d.className = 'dot' + (i === 0 ? ' active' : '');
+  dotsContainer.appendChild(d);
+});
+const dots = dotsContainer.querySelectorAll('.dot');
+
+function isVideoSlide() {
+  return slides[current].dataset.duration === 'video';
+}
+
+function getDuration() {
+  if (isVideoSlide()) return Infinity;
+  return (parseInt(slides[current].dataset.duration) || 10) * 1000;
+}
+
+function showSlide(idx) {
+  // Pause any video in current slide
+  const oldVid = slides[current].querySelector('video');
+  if (oldVid) { oldVid.pause(); oldVid.currentTime = 0; }
+
+  slides[current].classList.remove('active');
+  dots[current].classList.remove('active');
+  current = idx % slides.length;
+  slides[current].classList.add('active');
+  dots[current].classList.add('active');
+  elapsed = 0;
+
+  // Play video if this is a video slide
+  const vid = slides[current].querySelector('video');
+  if (vid) {
+    vid.currentTime = 0;
+    vid.play().catch(() => {});
+  }
+}
+
+// Listen for video end to advance slide
+document.querySelectorAll('.slide video').forEach(vid => {
+  vid.addEventListener('ended', () => {
+    showSlide(current + 1);
+  });
+});
+
+function tick() {
+  elapsed += TICK;
+  const dur = getDuration();
+  if (isVideoSlide()) {
+    // Progress based on video currentTime / duration
+    const vid = slides[current].querySelector('video');
+    if (vid && vid.duration) {
+      const pct = Math.min((vid.currentTime / vid.duration) * 100, 100);
+      progress.style.width = pct + '%';
+    }
+    return; // Don't auto-advance, video 'ended' event handles it
+  }
+  const pct = Math.min((elapsed / dur) * 100, 100);
+  progress.style.width = pct + '%';
+  if (elapsed >= dur) {
+    showSlide(current + 1);
+  }
+}
+
+// Auto-rotate
+timer = setInterval(tick, TICK);
+
+// Fetch active event code from API (auto-updates)
+const API = 'https://api.genesispro.vip/api/v1';
+const codeEl = document.getElementById('signage-event-code');
+
+// Allow manual override via URL param, otherwise fetch from API
+const urlParams = new URLSearchParams(window.location.search);
+const manualCode = urlParams.get('codigo') || urlParams.get('evento');
+
+async function fetchEventCode() {
+  if (manualCode) {
+    if (codeEl) codeEl.textContent = manualCode;
+    return;
+  }
+  try {
+    const res = await fetch(API + '/eventos/activo');
+    const data = await res.json();
+    if (data.success && data.data && data.data.codigo_acceso) {
+      if (codeEl) codeEl.textContent = data.data.codigo_acceso;
+    }
+  } catch {}
+}
+
+fetchEventCode();
+// Re-check every 5 minutes in case event changes
+if (!manualCode) setInterval(fetchEventCode, 5 * 60 * 1000);
+
+// Prevent screen from sleeping (if supported)
+if ('wakeLock' in navigator) {
+  navigator.wakeLock.request('screen').catch(() => {});
+}
+</script>
+</body>
+</html>

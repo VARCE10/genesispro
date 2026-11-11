@@ -1,0 +1,2297 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>GenesisPro Carriles · Mesa de Control del Juez y Meta</title>
+  <meta name="theme-color" content="#070a13">
+  <link rel="icon" type="image/png" href="/carreras/logo-carreras.png">
+
+  <!-- Tailwind CSS & FontAwesome -->
+  <script src="/palenque/tailwind.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Montserrat:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap');
+
+    :root {
+      --gold: #f59e0b;
+      --gold-light: #fbbf24;
+      --horse-blue: #3b82f6;
+      --horse-blue-light: #60a5fa;
+      --dark-bg: #070a13;
+      --card-bg: rgba(15, 23, 42, 0.94);
+      --border-gold: rgba(245, 158, 11, 0.25);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background-color: var(--dark-bg);
+      color: #f8fafc;
+      font-family: 'Montserrat', sans-serif;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .font-cinzel { font-family: 'Cinzel', serif; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+    .glass-panel {
+      background: var(--card-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-gold);
+    }
+
+    .btn-touch {
+      min-height: 44px;
+      touch-action: manipulation;
+    }
+    .btn-touch-lg {
+      min-height: 52px;
+      touch-action: manipulation;
+    }
+    .btn-touch-xl {
+      min-height: 68px;
+      touch-action: manipulation;
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #070a13; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--gold); }
+
+    /* Photo Finish Finish Line overlay */
+    .finish-line-cursor {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #ef4444;
+      box-shadow: 0 0 8px #ef4444;
+      cursor: ew-resize;
+      z-index: 20;
+    }
+
+    /* ════════════════════════════════════════════════════════════════════════
+       REGLA DE ORO DE ESPACIOS: PC (DESKTOP/LAPTOP) vs MÓVIL
+       ════════════════════════════════════════════════════════════════════════ */
+
+    /* 💻 EN PC / LAPTOP (>= 1024px): 
+       - Toda la consola cabe en 100vh exactos sin scroll general de ventana
+       - Aprovecha hasta 2200px de ancho de pantalla (cero franjas vacías laterales)
+       - Columna Izquierda: Monitor Streaming 16:9 + Encabezado y Cronómetro Oficial
+       - Columna Derecha: Cockpit de Operaciones (Matchup C1 vs C2 + 5 Botones de Secuencia) + Tabs abajo con scroll interno suave
+    */
+    @media (min-width: 1024px) {
+      html, body {
+        height: 100vh !important;
+        overflow: hidden !important;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+      }
+      .pc-workspace {
+        flex: 1 1 0px;
+        min-height: 0;
+        height: calc(100vh - 58px);
+        max-height: calc(100vh - 58px);
+        display: flex;
+        flex-direction: row;
+        align-items: stretch;
+        gap: 16px;
+        width: 100%;
+        max-width: 2200px;
+        margin: 0 auto;
+        padding: 6px 14px 10px;
+        overflow: hidden;
+      }
+      .pc-left-col {
+        flex: 1 1 0;
+        min-width: 0;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        overflow: hidden;
+      }
+      .pc-video-card {
+        flex: 1 1 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border-radius: 16px;
+      }
+      .pc-video-wrap {
+        flex: 1 1 0;
+        min-height: 0;
+        position: relative;
+        background: radial-gradient(circle at center, #1e293b 0%, #070a13 100%);
+        overflow: hidden;
+        border-radius: 14px;
+        aspect-ratio: 16 / 9;
+        margin: 0 auto;
+        max-height: 100%;
+        width: auto;
+      }
+      .pc-right-col {
+        flex: 0 0 clamp(480px, 32vw, 620px);
+        width: clamp(480px, 32vw, 620px);
+        max-width: 620px;
+        flex-shrink: 0;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
+        padding-right: 4px;
+      }
+    }
+
+    /* 📱 EN MÓVIL (< 1024px):
+       - Full-Bleed Edge-to-Edge: Cero franjas vacías laterales
+       - Monitor de Video 16:9 en la parte superior borde a borde
+       - Cockpit ergonómico con Matchup C1 vs C2 y los 5 botones secuenciales de pista INMEDIATOS al alcance del pulgar
+       - Pestañas operativas abajo del cockpit en scroll vertical natural
+    */
+    @media (max-width: 1023px) {
+      body {
+        overflow-x: hidden;
+      }
+      .pc-workspace {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        padding: 0;
+        margin: 0;
+        gap: 8px;
+      }
+      .pc-left-col {
+        order: 1;
+        width: 100%;
+        padding: 0;
+        margin: 0;
+      }
+      .pc-video-card {
+        border-radius: 0 !important;
+        border-left: none !important;
+        border-right: none !important;
+        border-top: none !important;
+      }
+      .mobile-video-wrap {
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        position: relative;
+        background: radial-gradient(circle at center, #1e293b 0%, #070a13 100%);
+        overflow: hidden;
+        border-radius: 0;
+        border-left: 4px solid var(--gold) !important;
+        border-right: 4px solid var(--horse-blue) !important;
+        box-shadow: inset 3px 0 12px rgba(245, 158, 11, 0.4), inset -3px 0 12px rgba(59, 130, 246, 0.4);
+      }
+      .pc-right-col {
+        order: 2;
+        width: 100%;
+        padding: 0 8px 30px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+    }
+  </style>
+</head>
+<body class="bg-[#070a13] text-slate-100">
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       1. CABECERA DE OPERADOR
+       ════════════════════════════════════════════════════════════════════════ -->
+  <header class="sticky top-0 z-40 bg-slate-950/95 border-b border-amber-500/20 backdrop-blur-md px-2 sm:px-3 py-1 sm:py-1.5 shrink-0">
+    <div class="max-w-[2200px] mx-auto flex items-center justify-between gap-1.5 sm:gap-2">
+      
+      <!-- Brand & Título de Consola -->
+      <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+        <a href="/carreras/control" class="flex items-center gap-1.5 sm:gap-2 group shrink-0">
+          <img src="/carreras/logo-carreras.png" alt="GenesisPro Carriles" class="w-8 h-8 sm:w-9 sm:h-9 object-contain drop-shadow-[0_2px_10px_rgba(245,158,11,0.55)] group-hover:scale-105 transition transform shrink-0">
+          <div class="leading-none">
+            <div class="flex items-center gap-1">
+              <span class="font-cinzel font-black text-amber-400 text-xs sm:text-base tracking-wider">GENESIS<span class="text-white">PRO</span></span>
+              <span class="bg-gradient-to-r from-red-600 to-amber-600 text-white text-[9px] sm:text-[10px] font-black px-1 sm:px-1.5 py-0.5 rounded tracking-wider uppercase shadow-sm">CONTROL JUEZ</span>
+            </div>
+            <p class="text-[9px] text-slate-400 hidden sm:block mt-0.5">Consola de Partideros, Meta y Cronometraje Oficial</p>
+          </div>
+        </a>
+
+        <!-- Enlaces rápidos -->
+        <a href="/carreras/live" target="_blank" class="hidden md:inline-flex items-center gap-1.5 ml-2 px-2.5 py-1 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-amber-400 hover:text-white transition shadow-sm shrink-0">
+          <i class="fa-solid fa-up-right-from-square text-[10px]"></i>
+          <span>Sala en Vivo</span>
+        </a>
+        <a href="/palenque/control" class="hidden lg:inline-flex items-center gap-1.5 ml-1 px-2.5 py-1 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-slate-400 hover:text-white transition shadow-sm shrink-0">
+          <span>🐓</span>
+          <span>Palenque</span>
+        </a>
+      </div>
+
+      <!-- Right: WebSocket status & Perfil de Operador -->
+      <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+        <!-- Botón Larix Streaming -->
+        <button type="button" onclick="abrirModalLarix()" class="btn-touch px-2 sm:px-3 py-1 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 text-white font-extrabold text-[11px] sm:text-xs flex items-center gap-1 shadow-lg shadow-sky-500/25 active:scale-95 transition shrink-0" title="Configuración de cámaras Larix Broadcaster, SRT, RTMP y códigos QR">
+          <i class="fa-solid fa-satellite-dish text-sky-200 animate-pulse text-[11px]"></i>
+          <span class="hidden xs:inline">Larix</span>
+        </button>
+
+        <!-- WS Status -->
+        <div id="wsBadge" class="flex items-center gap-1 bg-slate-900 border border-slate-800 text-slate-400 text-[10px] sm:text-[11px] font-extrabold px-2 py-0.5 sm:py-1 rounded-full shadow-inner shrink-0">
+          <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-slate-500" id="wsDot"></span>
+          <span id="wsText" class="hidden sm:inline">Conectando...</span>
+        </div>
+
+        <!-- Viewers -->
+        <div class="flex items-center gap-1 bg-slate-900 border border-slate-800 text-slate-300 text-[10px] sm:text-xs font-bold px-2 py-0.5 sm:py-1 rounded-full shadow-inner shrink-0" title="Apostadores en línea">
+          <i class="fa-solid fa-eye text-amber-400 text-[10px] sm:text-xs"></i>
+          <span id="viewersCount">1</span>
+        </div>
+
+        <!-- Operador Info / Auth -->
+        <div id="operatorBarContainer" class="flex items-center shrink-0">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       2. WORKSPACE DE CONTROL (REGLA DE ORO PC vs MÓVIL)
+       ════════════════════════════════════════════════════════════════════════ -->
+  <main class="pc-workspace">
+
+    <!-- COLUMNA IZQUIERDA: CINTILLO OFICIAL + MONITOR STREAMING VAR (16:9) -->
+    <div class="pc-left-col">
+      
+      <!-- CINTILLO / ENCABEZADO DE LA CARRERA ACTIVA -->
+      <div class="glass-panel rounded-2xl p-2.5 sm:p-3.5 border border-amber-500/35 shadow-lg shrink-0">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2 flex-wrap min-w-0">
+            <span class="bg-amber-500 text-slate-950 font-black text-xs px-2.5 py-0.5 rounded shadow uppercase shrink-0" id="ctrlCarreraNum">CARRERA #1</span>
+            <h2 class="font-cinzel text-sm sm:text-base md:text-lg font-black text-white truncate" id="ctrlCarreraNombre">Clásico Estelar de Apertura</h2>
+            <span class="text-[11px] text-slate-400 hidden xs:inline">
+              <span class="text-amber-400 font-bold" id="ctrlDistancia">250 VARAS</span> · 
+              <span class="text-slate-300" id="ctrlVentaja">Ventaja: Parejo</span> · 
+              <span class="text-slate-400 hidden sm:inline" id="ctrlEventoNombre">Gran Derby 2026</span>
+            </span>
+          </div>
+
+          <!-- Estado en tiempo real & Cronómetro Digital de Meta -->
+          <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            <span id="ctrlBadgeEstado" class="inline-block bg-emerald-950 border border-emerald-500 text-emerald-400 text-[10px] sm:text-xs font-black px-2.5 py-0.5 sm:py-1 rounded-full uppercase tracking-wider animate-pulse">
+              APUESTAS ABIERTAS
+            </span>
+            <div class="bg-slate-950 border border-amber-500/50 rounded-xl px-2 sm:px-2.5 py-0.5 sm:py-1 flex items-center gap-1.5 shadow-lg">
+              <i class="fa-solid fa-stopwatch text-amber-400 text-xs sm:text-sm"></i>
+              <span id="ctrlCronometro" class="font-mono text-amber-400 font-black text-sm sm:text-base leading-none">00:00.00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MONITOR STREAMING DE RETORNO Y VAR (16:9 EDGE-TO-EDGE) -->
+      <div class="glass-panel pc-video-card border border-slate-800 shadow-2xl flex flex-col p-2 sm:p-3 relative">
+        <!-- Barra de Control de Cámaras y Herramientas -->
+        <div class="flex items-center justify-between gap-1.5 pb-2 mb-2 border-b border-slate-800 shrink-0 flex-wrap">
+          <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+            <!-- Selector de Ángulo de Cámara -->
+            <div class="inline-flex rounded-xl bg-slate-900 p-0.5 border border-slate-800 shrink-0">
+              <button type="button" id="btnCamAngleMeta" onclick="cambiarCamaraJuez('carril1')" class="px-2 sm:px-2.5 py-1 rounded-lg text-xs font-black transition bg-amber-500 text-slate-950 shadow">
+                <i class="fa-solid fa-flag-checkered text-[10px]"></i>
+                <span class="hidden xs:inline">Cámara 1: </span><span>Meta</span>
+              </button>
+              <button type="button" id="btnCamAnglePartideros" onclick="cambiarCamaraJuez('carril2')" class="px-2 sm:px-2.5 py-1 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">
+                <i class="fa-solid fa-door-open text-[10px]"></i>
+                <span class="hidden xs:inline">Cámara 2: </span><span>Salida</span>
+              </button>
+            </div>
+
+            <!-- Estatus Señal Badge -->
+            <span id="judgeLiveBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-400 text-[10px] font-extrabold shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-500" id="judgeLiveDot"></span>
+              <span id="judgeLiveText">SIN SEÑAL</span>
+            </span>
+            <span class="text-[10.5px] font-mono text-slate-400 font-bold hidden md:inline shrink-0" id="judgeLatencyText">⏱️ ~120ms</span>
+          </div>
+
+          <!-- Controles Auxiliares del Monitor -->
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="toggleJudgeAudio()" id="btnJudgeAudio" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white text-xs font-bold transition flex items-center gap-1" title="Activar/Silenciar Audio">
+              <i class="fa-solid fa-volume-xmark text-slate-400 text-xs" id="judgeAudioIcon"></i>
+              <span class="hidden sm:inline">Audio</span>
+            </button>
+            <button type="button" onclick="connectJudgeStream(true)" class="w-7 h-7 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white flex items-center justify-center transition" title="Reconectar señal">
+              <i class="fa-solid fa-rotate text-xs"></i>
+            </button>
+            <button type="button" onclick="toggleFullscreenJudge()" class="w-7 h-7 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white flex items-center justify-center transition" title="Pantalla Completa">
+              <i class="fa-solid fa-expand text-xs"></i>
+            </button>
+            <button type="button" onclick="abrirModalLarix()" class="px-2 py-1 rounded-lg bg-sky-500/15 border border-sky-500/40 text-sky-400 hover:bg-sky-500/25 text-xs font-bold transition flex items-center gap-1" title="Ver datos de conexión Larix Broadcaster y QR">
+              <i class="fa-solid fa-qrcode text-[11px]"></i>
+              <span class="hidden sm:inline">QR Larix</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Marco de Video 16:9 con Standby y HUD -->
+        <div id="judgeVideoWrap" class="pc-video-wrap mobile-video-wrap relative w-full aspect-video bg-black rounded-xl overflow-hidden border border-slate-800 shadow-2xl flex items-center justify-center">
+          <video id="judgeVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+
+          <!-- Standby Poster cuando no hay transmisión -->
+          <div id="judgeVideoPoster" class="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-b from-slate-950/90 via-slate-900/95 to-slate-950 p-3 sm:p-4 text-center z-10">
+            <img src="/carreras/logo-carreras.png" alt="GenesisPro Carriles" class="w-12 h-12 sm:w-16 sm:h-16 object-contain mb-1.5 drop-shadow-[0_0_20px_rgba(245,158,11,0.5)]">
+            <h4 class="font-cinzel text-xs sm:text-base font-bold text-amber-400">PANTALLA DE MONITOREO EN VIVO (VAR JUEZ)</h4>
+            <p class="text-[10.5px] sm:text-xs text-slate-400 mt-0.5 max-w-md px-2" id="judgePosterMsg">
+              Esperando señal de transmisión en <b class="text-amber-300">Cámara 1 (Meta y Foto-Finish)</b>
+            </p>
+            <div class="mt-2.5 flex items-center gap-2">
+              <button type="button" onclick="abrirModalLarix()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-lg shadow-sky-500/25">
+                <i class="fa-solid fa-qrcode text-xs"></i>
+                <span>Conectar Celular con Larix</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- HUD Superior Izquierdo: Identificador de Ángulo Activo -->
+          <div class="absolute top-2 left-2 z-20 pointer-events-none">
+            <span class="bg-black/80 backdrop-blur-md border border-white/10 text-white text-[9.5px] sm:text-[10.5px] font-black px-2 py-0.5 rounded-lg flex items-center gap-1.5 shadow-md">
+              <i class="fa-solid fa-video text-amber-400 text-[9px]"></i>
+              <span id="hudJudgeCamTag">META & FOTO-FINISH (carril1)</span>
+            </span>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- COLUMNA DERECHA: MATCHUP + 5 BOTONES SECUENCIALES + TABS OPERATIVAS -->
+    <div class="pc-right-col">
+
+      <!-- MATCHUP VISUAL: CABALLO 1 (ORO) VS CABALLO 2 (AZUL) -->
+      <div class="glass-panel rounded-2xl p-2.5 sm:p-3 border border-amber-500/30 shadow-lg shrink-0">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 relative">
+          
+          <!-- VS Central Badge -->
+          <div class="hidden sm:flex absolute inset-y-0 left-1/2 -translate-x-1/2 items-center justify-center pointer-events-none z-10">
+            <span class="w-6 h-6 rounded-full bg-slate-950 border-2 border-amber-500 flex items-center justify-center font-cinzel font-black text-amber-400 text-[9px] shadow-2xl">VS</span>
+          </div>
+
+          <!-- CABALLO 1 (ORO) -->
+          <div class="bg-gradient-to-r from-amber-500/15 via-slate-900/80 to-slate-900 border-l-4 border-amber-500 rounded-xl p-2.5 flex flex-col justify-between shadow-md">
+            <div>
+              <span class="text-[9.5px] text-amber-400 font-black uppercase tracking-wider block" id="c1CuadraTxt">CUADRA SANTA CECILIA</span>
+              <h3 class="font-black text-sm sm:text-base text-white truncate" id="c1NombreTxt">El As de Oros</h3>
+              <p class="text-[10px] text-slate-400 mt-0.5">Jinete: <span id="c1JineteTxt" class="text-slate-200 font-bold">Martín Ortiz</span> · Color: <span id="c1ColorTxt" class="text-amber-300 font-bold">Amarillo</span></p>
+            </div>
+            <div class="mt-2 pt-1.5 border-t border-slate-800/80 flex items-center justify-between">
+              <span class="text-[9.5px] text-slate-400 uppercase font-bold">Bolsa Cazada:</span>
+              <span class="font-mono text-amber-400 font-black text-sm" id="c1MontoBolsa">$0 MXN</span>
+            </div>
+          </div>
+
+          <!-- CABALLO 2 (AZUL) -->
+          <div class="bg-gradient-to-l from-blue-500/15 via-slate-900/80 to-slate-900 border-r-4 border-blue-500 rounded-xl p-2.5 flex flex-col justify-between shadow-md text-right">
+            <div>
+              <span class="text-[9.5px] text-blue-400 font-black uppercase tracking-wider block" id="c2CuadraTxt">CUADRA LOS TRES GALLOS</span>
+              <h3 class="font-black text-sm sm:text-base text-white truncate" id="c2NombreTxt">El Relámpago</h3>
+              <p class="text-[10px] text-slate-400 mt-0.5">Jinete: <span id="c2JineteTxt" class="text-slate-200 font-bold">Juan Carlos Vega</span> · Color: <span id="c2ColorTxt" class="text-blue-300 font-bold">Azul</span></p>
+            </div>
+            <div class="mt-2 pt-1.5 border-t border-slate-800/80 flex items-center justify-between">
+              <span class="font-mono text-blue-400 font-black text-sm" id="c2MontoBolsa">$0 MXN</span>
+              <span class="text-[9.5px] text-slate-400 uppercase font-bold">Bolsa Cazada:</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- SECUENCIA OPERATIVA DE PISTA (5 BOTONES ERGONÓMICOS) -->
+      <div class="glass-panel rounded-2xl p-2.5 sm:p-3 border border-slate-800 shadow-xl space-y-2 shrink-0">
+        <label class="text-[10.5px] font-black text-amber-400 uppercase tracking-wider block flex items-center gap-1.5">
+          <i class="fa-solid fa-gamepad text-amber-400"></i>
+          <span>Secuencia Operativa de Pista (Presiona en orden):</span>
+        </label>
+
+        <!-- Fila 1: Botones 1 y 2 -->
+        <div class="grid grid-cols-2 gap-2">
+          <!-- BOTÓN 1: A PARTIDEROS -->
+          <button type="button" onclick="ejecutarPasoPista('partideros')" class="btn-touch bg-amber-500/20 hover:bg-amber-500/30 border-2 border-amber-500 text-amber-400 rounded-xl p-2 flex flex-col items-center justify-center transition active:scale-95 shadow-lg shadow-amber-500/10">
+            <span class="font-black text-xs sm:text-sm">🟡 1. A PARTIDEROS</span>
+            <span class="text-[9.5px] text-slate-300">Caballos a cajón</span>
+          </button>
+
+          <!-- BOTÓN 2: ABRIR APUESTAS -->
+          <button type="button" onclick="ejecutarPasoPista('abrir')" class="btn-touch bg-emerald-500/20 hover:bg-emerald-500/30 border-2 border-emerald-500 text-emerald-400 rounded-xl p-2 flex flex-col items-center justify-center transition active:scale-95 shadow-lg shadow-emerald-500/10">
+            <span class="font-black text-xs sm:text-sm">🟢 2. ABRIR APUESTAS</span>
+            <span class="text-[9.5px] text-slate-300">Permitir cruces</span>
+          </button>
+        </div>
+
+        <!-- Fila 2: BOTÓN 3: ¡ARRANCAN! -->
+        <button type="button" onclick="ejecutarArrancan()" class="btn-touch-lg w-full bg-gradient-to-r from-red-600 via-red-500 to-red-600 hover:from-red-500 hover:to-red-700 text-white font-black rounded-xl p-2.5 flex flex-col items-center justify-center transition active:scale-95 shadow-2xl shadow-red-600/40 border-2 border-red-400 animate-pulse">
+          <div class="flex items-center gap-2 text-base sm:text-lg tracking-wider uppercase leading-none">
+            <i class="fa-solid fa-flag-checkered text-base sm:text-lg"></i>
+            <span>3. ¡ARRANCAN!</span>
+          </div>
+          <span class="text-[9.5px] sm:text-[10px] text-red-100 font-bold uppercase mt-1 leading-snug text-center">Cierre sub-50ms · Reembolsos automáticos · Inicia Cronómetro</span>
+        </button>
+
+        <!-- Fila 3: Botones 4 y 5 -->
+        <div class="grid grid-cols-2 gap-2">
+          <!-- BOTÓN 4: FOTO-FINISH / META -->
+          <button type="button" onclick="abrirModalFotoFinish()" class="btn-touch bg-purple-500/20 hover:bg-purple-500/30 border-2 border-purple-500 text-purple-300 rounded-xl p-2 flex flex-col items-center justify-center transition active:scale-95 shadow-lg shadow-purple-500/10">
+            <span class="font-black text-xs sm:text-sm">📸 4. FOTO-FINISH</span>
+            <span class="text-[9.5px] text-slate-300">Revisión de Meta</span>
+          </button>
+
+          <!-- BOTÓN 5: FALLO Y LIQUIDAR -->
+          <button type="button" onclick="abrirModalLiquidar()" class="btn-touch bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 text-slate-950 font-black rounded-xl p-2 flex flex-col items-center justify-center transition active:scale-95 shadow-xl shadow-amber-500/25">
+            <span class="font-black text-xs sm:text-sm uppercase tracking-wider">🏆 5. LIQUIDAR</span>
+            <span class="text-[9.5px] text-slate-950 font-extrabold">Fallo Forma A</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- PESTAÑAS DE CONTROL OPERATIVO (BOLSA, PROGRAMA, CUADRAS) -->
+      <div class="glass-panel rounded-2xl p-3 border border-slate-800 shadow-xl flex-1 flex flex-col">
+        <!-- Navegación de Pestañas -->
+        <div class="flex items-center gap-1.5 border-b border-slate-800 pb-2 mb-3 overflow-x-auto shrink-0">
+          <button type="button" onclick="switchControlTab('apuestas')" id="tabBtnApuestas" class="btn-touch px-3 rounded-xl font-black text-xs bg-amber-500 text-slate-950 transition flex items-center gap-1.5 shrink-0">
+            <i class="fa-solid fa-scale-balanced text-[11px]"></i>
+            <span>Bolsa P2P</span>
+            <span id="badgeCazadasCount" class="bg-slate-950 text-amber-400 text-[10px] font-black px-1.5 py-0.2 rounded-full">0</span>
+          </button>
+          <button type="button" onclick="switchControlTab('carreras')" id="tabBtnCarreras" class="btn-touch px-3 rounded-xl font-black text-xs text-slate-400 hover:text-white transition flex items-center gap-1.5 shrink-0">
+            <i class="fa-solid fa-list-ol text-[11px]"></i>
+            <span>Programa</span>
+          </button>
+          <button type="button" onclick="switchControlTab('cuadras')" id="tabBtnCuadras" class="btn-touch px-3 rounded-xl font-black text-xs text-slate-400 hover:text-white transition flex items-center gap-1.5 shrink-0">
+            <i class="fa-solid fa-horse-head text-[11px]"></i>
+            <span>Cuadras & Caballos</span>
+          </button>
+        </div>
+
+        <!-- TAB 1: BOLSA Y APUESTAS EN FIRME -->
+        <div id="tabContentApuestas" class="space-y-3">
+          <!-- Indicadores de Bolsa -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5">
+              <span class="text-[9px] text-slate-400 uppercase font-black block">Total Cazado P2P</span>
+              <span class="font-mono text-emerald-400 font-black text-base sm:text-lg" id="totalCazadoFirme">$0 MXN</span>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5">
+              <span class="text-[9px] text-slate-400 uppercase font-black block">Bolsa C1 (Oro)</span>
+              <span class="font-mono text-amber-400 font-black text-base sm:text-lg" id="totalBolsaC1">$0 MXN</span>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5">
+              <span class="text-[9px] text-slate-400 uppercase font-black block">Bolsa C2 (Azul)</span>
+              <span class="font-mono text-blue-400 font-black text-base sm:text-lg" id="totalBolsaC2">$0 MXN</span>
+            </div>
+          </div>
+
+          <!-- Lista de Casamientos P2P en Firme -->
+          <div>
+            <h4 class="text-[11px] font-black text-slate-300 uppercase tracking-wider mb-1.5">Casamientos en Firme:</h4>
+            <div id="listaCazadasContainer" class="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+              <div class="text-center py-4 text-slate-500 text-xs">
+                No hay apuestas cazadas en esta carrera todavía.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: PROGRAMA DE CARRERAS -->
+        <div id="tabContentCarreras" class="hidden space-y-3">
+          <div class="flex items-center justify-between pb-1.5 border-b border-slate-800">
+            <h4 class="text-[11px] font-black text-white uppercase tracking-wider">Carreras Registradas</h4>
+            <button type="button" onclick="abrirModalNuevaCarrera()" class="btn-touch px-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-xs flex items-center gap-1 shadow-md shadow-amber-500/20">
+              <i class="fa-solid fa-plus text-[10px]"></i>
+              <span>Nueva Carrera</span>
+            </button>
+          </div>
+          <div id="listaCarrerasPrograma" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- TAB 3: CATÁLOGO DE CUADRAS Y CABALLOS -->
+        <div id="tabContentCuadras" class="hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-slate-800">
+            <h4 class="text-[11px] font-black text-white uppercase tracking-wider">Cuadras y Caballos</h4>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="abrirModalNuevaCuadra()" class="btn-touch px-2.5 bg-slate-900 hover:bg-slate-800 border border-amber-500/40 text-amber-400 font-black rounded-xl text-xs flex items-center gap-1">
+                <i class="fa-solid fa-landmark text-[10px]"></i>
+                <span>+ Cuadra</span>
+              </button>
+              <button type="button" onclick="abrirModalNuevoCaballo()" class="btn-touch px-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-xs flex items-center gap-1">
+                <i class="fa-solid fa-horse text-[10px]"></i>
+                <span>+ Caballo</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5">
+              <h5 class="text-[10.5px] font-black text-amber-400 uppercase tracking-wider mb-1.5">Cuadras Participantes:</h5>
+              <div id="directorioCuadras" class="space-y-1.5 max-h-56 overflow-y-auto pr-1 text-xs"></div>
+            </div>
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5">
+              <h5 class="text-[10.5px] font-black text-blue-400 uppercase tracking-wider mb-1.5">Caballos Registrados:</h5>
+              <div id="directorioCaballos" class="space-y-1.5 max-h-56 overflow-y-auto pr-1 text-xs"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       MODAL 1: FOTO-FINISH / LLEGADA DE META (CAPTURA & REGLA ROJA)
+       ════════════════════════════════════════════════════════════════════════ -->
+  <div id="modalFotoFinish" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden flex items-center justify-center p-3">
+    <div class="glass-panel rounded-2xl max-w-2xl w-full p-5 border border-purple-500/50 shadow-2xl relative max-h-[92vh] overflow-y-auto">
+      <button onclick="cerrarModalFotoFinish()" class="absolute top-3 right-3 text-slate-400 hover:text-white">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+
+      <div class="flex items-center gap-2 pb-3 mb-3 border-b border-slate-800">
+        <div class="w-10 h-10 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center text-lg">
+          📸
+        </div>
+        <div>
+          <h3 class="font-cinzel text-base font-bold text-purple-300">Revisión de Llegada · Foto-Finish</h3>
+          <p class="text-xs text-slate-400">Captura o sube la fotografía de la meta para la revisión del juez</p>
+        </div>
+      </div>
+
+      <!-- Zona de Carga / Cámara -->
+      <div class="space-y-3">
+        <div class="border-2 border-dashed border-purple-500/40 hover:border-purple-400 rounded-2xl p-4 text-center cursor-pointer bg-slate-950/60" onclick="document.getElementById('fileFotoFinishInput').click()">
+          <i class="fa-solid fa-camera text-2xl text-purple-400 mb-2"></i>
+          <p class="text-xs text-slate-200 font-bold">Tomar Foto con Celular o Subir Imagen de Meta</p>
+          <p class="text-[10px] text-slate-400 mt-1">Formatos JPG, PNG (resolución alta de meta)</p>
+          <input type="file" id="fileFotoFinishInput" accept="image/*" capture="environment" class="hidden" onchange="procesarFotoFinish(this)">
+        </div>
+
+        <!-- Preview con cursor de línea de meta -->
+        <div id="previewFotoWrap" class="hidden relative rounded-xl overflow-hidden border border-purple-500/60 bg-black max-h-80 flex items-center justify-center">
+          <img id="imgFotoPreview" src="" alt="Foto Finish Preview" class="max-h-80 w-auto object-contain">
+          <!-- Cursor línea de llegada -->
+          <div id="finishCursor" class="finish-line-cursor" style="left: 50%;"></div>
+        </div>
+
+        <!-- Tiempo de Carrera Manual / Cronómetro Oficial -->
+        <div class="flex items-center gap-3">
+          <div class="flex-1">
+            <label class="text-[11px] font-bold text-slate-400 block mb-1">Tiempo Oficial en Meta (Segundos):</label>
+            <input type="number" id="inputTiempoSegundos" step="0.001" placeholder="Ej. 12.345" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono font-bold text-sm focus:outline-none focus:border-purple-400">
+          </div>
+          <button type="button" onclick="tomarTiempoCronometro()" class="btn-touch px-3 bg-slate-900 border border-slate-800 rounded-xl text-xs font-bold text-amber-400 hover:text-white mt-5">
+            Copiar Cronómetro
+          </button>
+        </div>
+
+        <!-- Botones de Acción -->
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="cerrarModalFotoFinish()" class="btn-touch flex-1 bg-slate-900 hover:bg-slate-800 text-slate-400 font-bold rounded-xl text-xs">
+            Cancelar
+          </button>
+          <button type="button" id="btnGuardarFotoFinish" onclick="subirYTransmitirFotoFinish()" class="btn-touch flex-1 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-500 text-white font-black rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-purple-600/30">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+            <span>Subir y Transmitir al Carril</span>
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       MODAL 2: LIQUIDACIÓN OFICIAL DE CARRERA (FORMA A 10%)
+       ════════════════════════════════════════════════════════════════════════ -->
+  <div id="modalLiquidar" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden flex items-center justify-center p-3">
+    <div class="glass-panel rounded-2xl max-w-lg w-full p-5 border border-amber-500/50 shadow-2xl relative">
+      <button onclick="cerrarModalLiquidar()" class="absolute top-3 right-3 text-slate-400 hover:text-white">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+
+      <div class="text-center mb-4">
+        <div class="w-12 h-12 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center text-xl mx-auto mb-2">
+          🏆
+        </div>
+        <h3 class="font-cinzel text-lg font-bold text-white">Fallo Oficial de Meta</h3>
+        <p class="text-xs text-slate-400" id="liquidarSubTxt">Liquidación Inapelable con Corretaje Forma A (10%)</p>
+      </div>
+
+      <!-- Selección del Ganador -->
+      <div class="space-y-3 mb-4">
+        <label class="text-xs font-black text-slate-300 uppercase tracking-wider block text-center">
+          Selecciona el Ganador Oficial del Juez:
+        </label>
+
+        <div class="grid grid-cols-1 gap-2.5">
+          <!-- Gana Caballo 1 -->
+          <button type="button" onclick="seleccionarGanadorPaso(1)" id="btnGanadorC1" class="btn-touch-lg bg-gradient-to-r from-amber-500/20 to-slate-900 border-2 border-amber-500 hover:border-amber-400 rounded-xl p-3 flex items-center justify-between text-left transition active:scale-98">
+            <div>
+              <span class="text-[10px] text-amber-400 font-black uppercase tracking-wider block" id="liqColC1Cuadra">CUADRA 1</span>
+              <h4 class="text-white font-black text-base" id="liqColC1Nombre">Caballo 1</h4>
+            </div>
+            <span class="w-6 h-6 rounded-full border-2 border-amber-400 flex items-center justify-center text-amber-400 text-xs font-bold" id="liqRadioC1">
+              ✓
+            </span>
+          </button>
+
+          <!-- Gana Caballo 2 -->
+          <button type="button" onclick="seleccionarGanadorPaso(2)" id="btnGanadorC2" class="btn-touch-lg bg-gradient-to-r from-blue-500/20 to-slate-900 border-2 border-slate-800 hover:border-blue-400 rounded-xl p-3 flex items-center justify-between text-left transition active:scale-98">
+            <div>
+              <span class="text-[10px] text-blue-400 font-black uppercase tracking-wider block" id="liqColC2Cuadra">CUADRA 2</span>
+              <h4 class="text-white font-black text-base" id="liqColC2Nombre">Caballo 2</h4>
+            </div>
+            <span class="w-6 h-6 rounded-full border-2 border-slate-700 flex items-center justify-center text-blue-400 text-xs font-bold" id="liqRadioC2"></span>
+          </button>
+
+          <!-- Empate / Dead Heat -->
+          <button type="button" onclick="seleccionarGanadorPaso(0)" id="btnGanadorEmpate" class="btn-touch bg-slate-900 border-2 border-slate-800 hover:border-slate-700 rounded-xl p-2.5 flex items-center justify-between text-left transition active:scale-98">
+            <div>
+              <h4 class="text-slate-300 font-black text-xs uppercase tracking-wider">🤝 Empate Oficial (Dead Heat)</h4>
+              <p class="text-[10px] text-slate-400">Reembolso automático del 100% de saldos con $0 de comisión</p>
+            </div>
+            <span class="w-5 h-5 rounded-full border-2 border-slate-700 flex items-center justify-center text-white text-xs font-bold" id="liqRadioEmpate"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Alerta de Confirmación de Fondos -->
+      <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 mb-4 text-xs text-slate-300">
+        ⚖️ <strong class="text-amber-400">Garantía Forma A:</strong> Al confirmar, el sistema acreditará inmediatamente a las cuentas de los ganadores su postura íntegra más el 90% de la utilidad neta ganada al rival.
+      </div>
+
+      <!-- Botón de Ejecución -->
+      <button type="button" id="btnEjecutarLiquidacion" onclick="confirmarYEjecutarLiquidacion()" class="btn-touch-lg w-full bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 text-slate-950 font-black rounded-xl text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-xl shadow-emerald-500/25">
+        <i class="fa-solid fa-gavel"></i>
+        <span>Emitir Fallo y Liquidar Saldos</span>
+      </button>
+
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       MODAL 3: PROGRAMAR NUEVA CARRERA
+       ════════════════════════════════════════════════════════════════════════ -->
+  <div id="modalNuevaCarrera" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden flex items-center justify-center p-3">
+    <div class="glass-panel rounded-2xl max-w-md w-full p-5 border border-amber-500/40 shadow-2xl relative max-h-[92vh] overflow-y-auto">
+      <button onclick="cerrarModalNuevaCarrera()" class="absolute top-3 right-3 text-slate-400 hover:text-white">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+
+      <h3 class="font-cinzel text-base font-bold text-amber-400 mb-3 pb-2 border-b border-slate-800">
+        Programar Carrera Parejera
+      </h3>
+
+      <form id="formNuevaCarrera" onsubmit="guardarNuevaCarrera(event)" class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="font-bold text-slate-300 block mb-1">Número de Carrera:</label>
+            <input type="number" id="ncNum" min="1" placeholder="Ej. 2" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono font-bold">
+          </div>
+          <div>
+            <label class="font-bold text-slate-300 block mb-1">Distancia:</label>
+            <select id="ncDistancia" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold">
+              <option value="200 Varas">200 Varas</option>
+              <option value="250 Varas" selected>250 Varas</option>
+              <option value="300 Varas">300 Varas</option>
+              <option value="350 Varas">350 Varas</option>
+              <option value="400 Varas">400 Varas</option>
+              <option value="220 Yardas">220 Yardas</option>
+              <option value="300 Yardas">300 Yardas</option>
+              <option value="350 Yardas">350 Yardas</option>
+              <option value="400 Yardas">400 Yardas</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="font-bold text-slate-300 block mb-1">Nombre / Clásico:</label>
+          <input type="text" id="ncNombre" placeholder="Ej. Clásico Derby de Reyes" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white">
+        </div>
+
+        <div>
+          <label class="font-bold text-slate-300 block mb-1">Ventaja Pactada:</label>
+          <input type="text" id="ncVentaja" value="Parejo" placeholder="Ej. Parejo, Faja, Pico a la partida" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white">
+        </div>
+
+        <!-- Selección Caballo 1 (Oro) -->
+        <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3">
+          <label class="font-black text-amber-400 uppercase tracking-wider block mb-1">Caballo 1 (Chaquetilla Oro):</label>
+          <select id="ncCaballo1" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold">
+            <!-- Populated by JS -->
+          </select>
+        </div>
+
+        <!-- Selección Caballo 2 (Azul) -->
+        <div class="bg-blue-500/10 border border-blue-500/30 rounded-xl p-3">
+          <label class="font-black text-blue-400 uppercase tracking-wider block mb-1">Caballo 2 (Chaquetilla Azul):</label>
+          <select id="ncCaballo2" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold">
+            <!-- Populated by JS -->
+          </select>
+        </div>
+
+        <button type="submit" class="btn-touch-lg w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-xs uppercase tracking-wider mt-2">
+          Guardar y Registrar Carrera
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       MODAL 4: NUEVA CUADRA
+       ════════════════════════════════════════════════════════════════════════ -->
+  <div id="modalNuevaCuadra" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden flex items-center justify-center p-3">
+    <div class="glass-panel rounded-2xl max-w-sm w-full p-5 border border-amber-500/40 shadow-2xl relative">
+      <button onclick="cerrarModalNuevaCuadra()" class="absolute top-3 right-3 text-slate-400 hover:text-white">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+
+      <h3 class="font-cinzel text-base font-bold text-amber-400 mb-3 pb-2 border-b border-slate-800">
+        Registrar Cuadra
+      </h3>
+
+      <form id="formNuevaCuadra" onsubmit="guardarNuevaCuadra(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="font-bold text-slate-300 block mb-1">Nombre de la Cuadra:</label>
+          <input type="text" id="cuadraNombreInput" placeholder="Ej. Cuadra El Diamante" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white">
+        </div>
+        <div>
+          <label class="font-bold text-slate-300 block mb-1">Propietario:</label>
+          <input type="text" id="cuadraPropietarioInput" placeholder="Ej. Don Antonio Pérez" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white">
+        </div>
+        <div>
+          <label class="font-bold text-slate-300 block mb-1">Colores Oficiales:</label>
+          <input type="text" id="cuadraColoresInput" placeholder="Ej. Verde y Oro" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white">
+        </div>
+        <div>
+          <label class="font-bold text-slate-300 block mb-1">Ciudad / Estado:</label>
+          <input type="text" id="cuadraCiudadInput" placeholder="Ej. Guadalajara, Jal." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white">
+        </div>
+        <button type="submit" class="btn-touch w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-xs uppercase tracking-wider mt-2">
+          Registrar Cuadra
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       MODAL 5: NUEVO CABALLO
+       ════════════════════════════════════════════════════════════════════════ -->
+  <div id="modalNuevoCaballo" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden flex items-center justify-center p-3">
+    <div class="glass-panel rounded-2xl max-w-sm w-full p-5 border border-blue-500/40 shadow-2xl relative">
+      <button onclick="cerrarModalNuevoCaballo()" class="absolute top-3 right-3 text-slate-400 hover:text-white">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+
+      <h3 class="font-cinzel text-base font-bold text-blue-400 mb-3 pb-2 border-b border-slate-800">
+        Registrar Caballo
+      </h3>
+
+      <form id="formNuevoCaballo" onsubmit="guardarNuevoCaballo(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="font-bold text-slate-300 block mb-1">Cuadra:</label>
+          <select id="caballoCuadraSelect" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold">
+            <!-- Populated by JS -->
+          </select>
+        </div>
+        <div>
+          <label class="font-bold text-slate-300 block mb-1">Nombre del Caballo:</label>
+          <input type="text" id="caballoNombreInput" placeholder="Ej. El Centenario" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white">
+        </div>
+        <div>
+          <label class="font-bold text-slate-300 block mb-1">Apodo / Fama:</label>
+          <input type="text" id="caballoApodoInput" placeholder="Ej. El Invencible" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white">
+        </div>
+        <div>
+          <label class="font-bold text-slate-300 block mb-1">Jinete Oficial:</label>
+          <input type="text" id="caballoJineteInput" placeholder="Ej. Roberto Morales" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white">
+        </div>
+        <div>
+          <label class="font-bold text-slate-300 block mb-1">Color / Chaquetilla:</label>
+          <input type="text" id="caballoChaquetillaInput" placeholder="Ej. Chaquetilla Blanca con Franjas Rojas" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white">
+        </div>
+        <button type="submit" class="btn-touch w-full bg-blue-500 hover:bg-blue-400 text-white font-black rounded-xl text-xs uppercase tracking-wider mt-2">
+          Registrar Caballo
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       MODAL 6: LOGIN OPERADOR / JUEZ
+       ════════════════════════════════════════════════════════════════════════ -->
+  <div id="modalOperatorAuth" class="fixed inset-0 z-50 bg-black/90 backdrop-blur-md hidden flex items-center justify-center p-3">
+    <div class="glass-panel rounded-2xl max-w-sm w-full p-6 border-2 border-red-500/50 shadow-2xl relative text-center">
+      <div class="w-14 h-14 rounded-full bg-red-500/20 text-red-400 flex items-center justify-center text-2xl mx-auto mb-3">
+        <i class="fa-solid fa-lock"></i>
+      </div>
+      <h3 class="font-cinzel text-lg font-bold text-white mb-1">Mesa de Control y Juez</h3>
+      <p class="text-xs text-slate-400 mb-4">Ingresa con tus credenciales de Juez de Carril o Administrador</p>
+
+      <form id="formOperatorLogin" onsubmit="ejecutarOperatorLogin(event)" class="space-y-3 text-left">
+        <div>
+          <label class="text-[11px] font-bold text-slate-300 block mb-1">Folio o Teléfono:</label>
+          <input type="text" id="opAuthId" placeholder="Ej. 35822 ó 3221234567" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono text-sm focus:outline-none focus:border-amber-400">
+        </div>
+        <div>
+          <label class="text-[11px] font-bold text-slate-300 block mb-1">PIN / Contraseña:</label>
+          <input type="password" id="opAuthPass" placeholder="••••" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-400">
+        </div>
+        <button type="submit" class="btn-touch w-full bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-500 text-white font-black rounded-xl text-xs uppercase tracking-wider shadow-lg shadow-red-600/30 mt-2">
+          Entrar al Panel de Juez
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       MODAL 7: CONEXIÓN LARIX BROADCASTER Y TRANSMISIÓN MULTICÁMARA CARRILES
+       ════════════════════════════════════════════════════════════════════════ -->
+  <div id="modalLarix" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden flex items-center justify-center p-3" onclick="if(event.target===this) cerrarModalLarix()">
+    <div class="glass-panel rounded-2xl max-w-4xl w-full p-4 sm:p-6 border border-sky-500/40 shadow-2xl relative max-h-[92vh] overflow-y-auto">
+      
+      <!-- Header -->
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center text-lg border border-sky-500/30 shrink-0">
+            <i class="fa-solid fa-satellite-dish"></i>
+          </div>
+          <div>
+            <h3 class="font-cinzel text-base sm:text-lg font-black text-sky-400 tracking-wide">
+              Conexión de Cámaras y Larix Broadcaster
+            </h3>
+            <p class="text-[11px] text-slate-400">
+              Transmisión SRT / RTMP de Ultra-Baja Latencia (&lt;150ms) · Carril de Parejeras
+            </p>
+          </div>
+        </div>
+        <button type="button" onclick="cerrarModalLarix()" class="w-8 h-8 rounded-lg bg-slate-900 border border-slate-800 text-slate-400 hover:text-white flex items-center justify-center transition" title="Cerrar ventana">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+
+      <!-- Info Box: Orquestación de Cámaras de Carril -->
+      <div class="bg-gradient-to-r from-sky-950/60 to-slate-900/90 border border-sky-500/40 rounded-xl p-3 sm:p-4 mb-4 text-xs text-slate-300 leading-relaxed shadow-inner">
+        <div class="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
+          <span class="font-extrabold text-sky-300 flex items-center gap-1.5">
+            <i class="fa-solid fa-shield-halved text-sky-400"></i>
+            <span>Orquestación de Cámaras por Carril (Cero Cruce de Señales):</span>
+          </span>
+          <span class="bg-sky-500/20 text-sky-300 border border-sky-500/40 text-[10px] font-black px-2 py-0.5 rounded-full uppercase">100% AISLADO</span>
+        </div>
+        <div class="text-[11.5px] text-slate-300 space-y-1">
+          <p>• <b>Cámara 1 (Meta y Foto-Finish):</b> Señal principal en la línea de sentencia (stream <code>carril1</code>). Es el ojo del juez para fallos y cronometraje oficial.</p>
+          <p>• <b>Cámara 2 (Partideros y Salida):</b> Enfocada a los cajones y trampa de salida (stream <code>carril2</code>). Verifica el brinco parejo sin ventajas indebidas.</p>
+          <p class="text-amber-300 font-bold mt-1">⚡ <b>Tip de Conexión en 1 segundo:</b> Apunta la cámara de tu celular o la app <b>Larix</b> al <b>Código QR</b> para importar toda la configuración sin teclear nada.</p>
+        </div>
+      </div>
+
+      <!-- Contenedor Dinámico de Tarjetas de Cámaras -->
+      <div id="larixCardsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+        <!-- Generado por renderModalLarixCards() -->
+      </div>
+
+      <!-- GUÍA PASO A PASO PARA IPHONE Y ANDROID -->
+      <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 sm:p-4 mb-4">
+        <div class="text-xs font-black text-amber-400 mb-3 flex items-center gap-2 uppercase tracking-wider">
+          <i class="fa-solid fa-mobile-screen-button text-amber-400"></i>
+          <span>Guía Paso a Paso para Conectar Celular o Cámara (iPhone / Android)</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs leading-relaxed">
+          <div class="bg-slate-900/70 p-3 rounded-lg border-l-2 border-sky-400">
+            <b class="text-sky-300 block mb-1">Paso 1: Descargar App Larix Broadcaster</b>
+            <span class="text-slate-300 text-[11px] block">
+              • <b>iPhone / iPad:</b> Abre <b>App Store</b> y busca <code>Larix Broadcaster</code> (Softvelum LLC - Gratis).<br>
+              • <b>Android:</b> Abre <b>Google Play Store</b> y busca <code>Larix Broadcaster</code>.
+            </span>
+          </div>
+          <div class="bg-slate-900/70 p-3 rounded-lg border-l-2 border-amber-400">
+            <b class="text-amber-300 block mb-1">Paso 2: Crear Conexión SRT</b>
+            <span class="text-slate-300 text-[11px] block">
+              1. En Larix: <b>⚙️ Ajustes ➔ Conexiones ➔ Nueva Conexión (+)</b>.<br>
+              2. <b>Modo:</b> <code>Caller</code> | <b>Latencia:</b> <code>200</code> ms.<br>
+              3. <b>Passphrase (Contraseña):</b> <span class="bg-red-500/20 text-red-300 px-1 py-0.5 rounded font-black">DEJAR VACÍO</span> (no lleva contraseña).<br>
+              4. <b>URL:</b> Pega la URL SRT o escanea el QR.
+            </span>
+          </div>
+          <div class="bg-slate-900/70 p-3 rounded-lg border-l-2 border-emerald-400">
+            <b class="text-emerald-300 block mb-1">Paso 3: Ajustes de Video (¡Evita Pantalla Verde!)</b>
+            <span class="text-slate-300 text-[11px] block">
+              1. En Ajustes ➔ <b>Video</b>:<br>
+              • Códec: <b>H.264</b> · FPS: <b>30 fps fijos</b>.<br>
+              • Fotogramas clave (Keyframe): <b class="text-yellow-300">1 segundo</b> (30 frames).<br>
+              • B-frames: <b class="text-yellow-300">0 (Cero / Desactivado)</b> o Perfil <b>Main</b>.<br>
+              • Bitrate: <b>2500 a 3000 Kbps</b>.
+            </span>
+          </div>
+          <div class="bg-slate-900/70 p-3 rounded-lg border-l-2 border-purple-400">
+            <b class="text-purple-300 block mb-1">Paso 4: ¡Iniciar Transmisión en Vivo!</b>
+            <span class="text-slate-300 text-[11px] block">
+              Regresa a la pantalla de la cámara en Larix y presiona el <b>botón rojo central</b>. La transmisión comenzará a emitir en vivo al carril al instante con latencia ultrabaja &lt;150ms.
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ALERTA DE PANTALLA VERDE EN IPHONE -->
+      <div class="bg-red-950/40 border border-red-500/40 rounded-xl p-3 sm:p-4 mb-4 text-xs text-red-200 leading-relaxed">
+        <b class="text-red-400 flex items-center gap-1.5 mb-1 font-black">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <span>¿La transmisión en el monitor se ve VERDE o con rayas?</span>
+        </b>
+        En iPhones, Larix activa por defecto <i>B-frames</i> o intervalos de keyframe largos. WebRTC no tolera B-frames en ultra-baja latencia y la imagen se tiñe de verde.<br>
+        <span class="font-bold text-white">Solución en 10 segundos:</span> Entra a Larix ➔ <b>⚙️ Ajustes ➔ Video</b> ➔ cambia <b>Frecuencia de fotogramas clave a 1 segundo</b> y en opciones de codificación pon <b>B-frames en 0</b> (o Perfil Main). ¡Al instante se verá nítido y perfecto!
+      </div>
+
+      <!-- RESUMEN PARÁMETROS -->
+      <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3 text-[11px] text-slate-300">
+        <div class="font-bold text-amber-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+          <i class="fa-solid fa-sliders"></i>
+          <span>Parámetros Oficiales Recomendados</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-slate-300">
+          <div>🎥 <b>Resolución:</b> 720p / 1080p</div>
+          <div>⏱️ <b>FPS:</b> 30 fps constantes</div>
+          <div>🔑 <b>Keyframe:</b> <span class="text-yellow-400 font-bold">1 seg (30 f)</span></div>
+          <div>🚫 <b>B-frames:</b> <span class="text-yellow-400 font-bold">0 (Cero)</span></div>
+          <div>📶 <b>Bitrate:</b> 2500 - 3000 Kbps</div>
+          <div>🔊 <b>Audio:</b> AAC 48kHz Stereo</div>
+          <div>⚡ <b>Latencia SRT:</b> 200 ms</div>
+          <div>🔒 <b>Passphrase:</b> <span class="text-red-400 font-bold">VACÍO</span></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       MODAL 8: ZOOM QR LARIX (PANTALLA GIGANTE PARA ESCANEO A DISTANCIA)
+       ════════════════════════════════════════════════════════════════════════ -->
+  <div id="modalZoomQR" class="fixed inset-0 z-50 bg-black/90 backdrop-blur-md hidden flex items-center justify-center p-3" onclick="if(event.target===this) cerrarZoomQR()">
+    <div class="glass-panel rounded-2xl max-w-md w-full p-5 border-2 border-amber-500/50 shadow-2xl relative text-center">
+      <button type="button" onclick="cerrarZoomQR()" class="absolute top-3 right-3 text-slate-400 hover:text-white transition">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+
+      <h3 class="font-cinzel text-base font-black text-amber-400 mb-1" id="zoomQRTitle">
+        🔍 Escaneo Rápido de Cámara Larix
+      </h3>
+      <div id="zoomQRBadgeWrap" class="mb-3"></div>
+
+      <!-- QR Grande Blanco Centrado -->
+      <div class="bg-white p-3.5 rounded-2xl inline-block shadow-2xl border-4 border-amber-400 mb-3">
+        <div id="zoomQRContainer" class="flex items-center justify-center min-w-[280px] min-h-[280px]"></div>
+      </div>
+
+      <div class="text-xs font-bold text-sky-400 mb-1">
+        📱 Apunta la cámara de tu celular o Larix a este código
+      </div>
+      <p class="text-[11px] text-slate-400 mb-3 leading-snug">
+        Larix detectará el QR e importará la conexión SRT sin teclear nada.
+      </p>
+
+      <!-- Campos rápidos -->
+      <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 text-left text-xs mb-3 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span><b>Stream ID:</b> <code id="zoomQRStreamId" class="text-amber-400 font-bold font-mono"></code></span>
+          <button type="button" onclick="copyZoomQRStreamId()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 text-[10px] font-bold">📋 Copiar</button>
+        </div>
+        <div class="flex items-center justify-between">
+          <span><b>URL SRT:</b> <code class="text-sky-400 font-mono text-[11px]">srt://live.genesispro.vip:9999</code></span>
+          <button type="button" onclick="copyZoomQRUrl()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-sky-400 text-[10px] font-bold">📋 Copiar</button>
+        </div>
+      </div>
+
+      <div class="flex gap-2 justify-center">
+        <button type="button" onclick="shareZoomQRWhatsApp()" class="btn-touch flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-black rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-lg">
+          <i class="fa-brands fa-whatsapp text-sm"></i>
+          <span>Compartir a WhatsApp</span>
+        </button>
+        <button type="button" onclick="cerrarZoomQR()" class="btn-touch px-4 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs">
+          Cerrar
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       LÓGICA JAVASCRIPT DE LA MESA DE CONTROL
+       ════════════════════════════════════════════════════════════════════════ -->
+  <script>
+    // State
+    let currentOperator = null;
+    let currentRace = null;
+    let currentEvent = null;
+    let catalogoCuadras = [];
+    let catalogoCaballos = [];
+    let ws = null;
+    let cronometroInterval = null;
+    let cronometroStartTime = null;
+    let ganadorSeleccionado = 1; // 1 = C1, 2 = C2, 0 = Empate
+    let fotoFinishBase64 = null;
+    let activeOmeStreams = [];
+    let currentZoomCamData = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      checkOperatorSession();
+      conectarWebSocket();
+      setInterval(actualizarResumenPista, 4000);
+    });
+
+    // ─── 1. AUTENTICACIÓN DEL OPERADOR ───
+    function checkOperatorSession() {
+      const token = localStorage.getItem('lb_token') || localStorage.getItem('lb_operator_token');
+      const userRaw = localStorage.getItem('lb_operator') || localStorage.getItem('lb_user');
+
+      if (token && userRaw) {
+        try {
+          const user = JSON.parse(userRaw);
+          if (['admin', 'juez', 'cajero'].includes(user.rol)) {
+            currentOperator = user;
+            renderOperatorBar();
+            cargarCatalogo();
+            actualizarResumenPista();
+            connectJudgeStream();
+            return;
+          }
+        } catch (e) {}
+      }
+
+      // Si no hay token de operador, abrir modal de autenticación
+      document.getElementById('modalOperatorAuth').classList.remove('hidden');
+    }
+
+    async function ejecutarOperatorLogin(e) {
+      e.preventDefault();
+      const iden = document.getElementById('opAuthId').value.trim();
+      const pass = document.getElementById('opAuthPass').value;
+
+      try {
+        const resp = await fetch('/api/v1/live-betting/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identificador: iden, password: pass })
+        });
+        const json = await resp.json();
+        if (!json.success) throw new Error(json.error || 'Credenciales incorrectas.');
+
+        const u = json.data.usuario;
+        if (!['admin', 'juez', 'cajero'].includes(u.rol)) {
+          throw new Error('Esta cuenta no cuenta con rol de Juez o Administrador.');
+        }
+
+        localStorage.setItem('lb_token', json.data.token);
+        localStorage.setItem('lb_operator', JSON.stringify(u));
+        currentOperator = u;
+        document.getElementById('modalOperatorAuth').classList.add('hidden');
+        renderOperatorBar();
+        cargarCatalogo();
+        actualizarResumenPista();
+        connectJudgeStream();
+        alert(`¡Bienvenido al Panel de Control, Juez ${u.nombre}!`);
+      } catch (err) {
+        alert(`⚠️ ${err.message}`);
+      }
+    }
+
+    function renderOperatorBar() {
+      const c = document.getElementById('operatorBarContainer');
+      if (!currentOperator) return;
+
+      c.innerHTML = `
+        <div class="flex items-center gap-1.5 sm:gap-2 bg-slate-900 border border-amber-500/40 rounded-xl px-2 sm:px-2.5 py-1 shadow-md shrink-0">
+          <div class="text-right leading-tight max-w-[100px] xs:max-w-[140px] sm:max-w-[200px] truncate">
+            <span class="text-[9px] text-amber-400 block font-black uppercase font-mono truncate">${currentOperator.rol}: #${currentOperator.folio}</span>
+            <span class="text-white font-bold text-[11px] sm:text-xs truncate block">${currentOperator.nombre}</span>
+          </div>
+          <button onclick="logoutOperator()" title="Cerrar Sesión" class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-red-950/60 hover:bg-red-900 border border-red-500/40 flex items-center justify-center text-red-300 transition text-[11px] sm:text-xs shrink-0">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+        </div>
+      `;
+    }
+
+    function logoutOperator() {
+      if (!confirm('¿Deseas cerrar sesión de la Mesa de Control?')) return;
+      localStorage.removeItem('lb_operator');
+      location.reload();
+    }
+
+    // ─── 2. WEBSOCKET REAL-TIME ───
+    function conectarWebSocket() {
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${proto}//${location.host}/ws/semillas`;
+
+      try {
+        ws = new WebSocket(wsUrl);
+
+        ws.onopen = () => {
+          document.getElementById('wsDot').className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+          document.getElementById('wsText').textContent = 'ONLINE';
+          ws.send(JSON.stringify({ type: 'join', eventoId: 'carreras' }));
+        };
+
+        ws.onmessage = (evt) => {
+          try {
+            const msg = JSON.parse(evt.data);
+            if (msg.type === 'viewer_count' || msg.type === 'joined') {
+              document.getElementById('viewersCount').textContent = msg.count || msg.viewers || 1;
+            }
+            if (msg.type && msg.type.startsWith('carreras:')) {
+              actualizarResumenPista();
+            }
+          } catch (e) {}
+        };
+
+        ws.onclose = () => {
+          document.getElementById('wsDot').className = 'w-2 h-2 rounded-full bg-red-500';
+          document.getElementById('wsText').textContent = 'DESCONECTADO';
+          setTimeout(conectarWebSocket, 3000);
+        };
+      } catch (e) {
+        setTimeout(conectarWebSocket, 4000);
+      }
+    }
+
+    // ─── 3. SINCRONIZACIÓN Y RESUMEN DE PISTA ───
+    async function actualizarResumenPista() {
+      const token = localStorage.getItem('lb_token');
+      if (!token) return;
+
+      try {
+        const resp = await fetch('/api/v1/carreras/admin/resumen', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const json = await resp.json();
+        if (!json.success || !json.data) return;
+
+        const { evento, carreraActual, bolsa, cazadas, ordenes, activeOmeStreams: omeStreams } = json.data;
+        currentEvent = evento;
+        currentRace = carreraActual;
+        activeOmeStreams = Array.isArray(omeStreams) ? omeStreams : [];
+
+        // Si el modal de Larix está abierto, actualizar estatus de señales en tiempo real
+        const modalLarixEl = document.getElementById('modalLarix');
+        if (modalLarixEl && !modalLarixEl.classList.contains('hidden')) {
+          renderModalLarixCards();
+        }
+
+        if (evento) {
+          document.getElementById('ctrlEventoNombre').textContent = evento.nombre;
+        }
+
+        if (carreraActual) {
+          document.getElementById('ctrlCarreraNum').textContent = `CARRERA #${carreraActual.numero_carrera}`;
+          document.getElementById('ctrlCarreraNombre').textContent = carreraActual.nombre_carrera || 'Carrera Parejera';
+          document.getElementById('ctrlDistancia').textContent = carreraActual.distancia || '250 VARAS';
+          document.getElementById('ctrlVentaja').textContent = `Ventaja: ${carreraActual.ventaja_pactada || 'Parejo'}`;
+
+          // Badge estado
+          const badge = document.getElementById('ctrlBadgeEstado');
+          const est = carreraActual.estado;
+          if (est === 'abierta') {
+            badge.className = 'inline-block bg-emerald-950 border border-emerald-500 text-emerald-400 text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider animate-pulse';
+            badge.textContent = 'APUESTAS ABIERTAS';
+          } else if (est === 'partideros') {
+            badge.className = 'inline-block bg-amber-950 border border-amber-500 text-amber-400 text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider';
+            badge.textContent = 'EN PARTIDEROS';
+          } else if (est === 'en_carrera') {
+            badge.className = 'inline-block bg-red-950 border border-red-500 text-red-400 text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider animate-pulse';
+            badge.textContent = '¡EN CARRERA!';
+            iniciarCronometroEnPantalla(carreraActual.cronometro_iniciado_at);
+          } else if (est === 'foto_finish') {
+            badge.className = 'inline-block bg-purple-950 border border-purple-500 text-purple-300 text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider animate-pulse';
+            badge.textContent = 'FOTO-FINISH EN REVISIÓN';
+            detenerCronometroEnPantalla();
+          } else {
+            badge.className = 'inline-block bg-slate-900 border border-slate-700 text-slate-400 text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider';
+            badge.textContent = est.toUpperCase();
+            detenerCronometroEnPantalla();
+          }
+
+          // Caballo 1
+          document.getElementById('c1CuadraTxt').textContent = carreraActual.q1_nombre || 'CUADRA 1';
+          document.getElementById('c1NombreTxt').textContent = carreraActual.c1_nombre || 'Caballo 1';
+          document.getElementById('c1JineteTxt').textContent = carreraActual.c1_jinete || 'Sin jinete';
+
+          // Caballo 2
+          document.getElementById('c2CuadraTxt').textContent = carreraActual.q2_nombre || 'CUADRA 2';
+          document.getElementById('c2NombreTxt').textContent = carreraActual.c2_nombre || 'Caballo 2';
+          document.getElementById('c2JineteTxt').textContent = carreraActual.c2_jinete || 'Sin jinete';
+
+          // Actualizar modal liquidar datos
+          document.getElementById('liqColC1Cuadra').textContent = carreraActual.q1_nombre || 'CUADRA 1';
+          document.getElementById('liqColC1Nombre').textContent = carreraActual.c1_nombre || 'Caballo 1';
+          document.getElementById('liqColC2Cuadra').textContent = carreraActual.q2_nombre || 'CUADRA 2';
+          document.getElementById('liqColC2Nombre').textContent = carreraActual.c2_nombre || 'Caballo 2';
+        }
+
+        // Bolsas
+        const totalCaz = Number(bolsa?.cazado || 0);
+        document.getElementById('totalCazadoFirme').textContent = `$${totalCaz.toLocaleString('es-MX')} MXN`;
+        document.getElementById('badgeCazadasCount').textContent = cazadas.length;
+
+        // Render Casamientos P2P
+        renderCazadasP2P(cazadas);
+
+      } catch (e) {}
+    }
+
+    function renderCazadasP2P(cazadas) {
+      const c = document.getElementById('listaCazadasContainer');
+      if (!c) return;
+
+      if (!cazadas.length) {
+        c.innerHTML = `<div class="text-center py-6 text-slate-500 text-xs">No hay apuestas cazadas en esta carrera todavía.</div>`;
+        return;
+      }
+
+      c.innerHTML = cazadas.map(cz => `
+        <div class="bg-slate-950 border border-emerald-500/40 rounded-xl p-2.5 text-xs flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-amber-400 font-black">#${cz.folio_1} (${cz.c1_nombre}): $${Number(cz.monto_c1).toLocaleString('es-MX')}</span>
+                <span class="text-slate-500 font-bold">vs</span>
+                <span class="text-blue-400 font-black">#${cz.folio_2} (${cz.c2_nombre}): $${Number(cz.monto_c2).toLocaleString('es-MX')}</span>
+              </div>
+              <span class="text-[10px] text-slate-400 mt-0.5 block">Modalidad: ${cz.tipo_momio || 'Parejo'} · Casada en firme</span>
+            </div>
+          </div>
+          <span class="font-mono text-emerald-400 font-bold text-xs">
+            Bolsa: $${(Number(cz.monto_c1) + Number(cz.monto_c2)).toLocaleString('es-MX')}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    // ─── 4. CRONÓMETRO DIGITAL OFICIAL ───
+    function iniciarCronometroEnPantalla(iniciadoAt) {
+      if (cronometroInterval) return;
+      cronometroStartTime = iniciadoAt ? new Date(iniciadoAt).getTime() : Date.now();
+
+      cronometroInterval = setInterval(() => {
+        const delta = Date.now() - cronometroStartTime;
+        const totalSec = delta / 1000;
+        const min = Math.floor(totalSec / 60);
+        const sec = Math.floor(totalSec % 60);
+        const cent = Math.floor((delta % 1000) / 10);
+
+        const txt = `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}.${String(cent).padStart(2, '0')}`;
+        document.getElementById('ctrlCronometro').textContent = txt;
+      }, 30);
+    }
+
+    function detenerCronometroEnPantalla() {
+      if (cronometroInterval) {
+        clearInterval(cronometroInterval);
+        cronometroInterval = null;
+      }
+    }
+
+    function tomarTiempoCronometro() {
+      const txt = document.getElementById('ctrlCronometro').textContent;
+      const parts = txt.split(':');
+      if (parts.length === 2) {
+        const sec = parseFloat(parts[0]) * 60 + parseFloat(parts[1]);
+        document.getElementById('inputTiempoSegundos').value = sec.toFixed(3);
+      }
+    }
+
+    // ─── 5. ACCIONES DEL JUEZ DE PISTA ───
+    async function ejecutarPasoPista(accion) {
+      if (!currentRace) return alert('No hay una carrera activa.');
+      const token = localStorage.getItem('lb_token');
+
+      try {
+        const resp = await fetch(`/api/v1/carreras/admin/carreras/${currentRace.id}/${accion}`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const json = await resp.json();
+        if (!json.success) throw new Error(json.error || 'Error al cambiar estado.');
+
+        alert(`✅ ${json.mensaje}`);
+        actualizarResumenPista();
+      } catch (err) {
+        alert(`⚠️ ${err.message}`);
+      }
+    }
+
+    async function ejecutarArrancan() {
+      if (!currentRace) return alert('No hay carrera activa.');
+      if (!confirm(`⚠️ ¿CONFIRMAS EL ARRANQUE DE LA CARRERA #${currentRace.numero_carrera}?\n\nAl dar la voz de "¡ARRANCAN!":\n1. Las apuestas se cerrarán en sub-50ms.\n2. Se devolverán automáticamente todas las posturas que no se hayan cazado.\n3. Comenzará el cronómetro oficial.`)) return;
+
+      const token = localStorage.getItem('lb_token');
+      try {
+        const resp = await fetch(`/api/v1/carreras/admin/carreras/${currentRace.id}/cerrar`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const json = await resp.json();
+        if (!json.success) throw new Error(json.error || 'Error al arrancar.');
+
+        alert(`🏁 ${json.mensaje}`);
+        actualizarResumenPista();
+      } catch (err) {
+        alert(`⚠️ ${err.message}`);
+      }
+    }
+
+    // ─── 6. FOTO FINISH & CAPTURA ───
+    function abrirModalFotoFinish() {
+      if (!currentRace) return alert('No hay carrera activa.');
+      document.getElementById('modalFotoFinish').classList.remove('hidden');
+    }
+
+    function cerrarModalFotoFinish() {
+      document.getElementById('modalFotoFinish').classList.add('hidden');
+    }
+
+    function procesarFotoFinish(input) {
+      const file = input.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        fotoFinishBase64 = e.target.result;
+        document.getElementById('imgFotoPreview').src = fotoFinishBase64;
+        document.getElementById('previewFotoWrap').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function subirYTransmitirFotoFinish() {
+      if (!currentRace) return alert('No hay carrera activa.');
+      if (!fotoFinishBase64) return alert('Selecciona o toma una fotografía primero.');
+
+      const token = localStorage.getItem('lb_token');
+      const btn = document.getElementById('btnGuardarFotoFinish');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Subiendo imagen...';
+
+      try {
+        const tiempo = document.getElementById('inputTiempoSegundos').value;
+
+        // Subir foto
+        const resp = await fetch('/api/v1/carreras/admin/upload-foto-finish', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            carreraId: currentRace.id,
+            imageBase64: fotoFinishBase64
+          })
+        });
+        const json = await resp.json();
+        if (!json.success) throw new Error(json.error || 'Error al subir foto-finish.');
+
+        // Cambiar estado a foto-finish
+        await fetch(`/api/v1/carreras/admin/carreras/${currentRace.id}/foto-finish`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            fotoFinishUrl: json.data.url,
+            tiempoSegundos: tiempo
+          })
+        });
+
+        alert('📸 Fotografía de Foto-Finish transmitida en vivo a todos los apostadores.');
+        cerrarModalFotoFinish();
+        actualizarResumenPista();
+      } catch (err) {
+        alert(`⚠️ ${err.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> <span>Subir y Transmitir al Carril</span>';
+      }
+    }
+
+    // ─── 7. LIQUIDACIÓN DE CARRERA (FORMA A 10%) ───
+    function abrirModalLiquidar() {
+      if (!currentRace) return alert('No hay carrera activa.');
+      document.getElementById('modalLiquidar').classList.remove('hidden');
+      seleccionarGanadorPaso(1);
+    }
+
+    function cerrarModalLiquidar() {
+      document.getElementById('modalLiquidar').classList.add('hidden');
+    }
+
+    function seleccionarGanadorPaso(opcion) {
+      ganadorSeleccionado = opcion;
+      const b1 = document.getElementById('btnGanadorC1');
+      const b2 = document.getElementById('btnGanadorC2');
+      const be = document.getElementById('btnGanadorEmpate');
+      const r1 = document.getElementById('liqRadioC1');
+      const r2 = document.getElementById('liqRadioC2');
+      const re = document.getElementById('liqRadioEmpate');
+
+      b1.className = opcion === 1
+        ? 'btn-touch-lg bg-gradient-to-r from-amber-500/30 to-slate-900 border-2 border-amber-400 rounded-xl p-3 flex items-center justify-between text-left transition'
+        : 'btn-touch-lg bg-slate-900 border-2 border-slate-800 rounded-xl p-3 flex items-center justify-between text-left transition';
+      r1.textContent = opcion === 1 ? '✓' : '';
+
+      b2.className = opcion === 2
+        ? 'btn-touch-lg bg-gradient-to-r from-blue-500/30 to-slate-900 border-2 border-blue-400 rounded-xl p-3 flex items-center justify-between text-left transition'
+        : 'btn-touch-lg bg-slate-900 border-2 border-slate-800 rounded-xl p-3 flex items-center justify-between text-left transition';
+      r2.textContent = opcion === 2 ? '✓' : '';
+
+      be.className = opcion === 0
+        ? 'btn-touch bg-slate-800 border-2 border-amber-400 rounded-xl p-2.5 flex items-center justify-between text-left transition'
+        : 'btn-touch bg-slate-900 border-2 border-slate-800 rounded-xl p-2.5 flex items-center justify-between text-left transition';
+      re.textContent = opcion === 0 ? '✓' : '';
+    }
+
+    async function confirmarYEjecutarLiquidacion() {
+      if (!currentRace) return;
+      const esEmpate = (ganadorSeleccionado === 0);
+      const ganadorId = ganadorSeleccionado === 1 ? currentRace.caballo_1_id : currentRace.caballo_2_id;
+      const nombreGanador = ganadorSeleccionado === 1 ? currentRace.c1_nombre : currentRace.c2_nombre;
+
+      const mensajeConfirm = esEmpate
+        ? `¿Confirmas declarar EMPATE (Dead Heat) en la Carrera #${currentRace.numero_carrera}?\n\nSe reembolsará el 100% de los fondos a todos los apostadores con $0 de comisión.`
+        : `¿Confirmas declarar GANADOR OFICIAL a:\n\n🏆 "${nombreGanador}"?\n\nSe pagará el 100% de la postura más el 90% de ganancia neta a los ganadores (Forma A oficial).`;
+
+      if (!confirm(mensajeConfirm)) return;
+
+      const token = localStorage.getItem('lb_token');
+      const btn = document.getElementById('btnEjecutarLiquidacion');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Liquidando saldos...';
+
+      try {
+        const resp = await fetch(`/api/v1/carreras/admin/carreras/${currentRace.id}/liquidar`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            ganadorCaballoId: esEmpate ? null : ganadorId,
+            esEmpate
+          })
+        });
+        const json = await resp.json();
+        if (!json.success) throw new Error(json.error || 'Error al liquidar.');
+
+        alert(`✅ ${json.mensaje}`);
+        cerrarModalLiquidar();
+        actualizarResumenPista();
+        cargarProgramaCarreras();
+      } catch (err) {
+        alert(`⚠️ ${err.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-gavel"></i> <span>Emitir Fallo y Liquidar Saldos</span>';
+      }
+    }
+
+    // ─── 8. PROGRAMA DE CARRERAS Y CATÁLOGO ───
+    function switchControlTab(tab) {
+      ['apuestas', 'carreras', 'cuadras'].forEach(t => {
+        const btn = document.getElementById('tabBtn' + t.charAt(0).toUpperCase() + t.slice(1));
+        const content = document.getElementById('tabContent' + t.charAt(0).toUpperCase() + t.slice(1));
+        if (t === tab) {
+          btn.className = 'btn-touch px-4 rounded-xl font-black text-xs bg-amber-500 text-slate-950 transition flex items-center gap-2 shrink-0';
+          content.classList.remove('hidden');
+        } else {
+          btn.className = 'btn-touch px-4 rounded-xl font-black text-xs text-slate-400 hover:text-white transition flex items-center gap-2 shrink-0';
+          content.classList.add('hidden');
+        }
+      });
+      if (tab === 'carreras') cargarProgramaCarreras();
+    }
+
+    async function cargarCatalogo() {
+      const token = localStorage.getItem('lb_token');
+      if (!token) return;
+
+      try {
+        const resp = await fetch('/api/v1/carreras/admin/catalogo', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const json = await resp.json();
+        if (!json.success || !json.data) return;
+
+        catalogoCuadras = json.data.cuadras || [];
+        catalogoCaballos = json.data.caballos || [];
+
+        // Rellenar selects
+        const sC1 = document.getElementById('ncCaballo1');
+        const sC2 = document.getElementById('ncCaballo2');
+        const sQ = document.getElementById('caballoCuadraSelect');
+
+        if (sC1 && sC2) {
+          const optsCaballos = catalogoCaballos.map(c => `
+            <option value="${c.id}">${c.nombre} (${c.cuadra_nombre} · ${c.jinete || 'Sin jinete'})</option>
+          `).join('');
+          sC1.innerHTML = optsCaballos;
+          sC2.innerHTML = optsCaballos;
+          if (catalogoCaballos.length > 1) sC2.selectedIndex = 1;
+        }
+
+        if (sQ) {
+          sQ.innerHTML = catalogoCuadras.map(q => `
+            <option value="${q.id}">${q.nombre} (${q.ciudad || 'Oficial'})</option>
+          `).join('');
+        }
+
+        // Render directorios
+        renderDirectorios();
+      } catch (e) {}
+    }
+
+    function renderDirectorios() {
+      const dQ = document.getElementById('directorioCuadras');
+      const dC = document.getElementById('directorioCaballos');
+
+      if (dQ) {
+        dQ.innerHTML = catalogoCuadras.map(q => `
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 flex justify-between items-center">
+            <div>
+              <strong class="text-white block">${q.nombre}</strong>
+              <span class="text-slate-400 text-[11px]">Propietario: ${q.propietario || 'No especificado'} · ${q.ciudad || ''}</span>
+            </div>
+            <span class="text-[10px] bg-slate-900 text-amber-400 font-bold px-2 py-0.5 rounded border border-slate-800">${q.colores || 'Colores N/D'}</span>
+          </div>
+        `).join('') || '<div class="text-slate-500 py-3 text-center">Sin cuadras registradas.</div>';
+      }
+
+      if (dC) {
+        dC.innerHTML = catalogoCaballos.map(c => `
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 flex justify-between items-center">
+            <div>
+              <strong class="text-white block">${c.nombre} <span class="text-slate-400 font-normal">(${c.apodo || ''})</span></strong>
+              <span class="text-slate-400 text-[11px]">Cuadra: ${c.cuadra_nombre} · Jinete: ${c.jinete || 'N/D'}</span>
+            </div>
+            <span class="text-[10px] bg-slate-900 text-blue-400 font-bold px-2 py-0.5 rounded border border-slate-800">${c.chaquetilla || 'Chaquetilla N/D'}</span>
+          </div>
+        `).join('') || '<div class="text-slate-500 py-3 text-center">Sin caballos registrados.</div>';
+      }
+    }
+
+    async function cargarProgramaCarreras() {
+      try {
+        const resp = await fetch('/api/v1/carreras/estado');
+        const json = await resp.json();
+        if (!json.success || !json.data) return;
+
+        const carreras = json.data.carreras || [];
+        const c = document.getElementById('listaCarrerasPrograma');
+        if (!c) return;
+
+        if (!carreras.length) {
+          c.innerHTML = `<div class="text-center py-6 text-slate-500 text-xs">No hay carreras programadas. Presiona "+ Programar Nueva Carrera".</div>`;
+          return;
+        }
+
+        c.innerHTML = carreras.map(cr => `
+          <div class="bg-slate-950 border ${cr.id === currentRace?.id ? 'border-amber-500/60 shadow-lg' : 'border-slate-800'} rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="bg-amber-500 text-slate-950 font-black px-2 py-0.5 rounded">#${cr.numero_carrera}</span>
+                <span class="text-white font-black text-sm">${cr.nombre_carrera || 'Carrera Parejera'}</span>
+                <span class="text-amber-400 font-bold text-xs">${cr.distancia || '250 Varas'} · ${cr.ventaja_pactada || 'Parejo'}</span>
+              </div>
+              <div class="text-slate-300 mt-1 font-semibold">
+                🏇 <span class="text-amber-400 font-bold">${cr.c1_nombre}</span> (${cr.q1_nombre})
+                <span class="text-slate-500">vs</span>
+                🏇 <span class="text-blue-400 font-bold">${cr.c2_nombre}</span> (${cr.q2_nombre})
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-black uppercase px-2.5 py-1 rounded-full ${cr.estado === 'abierta' ? 'bg-emerald-950 text-emerald-400 border border-emerald-500/50' : 'bg-slate-900 text-slate-400'}">
+                ${cr.estado}
+              </span>
+              ${cr.id !== currentRace?.id ? `
+                <button onclick="activarCarreraEnPista(${cr.id})" class="btn-touch px-3 bg-slate-900 hover:bg-slate-800 border border-amber-500/40 text-amber-400 font-bold rounded-xl text-xs">
+                  Activar en Pista
+                </button>
+              ` : `
+                <span class="text-emerald-400 font-black text-xs flex items-center gap-1">
+                  <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> Activa
+                </span>
+              `}
+            </div>
+          </div>
+        `).join('');
+
+      } catch (e) {}
+    }
+
+    async function activarCarreraEnPista(carreraId) {
+      if (!confirm('¿Deseas activar esta carrera como la carrera principal en pista y sala de apuestas?')) return;
+      const token = localStorage.getItem('lb_token');
+
+      try {
+        const resp = await fetch(`/api/v1/carreras/admin/carreras/${carreraId}/activar`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const json = await resp.json();
+        if (!json.success) throw new Error(json.error || 'Error al activar carrera.');
+
+        alert(`✅ ${json.mensaje}`);
+        actualizarResumenPista();
+        cargarProgramaCarreras();
+      } catch (err) {
+        alert(`⚠️ ${err.message}`);
+      }
+    }
+
+    // Modales formularios
+    function abrirModalNuevaCarrera() { document.getElementById('modalNuevaCarrera').classList.remove('hidden'); }
+    function cerrarModalNuevaCarrera() { document.getElementById('modalNuevaCarrera').classList.add('hidden'); }
+
+    function abrirModalNuevaCuadra() { document.getElementById('modalNuevaCuadra').classList.remove('hidden'); }
+    function cerrarModalNuevaCuadra() { document.getElementById('modalNuevaCuadra').classList.add('hidden'); }
+
+    function abrirModalNuevoCaballo() { document.getElementById('modalNuevoCaballo').classList.remove('hidden'); }
+    function cerrarModalNuevoCaballo() { document.getElementById('modalNuevoCaballo').classList.add('hidden'); }
+
+    async function guardarNuevaCarrera(e) {
+      e.preventDefault();
+      const token = localStorage.getItem('lb_token');
+      const body = {
+        numeroCarrera: document.getElementById('ncNum').value,
+        distancia: document.getElementById('ncDistancia').value,
+        nombreCarrera: document.getElementById('ncNombre').value,
+        ventajaPactada: document.getElementById('ncVentaja').value,
+        caballo1Id: document.getElementById('ncCaballo1').value,
+        caballo2Id: document.getElementById('ncCaballo2').value
+      };
+
+      try {
+        const resp = await fetch('/api/v1/carreras/admin/carreras/crear', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+          body: JSON.stringify(body)
+        });
+        const json = await resp.json();
+        if (!json.success) throw new Error(json.error || 'Error al programar.');
+
+        alert(`✅ ${json.mensaje}`);
+        cerrarModalNuevaCarrera();
+        actualizarResumenPista();
+        cargarProgramaCarreras();
+      } catch (err) {
+        alert(`⚠️ ${err.message}`);
+      }
+    }
+
+    async function guardarNuevaCuadra(e) {
+      e.preventDefault();
+      const token = localStorage.getItem('lb_token');
+      const body = {
+        nombre: document.getElementById('cuadraNombreInput').value,
+        propietario: document.getElementById('cuadraPropietarioInput').value,
+        colores: document.getElementById('cuadraColoresInput').value,
+        ciudad: document.getElementById('cuadraCiudadInput').value
+      };
+
+      try {
+        const resp = await fetch('/api/v1/carreras/admin/cuadras/crear', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+          body: JSON.stringify(body)
+        });
+        const json = await resp.json();
+        if (!json.success) throw new Error(json.error || 'Error al guardar cuadra.');
+
+        alert(`✅ ${json.mensaje}`);
+        cerrarModalNuevaCuadra();
+        cargarCatalogo();
+      } catch (err) {
+        alert(`⚠️ ${err.message}`);
+      }
+    }
+
+    async function guardarNuevoCaballo(e) {
+      e.preventDefault();
+      const token = localStorage.getItem('lb_token');
+      const body = {
+        cuadraId: document.getElementById('caballoCuadraSelect').value,
+        nombre: document.getElementById('caballoNombreInput').value,
+        apodo: document.getElementById('caballoApodoInput').value,
+        jinete: document.getElementById('caballoJineteInput').value,
+        chaquetilla: document.getElementById('caballoChaquetillaInput').value
+      };
+
+      try {
+        const resp = await fetch('/api/v1/carreras/admin/caballos/crear', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+          body: JSON.stringify(body)
+        });
+        const json = await resp.json();
+        if (!json.success) throw new Error(json.error || 'Error al guardar caballo.');
+
+        alert(`✅ ${json.mensaje}`);
+        cerrarModalNuevoCaballo();
+        cargarCatalogo();
+      } catch (err) {
+        alert(`⚠️ ${err.message}`);
+      }
+    }
+
+    // ─── 8. GESTIÓN DE TRANSMISIÓN Y MODAL LARIX BROADCASTER ───
+    function escapeHtml(str) {
+      if (str == null) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function copyTextToClipboard(text, label = 'Texto') {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => {
+          mostrarToast(`📋 ${label} copiado al portapapeles`);
+        }).catch(() => fallbackCopy(text, label));
+      } else {
+        fallbackCopy(text, label);
+      }
+    }
+
+    function fallbackCopy(text, label) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand('copy');
+        mostrarToast(`📋 ${label} copiado`);
+      } catch (e) {
+        prompt(`Copia el valor manualmente:`, text);
+      }
+      document.body.removeChild(ta);
+    }
+
+    function mostrarToast(mensaje) {
+      let toast = document.getElementById('gpToastNotification');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'gpToastNotification';
+        toast.className = 'fixed bottom-5 right-5 z-[99999] bg-slate-900 border border-amber-500/60 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl shadow-2xl transition-all duration-300 transform translate-y-10 opacity-0 pointer-events-none flex items-center gap-2';
+        document.body.appendChild(toast);
+      }
+      toast.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400"></i> <span>${escapeHtml(mensaje)}</span>`;
+      toast.classList.remove('translate-y-10', 'opacity-0');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.classList.add('translate-y-10', 'opacity-0');
+      }, 2600);
+    }
+
+    function renderModalLarixCards() {
+      const container = document.getElementById('larixCardsContainer');
+      if (!container) return;
+
+      const camaras = [
+        {
+          id: 1,
+          nombre: 'Cámara 1: Meta y Foto-Finish (Línea de Sentencia)',
+          tag: '🏟️ META & FOTO-FINISH (PRINCIPAL)',
+          badgeColor: 'border-amber-500/40 bg-amber-500/10 text-amber-300',
+          stream_key: 'carril1',
+          desc: 'Señal oficial para veredicto de meta, jueces y cronómetro en centésimas.'
+        },
+        {
+          id: 2,
+          nombre: 'Cámara 2: Partideros y Trampa de Salida (Cajones)',
+          tag: '🚪 PARTIDEROS Y CAJONES (SALIDA)',
+          badgeColor: 'border-sky-500/40 bg-sky-500/10 text-sky-300',
+          stream_key: 'carril2',
+          desc: 'Supervisión de puertas de salida, colocación y brinco parejo de los caballos.'
+        }
+      ];
+
+      container.innerHTML = camaras.map((c, idx) => {
+        const streamKey = c.stream_key;
+        const srtUrl = `srt://live.genesispro.vip:9999?streamid=default/live/${streamKey}&latency=200000`;
+        const rtmpUrl = `rtmp://live.genesispro.vip:1935/live/${streamKey}`;
+        const isOnline = activeOmeStreams.includes(streamKey);
+
+        const statusPill = isOnline
+          ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-950 border border-emerald-500 text-emerald-400 text-[10px] font-black"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span> 🟢 SEÑAL ACTIVA EN VIVO</span>`
+          : `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-400 text-[10px] font-bold">⚪ EN ESPERA DE LARIX</span>`;
+
+        return `
+          <div class="bg-slate-950/80 border-2 ${idx === 0 ? 'border-amber-500/40' : 'border-sky-500/40'} rounded-2xl p-4 shadow-xl flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
+                <span class="text-[10px] font-black px-2 py-0.5 rounded border ${c.badgeColor} uppercase tracking-wider">${c.tag}</span>
+                ${statusPill}
+              </div>
+
+              <h4 class="font-bold text-sm text-white mb-1 flex items-center gap-1.5">
+                <i class="fa-solid fa-video text-xs ${idx === 0 ? 'text-amber-400' : 'text-sky-400'}"></i>
+                <span>${escapeHtml(c.nombre)}</span>
+              </h4>
+              <p class="text-[11px] text-slate-400 mb-3">${escapeHtml(c.desc)}</p>
+
+              <!-- BLOQUE ESCANEO QR -->
+              <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 mb-3 flex items-center gap-3">
+                <div id="larixQR_${idx}" class="bg-white p-1.5 rounded-xl shrink-0 cursor-pointer shadow-md hover:scale-105 transition transform" onclick="abrirZoomQR(${idx})" title="Toca para Agrandar QR en Pantalla Gigante"></div>
+                <div class="flex-1 min-w-0">
+                  <div class="text-[11px] font-black text-amber-300 mb-0.5 flex items-center gap-1">
+                    <i class="fa-solid fa-qrcode"></i>
+                    <span>Escanear con Larix / Celular</span>
+                  </div>
+                  <p class="text-[10px] text-slate-400 mb-2 leading-tight">Apunta con la app para autoconfigurar sin escribir.</p>
+                  <div class="flex gap-1.5 flex-wrap">
+                    <button type="button" onclick="abrirZoomQR(${idx})" class="px-2 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[10px] flex items-center gap-1 shadow transition">
+                      <i class="fa-solid fa-magnifying-glass-plus"></i>
+                      <span>Agrandar QR</span>
+                    </button>
+                    <button type="button" onclick="compartirLarixWhatsApp(${idx})" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black text-[10px] flex items-center gap-1 shadow transition">
+                      <i class="fa-brands fa-whatsapp"></i>
+                      <span>WhatsApp</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SRT (RECOMENDADO) -->
+              <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-3 mb-2.5">
+                <div class="flex items-center justify-between gap-1 mb-1.5">
+                  <span class="text-[11px] font-black text-sky-400 flex items-center gap-1">
+                    <i class="fa-solid fa-bolt text-yellow-400"></i>
+                    <span>SRT (Recomendado - Baja Latencia)</span>
+                  </span>
+                  <button type="button" onclick="copyTextToClipboard('${srtUrl}', 'URL SRT Completa ${escapeHtml(c.stream_key)}')" class="px-2 py-0.5 rounded bg-sky-600 hover:bg-sky-500 text-white text-[10px] font-bold shadow">
+                    📋 Copiar URL
+                  </button>
+                </div>
+                <div class="font-mono text-[10.5px] text-slate-300 bg-slate-950/80 p-2 rounded border border-slate-800 break-all select-all mb-2">
+                  ${srtUrl}
+                </div>
+                
+                <div class="bg-slate-950/50 rounded-lg p-2 text-[10px] space-y-1 text-slate-400">
+                  <div class="flex justify-between items-center">
+                    <span>URL Base: <code class="text-sky-300 font-mono">srt://live.genesispro.vip:9999</code></span>
+                    <button type="button" onclick="copyTextToClipboard('srt://live.genesispro.vip:9999', 'URL Base SRT')" class="text-sky-400 hover:underline">Copiar</button>
+                  </div>
+                  <div class="flex justify-between items-center">
+                    <span>Stream ID: <code class="text-amber-300 font-mono font-bold">default/live/${escapeHtml(streamKey)}</code></span>
+                    <button type="button" onclick="copyTextToClipboard('default/live/${streamKey}', 'Stream ID')" class="text-amber-400 hover:underline">Copiar</button>
+                  </div>
+                  <div class="text-[9.5px] text-slate-400 pt-1 border-t border-slate-800">
+                    Modo: <b class="text-white">Caller</b> · Latencia: <b class="text-white">200 ms</b> · Passphrase: <span class="text-red-400 font-bold">DEJAR VACÍO</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- RTMP (OBS / ALTERNATIVO) -->
+              <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-3">
+                <div class="flex items-center justify-between gap-1 mb-1">
+                  <span class="text-[11px] font-black text-amber-400 flex items-center gap-1">
+                    <i class="fa-solid fa-desktop"></i>
+                    <span>RTMP (Estándar OBS / Alternativo)</span>
+                  </span>
+                  <button type="button" onclick="copyTextToClipboard('${rtmpUrl}', 'URL RTMP ${escapeHtml(c.stream_key)}')" class="px-2 py-0.5 rounded bg-amber-600 hover:bg-amber-500 text-white text-[10px] font-bold shadow">
+                    📋 Copiar
+                  </button>
+                </div>
+                <div class="font-mono text-[10.5px] text-slate-300 bg-slate-950/80 p-2 rounded border border-slate-800 break-all select-all mb-1">
+                  ${rtmpUrl}
+                </div>
+                <div class="text-[10px] text-slate-400">
+                  Servidor: <code class="text-white font-mono">rtmp://live.genesispro.vip:1935/live</code> · Clave: <code class="text-amber-300 font-mono font-bold">${escapeHtml(streamKey)}</code>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Generar QRs con retardo para asegurar que el DOM existe
+      setTimeout(() => {
+        camaras.forEach((c, idx) => {
+          const el = document.getElementById(`larixQR_${idx}`);
+          if (el && window.QRCode) {
+            el.innerHTML = '';
+            const srtUrl = `srt://live.genesispro.vip:9999?streamid=default/live/${c.stream_key}&latency=200000`;
+            new QRCode(el, {
+              text: srtUrl,
+              width: 76,
+              height: 76,
+              colorDark: "#000000",
+              colorLight: "#ffffff",
+              correctLevel: QRCode.CorrectLevel.M
+            });
+          }
+        });
+      }, 50);
+    }
+
+    function abrirModalLarix() {
+      const m = document.getElementById('modalLarix');
+      if (m) {
+        renderModalLarixCards();
+        m.classList.remove('hidden');
+      }
+    }
+    function cerrarModalLarix() {
+      const m = document.getElementById('modalLarix');
+      if (m) m.classList.add('hidden');
+    }
+
+    function abrirZoomQR(idx) {
+      const camaras = [
+        {
+          id: 1,
+          nombre: 'Cámara 1: Meta y Foto-Finish',
+          tag: '🏟️ META & FOTO-FINISH (LÍNEA DE SENTENCIA)',
+          stream_key: 'carril1',
+          anillo: 'anillo1'
+        },
+        {
+          id: 2,
+          nombre: 'Cámara 2: Partideros y Trampa de Salida',
+          tag: '🚪 PARTIDEROS Y CAJONES (SALIDA)',
+          stream_key: 'carril2',
+          anillo: 'anillo2'
+        }
+      ];
+
+      const cam = camaras[idx] || camaras[0];
+      currentZoomCamData = cam;
+
+      const srtUrl = `srt://live.genesispro.vip:9999?streamid=default/live/${cam.stream_key}&latency=200000`;
+
+      document.getElementById('zoomQRTitle').textContent = `🔍 ${cam.nombre}`;
+      document.getElementById('zoomQRBadgeWrap').innerHTML = `
+        <span class="inline-block bg-amber-500/20 border border-amber-500/40 text-amber-300 font-extrabold text-[11px] px-3 py-1 rounded-full uppercase tracking-wider">
+          ${cam.tag}
+        </span>
+      `;
+      document.getElementById('zoomQRStreamId').textContent = `default/live/${cam.stream_key}`;
+
+      const container = document.getElementById('zoomQRContainer');
+      if (container && window.QRCode) {
+        container.innerHTML = '';
+        new QRCode(container, {
+          text: srtUrl,
+          width: 275,
+          height: 275,
+          colorDark: "#000000",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.H
+        });
+      }
+
+      const m = document.getElementById('modalZoomQR');
+      if (m) m.classList.remove('hidden');
+    }
+
+    function cerrarZoomQR() {
+      const m = document.getElementById('modalZoomQR');
+      if (m) m.classList.add('hidden');
+      currentZoomCamData = null;
+    }
+
+    function copyZoomQRStreamId() {
+      if (!currentZoomCamData) return;
+      copyTextToClipboard(`default/live/${currentZoomCamData.stream_key}`, 'Stream ID');
+    }
+
+    function copyZoomQRUrl() {
+      copyTextToClipboard('srt://live.genesispro.vip:9999', 'URL Base SRT');
+    }
+
+    function shareZoomQRWhatsApp() {
+      if (!currentZoomCamData) return;
+      const cam = currentZoomCamData;
+      const srtUrl = `srt://live.genesispro.vip:9999?streamid=default/live/${cam.stream_key}&latency=200000`;
+      const rtmpUrl = `rtmp://live.genesispro.vip:1935/live/${cam.stream_key}`;
+
+      const text = `🐎 *GENESISPRO CARRILES · DATOS DE TRANSMISIÓN LARIX*\n\n` +
+        `📹 *Cámara:* ${cam.nombre} (${cam.tag})\n` +
+        `🏟️ *Evento:* ${currentEvent?.nombre || 'Gran Derby de Carriles'}\n\n` +
+        `⚡ *CONFIGURACIÓN SRT (RECOMENDADO):*\n` +
+        `• URL Base: srt://live.genesispro.vip:9999\n` +
+        `• Stream ID: default/live/${cam.stream_key}\n` +
+        `• Modo: Caller | Puerto: 9999\n` +
+        `• Latencia: 200 ms\n` +
+        `• Contraseña: (DEJAR EN BLANCO / VACÍO)\n` +
+        `• URL Completa: ${srtUrl}\n\n` +
+        `📺 *CONFIGURACIÓN RTMP (OBS / ALTERNATIVO):*\n` +
+        `• Servidor: rtmp://live.genesispro.vip:1935/live\n` +
+        `• Clave: ${cam.stream_key}\n\n` +
+        `⚙️ *AJUSTES DE VIDEO (EVITA PANTALLA VERDE EN IPHONE):*\n` +
+        `• Códec: H.264 | FPS: 30 fps constantes\n` +
+        `• Keyframe: 1 segundo (30 frames)\n` +
+        `• B-frames: 0 (Cero / Desactivado)\n` +
+        `• Bitrate: 2500 - 3000 Kbps (Adaptativo)`;
+
+      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
+    }
+
+    function compartirLarixWhatsApp(idx) {
+      const camaras = [
+        {
+          id: 1,
+          nombre: 'Cámara 1: Meta y Foto-Finish',
+          tag: '🏟️ META & FOTO-FINISH (LÍNEA DE SENTENCIA)',
+          stream_key: 'carril1',
+          anillo: 'anillo1'
+        },
+        {
+          id: 2,
+          nombre: 'Cámara 2: Partideros y Salida',
+          tag: '🚪 PARTIDEROS Y CAJONES (SALIDA)',
+          stream_key: 'carril2',
+          anillo: 'anillo2'
+        }
+      ];
+      currentZoomCamData = camaras[idx] || camaras[0];
+      shareZoomQRWhatsApp();
+    }
+
+    // ─── 9. MONITOR DE RETORNO Y PANTALLA STREAMING DEL JUEZ DE PISTA ───
+    let judgeActiveKey = 'carril1';
+    let judgeStreamWs = null;
+    let judgeStreamPc = null;
+    let judgeStreamSeq = 0;
+    let judgeStreamRetryTimer = null;
+
+    function cleanupJudgeStream() {
+      if (judgeStreamRetryTimer) {
+        clearTimeout(judgeStreamRetryTimer);
+        judgeStreamRetryTimer = null;
+      }
+      if (judgeStreamPc) {
+        try { judgeStreamPc.close(); } catch (e) {}
+        judgeStreamPc = null;
+      }
+      if (judgeStreamWs) {
+        try { judgeStreamWs.close(); } catch (e) {}
+        judgeStreamWs = null;
+      }
+      const video = document.getElementById('judgeVideo');
+      if (video && video.srcObject) {
+        try {
+          const tracks = video.srcObject.getTracks ? video.srcObject.getTracks() : [];
+          tracks.forEach(t => { try { t.stop(); } catch (e) {} });
+        } catch (e) {}
+        video.srcObject = null;
+      }
+    }
+
+    async function connectJudgeStream(silent = false) {
+      const mySeq = ++judgeStreamSeq;
+      cleanupJudgeStream();
+
+      const poster = document.getElementById('judgeVideoPoster');
+      const liveBadge = document.getElementById('judgeLiveBadge');
+      const liveDot = document.getElementById('judgeLiveDot');
+      const liveText = document.getElementById('judgeLiveText');
+      const video = document.getElementById('judgeVideo');
+
+      const token = localStorage.getItem('lb_token') || localStorage.getItem('lb_operator_token');
+      if (!token) return;
+
+      try {
+        const res = await fetch(`/api/v1/live-betting/admin/stream-token?key=${encodeURIComponent(judgeActiveKey)}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const json = await res.json();
+        if (!json.success || !json.data || !json.data.wsUrl) {
+          if (poster) poster.style.display = 'flex';
+          if (liveDot) liveDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+          if (liveText) liveText.textContent = 'SIN SEÑAL';
+          judgeStreamRetryTimer = setTimeout(() => connectJudgeStream(true), 4000);
+          return;
+        }
+
+        const wsUrl = json.data.wsUrl;
+        const wsInstance = new WebSocket(wsUrl);
+        judgeStreamWs = wsInstance;
+
+        wsInstance.onopen = () => {
+          if (mySeq !== judgeStreamSeq) return;
+          wsInstance.send(JSON.stringify({ command: 'request_offer' }));
+        };
+
+        wsInstance.onmessage = async (evt) => {
+          if (mySeq !== judgeStreamSeq) return;
+          let msg;
+          try { msg = JSON.parse(evt.data); } catch (e) { return; }
+
+          if (msg.error || (msg.code && msg.code >= 400)) {
+            cleanupJudgeStream();
+            if (poster) poster.style.display = 'flex';
+            if (liveDot) liveDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+            if (liveText) liveText.textContent = 'SIN SEÑAL';
+            judgeStreamRetryTimer = setTimeout(() => connectJudgeStream(true), 4000);
+            return;
+          }
+
+          if (msg.command === 'offer') {
+            const pc = new RTCPeerConnection({
+              iceServers: msg.ice_servers || [{ urls: 'stun:stun.l.google.com:19302' }]
+            });
+            judgeStreamPc = pc;
+
+            const mediaStream = new MediaStream();
+            video.srcObject = mediaStream;
+
+            pc.ontrack = (e) => {
+              if (mySeq !== judgeStreamSeq) return;
+              mediaStream.addTrack(e.track);
+              if (e.track.kind === 'video') {
+                video.play().catch(() => {});
+                if (poster) poster.style.display = 'none';
+                if (liveDot) liveDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+                if (liveText) liveText.textContent = 'EN VIVO';
+                if (liveBadge) liveBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-950 border border-emerald-500 text-emerald-400 text-[10.5px] font-black shadow-sm';
+              }
+            };
+
+            pc.onicecandidate = (e) => {
+              if (mySeq !== judgeStreamSeq) return;
+              if (e.candidate && wsInstance.readyState === WebSocket.OPEN) {
+                wsInstance.send(JSON.stringify({
+                  command: 'candidate',
+                  id: msg.id,
+                  peer_id: msg.peer_id,
+                  candidates: [e.candidate]
+                }));
+              }
+            };
+
+            pc.onconnectionstatechange = () => {
+              if (mySeq !== judgeStreamSeq) return;
+              if (pc.connectionState === 'connected') {
+                if (poster) poster.style.display = 'none';
+                if (liveDot) liveDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+                if (liveText) liveText.textContent = 'EN VIVO';
+                if (liveBadge) liveBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-950 border border-emerald-500 text-emerald-400 text-[10.5px] font-black shadow-sm';
+              } else if (['failed', 'disconnected', 'closed'].includes(pc.connectionState)) {
+                if (poster) poster.style.display = 'flex';
+                if (liveDot) liveDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+                if (liveText) liveText.textContent = 'RECONECTANDO...';
+                if (liveBadge) liveBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-400 text-[10.5px] font-bold';
+                cleanupJudgeStream();
+                judgeStreamRetryTimer = setTimeout(() => connectJudgeStream(true), 3000);
+              }
+            };
+
+            await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+            if (msg.candidates) {
+              for (const c of msg.candidates) {
+                try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch (e) {}
+              }
+            }
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+
+            if (wsInstance.readyState === WebSocket.OPEN) {
+              wsInstance.send(JSON.stringify({
+                command: 'answer',
+                id: msg.id,
+                peer_id: msg.peer_id,
+                sdp: pc.localDescription
+              }));
+            }
+          }
+        };
+
+        wsInstance.onerror = () => {
+          cleanupJudgeStream();
+          if (poster) poster.style.display = 'flex';
+          judgeStreamRetryTimer = setTimeout(() => connectJudgeStream(true), 4000);
+        };
+      } catch (err) {
+        cleanupJudgeStream();
+        if (poster) poster.style.display = 'flex';
+        judgeStreamRetryTimer = setTimeout(() => connectJudgeStream(true), 4000);
+      }
+    }
+
+    function cambiarCamaraJuez(camKey) {
+      judgeActiveKey = camKey;
+      const btnMeta = document.getElementById('btnCamAngleMeta');
+      const btnSalida = document.getElementById('btnCamAnglePartideros');
+      const hudTag = document.getElementById('hudJudgeCamTag');
+      const posterMsg = document.getElementById('judgePosterMsg');
+
+      if (camKey === 'carril1') {
+        if (btnMeta) btnMeta.className = 'px-2.5 py-1 rounded-lg text-xs font-black transition bg-amber-500 text-slate-950 shadow';
+        if (btnSalida) btnSalida.className = 'px-2.5 py-1 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+        if (hudTag) hudTag.textContent = 'META & FOTO-FINISH (carril1)';
+        if (posterMsg) posterMsg.innerHTML = 'Esperando señal de transmisión en <b class="text-amber-300">Cámara 1 (Meta y Foto-Finish)</b>';
+      } else {
+        if (btnMeta) btnMeta.className = 'px-2.5 py-1 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+        if (btnSalida) btnSalida.className = 'px-2.5 py-1 rounded-lg text-xs font-black transition bg-sky-500 text-white shadow';
+        if (hudTag) hudTag.textContent = 'PARTIDEROS & CAJONES (carril2)';
+        if (posterMsg) posterMsg.innerHTML = 'Esperando señal de transmisión en <b class="text-sky-300">Cámara 2 (Partideros y Salida)</b>';
+      }
+
+      connectJudgeStream();
+    }
+
+    function toggleJudgeAudio() {
+      const video = document.getElementById('judgeVideo');
+      const icon = document.getElementById('judgeAudioIcon');
+      if (!video) return;
+      video.muted = !video.muted;
+      if (icon) {
+        icon.className = video.muted ? 'fa-solid fa-volume-xmark text-slate-400' : 'fa-solid fa-volume-high text-emerald-400';
+      }
+    }
+
+    function toggleFullscreenJudge() {
+      const wrap = document.getElementById('judgeVideoWrap');
+      if (!wrap) return;
+      if (!document.fullscreenElement) {
+        wrap.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+  </script>
+</body>
+</html>

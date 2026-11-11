@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>GenesisPro Carreras · Portal Oficial</title>
+  <meta name="theme-color" content="#070a13">
+  <link rel="icon" type="image/png" href="/carreras/logo-carreras.png">
+  <script src="/palenque/tailwind.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Montserrat:wght@400;500;600;700;800;900&display=swap');
+    body { background-color: #070a13; color: #f8fafc; font-family: 'Montserrat', sans-serif; }
+    .font-cinzel { font-family: 'Cinzel', serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between items-center p-4">
+  
+  <header class="w-full max-w-5xl flex items-center justify-between py-4 border-b border-amber-500/20">
+    <div class="flex items-center gap-2.5">
+      <img src="/carreras/logo-carreras.png" alt="GenesisPro Carriles" class="w-11 h-11 object-contain drop-shadow-[0_2px_10px_rgba(245,158,11,0.55)]">
+      <div>
+        <h1 class="font-cinzel font-black text-amber-400 text-lg tracking-wider">GENESIS<span class="text-white">PRO</span></h1>
+        <p class="text-[10px] text-slate-400 uppercase tracking-widest">Portal Oficial de Carriles y Carreras</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <a href="/palenque/live" class="text-xs text-slate-400 hover:text-white px-3 py-1.5 rounded-xl border border-slate-800 transition">
+        🐓 Palenque Live
+      </a>
+    </div>
+  </header>
+
+  <main class="max-w-lg w-full text-center py-10 px-6 my-auto">
+    <!-- Hero Golden Horse Logo -->
+    <div class="relative inline-block mb-6">
+      <div class="absolute -inset-4 rounded-full bg-amber-500/15 blur-xl"></div>
+      <img src="/carreras/logo-carreras.png" alt="GenesisPro Carreras Parejeras" class="w-40 h-40 sm:w-48 sm:h-48 object-contain mx-auto relative drop-shadow-[0_0_30px_rgba(245,158,11,0.6)] transition transform hover:scale-105 duration-300">
+    </div>
+
+    <h2 class="font-cinzel font-black text-2xl sm:text-3xl text-amber-400 mb-2 tracking-wide">GENESISPRO CARRILES</h2>
+    <p class="text-xs sm:text-sm text-slate-400 mb-8 leading-relaxed">
+      Portal central en preparación. La sala oficial de apuestas parejeras y transmisión en vivo se encuentra disponible en:
+    </p>
+
+    <a href="/carreras/live" class="w-full inline-flex items-center justify-center gap-3 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-sm py-4 px-6 rounded-2xl shadow-xl shadow-amber-500/25 transition transform active:scale-95 uppercase tracking-wider">
+      <i class="fa-solid fa-play"></i>
+      <span>Entrar a la Transmisión en Vivo</span>
+      <i class="fa-solid fa-arrow-right"></i>
+    </a>
+
+    <div class="mt-6 flex items-center justify-center gap-2 text-xs text-slate-500">
+      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+      <span>Sala en Vivo: <strong class="text-slate-300 font-mono">/carreras/live</strong></span>
+    </div>
+  </main>
+
+  <footer class="w-full max-w-5xl py-4 border-t border-slate-900 text-center text-xs text-slate-600">
+    GenesisPro VIP &copy; 2026 · Todos los derechos reservados.
+  </footer>
+
+</body>
+</html>

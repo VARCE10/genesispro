@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="description" content="Descarga GenesisPro — Transmite y gestiona tus eventos gallísticos en vivo desde tu Android." />
+  <meta name="theme-color" content="#0F172A" />
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="Descarga GenesisPro" />
+  <meta property="og:description" content="Transmite y gestiona tus eventos gallísticos en vivo." />
+  <meta property="og:image" content="https://genesispro.vip/logo.png" />
+  <meta property="og:url" content="https://genesispro.vip/app" />
+  <meta property="og:type" content="website" />
+
+  <title>Descarga GenesisPro</title>
+
+  <link rel="icon" type="image/png" href="/logo.png" />
+
+  <!-- QR Code library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;
+      background: linear-gradient(180deg, #0F172A 0%, #1E293B 60%, #0F172A 100%);
+      color: #E2E8F0;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+      flex: 1;
+    }
+
+    /* Hero */
+    .hero {
+      text-align: center;
+      padding: 32px 8px 24px;
+    }
+
+    .hero-logo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 18px;
+    }
+
+    .hero-logo-icon {
+      width: 200px;
+      height: 200px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 0 32px rgba(245,158,11,.35)) drop-shadow(0 6px 18px rgba(0,0,0,.55));
+    }
+
+    .hero-logo-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .hero h1 {
+      font-size: 36px;
+      font-weight: 800;
+      margin: 0;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #10B981, #F59E0B);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: transparent;
+    }
+
+    .hero p.subtitle {
+      margin: 14px auto 0;
+      max-width: 520px;
+      color: #94A3B8;
+      font-size: 17px;
+    }
+
+    /* Card */
+    .card {
+      background: rgba(30, 41, 59, 0.75);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: 20px;
+      padding: 28px 24px;
+      margin-top: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+
+    .card.download {
+      text-align: center;
+    }
+
+    .download-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+      max-width: 420px;
+      padding: 18px 24px;
+      background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+      color: #fff;
+      font-size: 17px;
+      font-weight: 700;
+      text-decoration: none;
+      border-radius: 14px;
+      border: none;
+      box-shadow: 0 10px 30px rgba(16, 185, 129, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .download-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 38px rgba(16, 185, 129, 0.45);
+    }
+
+    .download-btn:active {
+      transform: translateY(0);
+    }
+
+    .download-btn svg {
+      width: 26px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .version-text {
+      margin-top: 12px;
+      font-size: 14px;
+      color: #94A3B8;
+    }
+
+    /* QR */
+    .qr-wrap {
+      margin-top: 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    #qrcode {
+      background: #fff;
+      padding: 14px;
+      border-radius: 14px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+      width: 200px;
+      height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #qrcode img, #qrcode canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .qr-label {
+      color: #94A3B8;
+      font-size: 14px;
+    }
+
+    /* Instructions */
+    .card h2 {
+      margin: 0 0 18px;
+      font-size: 20px;
+      font-weight: 700;
+      color: #F1F5F9;
+    }
+
+    .steps {
+      list-style: none;
+      counter-reset: step;
+      padding: 0;
+      margin: 0;
+    }
+
+    .steps li {
+      counter-increment: step;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+      font-size: 15px;
+      color: #CBD5E1;
+    }
+
+    .steps li:last-child {
+      border-bottom: none;
+    }
+
+    .steps li::before {
+      content: counter(step);
+      flex-shrink: 0;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(99, 102, 241, 0.15);
+      color: #818CF8;
+      font-weight: 700;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Register section */
+    .register-card {
+      text-align: center;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.08), rgba(99, 102, 241, 0.08));
+      border: 1px solid rgba(245, 158, 11, 0.2);
+    }
+
+    .register-card h2 {
+      margin-bottom: 8px;
+    }
+
+    .register-card .muted {
+      color: #94A3B8;
+      font-size: 14px;
+      margin: 0 auto 18px;
+      max-width: 440px;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 28px;
+      background: transparent;
+      color: #F59E0B;
+      font-weight: 700;
+      font-size: 16px;
+      text-decoration: none;
+      border-radius: 12px;
+      border: 2px solid #F59E0B;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      background: #F59E0B;
+      color: #0F172A;
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      padding: 24px 20px 32px;
+      font-size: 13px;
+      color: #64748B;
+    }
+
+    footer a {
+      color: #94A3B8;
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      color: #10B981;
+    }
+
+    /* Responsive */
+    @media (max-width: 480px) {
+      .hero h1 {
+        font-size: 28px;
+      }
+
+      .hero p.subtitle {
+        font-size: 15px;
+      }
+
+      .card {
+        padding: 22px 18px;
+        border-radius: 16px;
+      }
+
+      .download-btn {
+        padding: 16px 20px;
+        font-size: 16px;
+      }
+
+      #qrcode {
+        width: 180px;
+        height: 180px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero-logo">
+        <span class="hero-logo-icon" aria-hidden="true">
+          <img src="/logo.png" alt="GenesisPro" />
+        </span>
+      </div>
+      <h1>GenesisPro</h1>
+      <p class="subtitle">Transmite y gestiona tus eventos gallísticos en vivo.</p>
+    </section>
+
+    <!-- Download Card -->
+    <section class="card download">
+      <a id="downloadLink"
+         class="download-btn"
+         href="https://genesispro.vip/downloads/genesispro-latest.apk"
+         download>
+        <!-- Android robot icon (SVG inline) -->
+        <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M17.6 9.48l1.84-3.18a.5.5 0 0 0-.87-.5L16.7 9.02C15.3 8.37 13.7 8 12 8s-3.3.37-4.7 1.02L5.43 5.8a.5.5 0 1 0-.87.5l1.84 3.18A7.5 7.5 0 0 0 3 16h18a7.5 7.5 0 0 0-3.4-6.52zM8 13.75a.93.93 0 1 1 0-1.87.93.93 0 0 1 0 1.87zm8 0a.93.93 0 1 1 0-1.87.93.93 0 0 1 0 1.87z"/>
+        </svg>
+        Descargar APK (Android)
+      </a>
+      <div class="version-text">Versión 1.9.0 · Android 8.0+</div>
+
+      <div class="qr-wrap">
+        <div id="qrcode" aria-label="Código QR para descargar la app"></div>
+        <div class="qr-label">O escanea con tu teléfono</div>
+      </div>
+    </section>
+
+    <!-- Instructions -->
+    <section class="card">
+      <h2>Cómo instalar</h2>
+      <ol class="steps">
+        <li>Descarga el archivo APK desde el botón de arriba.</li>
+        <li>Permite la instalación de fuentes desconocidas (Configuración &gt; Seguridad).</li>
+        <li>Abre el archivo descargado y confirma la instalación.</li>
+        <li>Inicia sesión o ingresa con el código de acceso del evento.</li>
+      </ol>
+    </section>
+
+    <!-- Register -->
+    <section class="card register-card">
+      <h2>¿Aún no tienes cuenta?</h2>
+      <p class="muted">
+        También puedes ingresar como espectador con el código de evento que te compartió el organizador.
+      </p>
+      <a class="btn-secondary" href="https://genesispro.vip/registro">
+        Regístrate gratis
+      </a>
+    </section>
+  </div>
+
+  <footer>
+    GenesisPro &copy; 2026 &middot; Soporte:
+    <a href="mailto:soporte@genesispro.vip">soporte@genesispro.vip</a>
+  </footer>
+
+  <script>
+    (function () {
+      var apkUrl = 'https://genesispro.vip/downloads/genesispro-latest.apk';
+      try {
+        new QRCode(document.getElementById('qrcode'), {
+          text: apkUrl,
+          width: 180,
+          height: 180,
+          colorDark: '#0F172A',
+          colorLight: '#FFFFFF',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } catch (err) {
+        // Fallback si la librería no cargó
+        var el = document.getElementById('qrcode');
+        if (el) {
+          el.style.background = 'transparent';
+          el.style.color = '#94A3B8';
+          el.style.fontSize = '13px';
+          el.style.padding = '20px';
+          el.style.textAlign = 'center';
+          el.textContent = 'QR no disponible. Usa el botón para descargar.';
+        }
+      }
+    })();
+  </script>
+</body>
+</html>

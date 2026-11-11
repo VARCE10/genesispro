@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GenesisPro - La Plataforma #1 para el Mundo Gallero</title>
+  <meta name="description" content="GenesisPro: App de registro genetico para criadores y sistema de control de palenque para empresarios. Streaming en vivo, derby, finanzas y mas.">
+  <meta property="og:title" content="GenesisPro - Registro Genetico + Control de Palenque">
+  <meta property="og:description" content="Dos productos, una plataforma. App para criadores y sistema completo para empresarios de palenque.">
+  <meta property="og:image" content="https://genesispro.vip/palenque/logo.png">
+  <meta property="og:url" content="https://genesispro.vip">
+  <meta name="theme-color" content="#0F172A">
+  <link rel="icon" href="/palenque/logo.png" type="image/png">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0B1120;
+      --bg-alt: #131C31;
+      --bg-card: #151F32;
+      --bg-card-hover: #1A2540;
+      --primary: #10B981;
+      --primary-dark: #059669;
+      --primary-glow: rgba(16,185,129,0.15);
+      --secondary: #F59E0B;
+      --secondary-dark: #D97706;
+      --secondary-glow: rgba(245,158,11,0.15);
+      --accent: #6366F1;
+      --red: #EF4444;
+      --text: #F1F5F9;
+      --text-sec: #94A3B8;
+      --text-dim: #64748B;
+      --border: #1E293B;
+      --border-light: rgba(255,255,255,0.06);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg); color: var(--text); overflow-x: hidden;
+      -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+    }
+    a { text-decoration: none; color: inherit; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+    /* ── ICONS (SVG sprites) ── */
+    .icon-svg { width: 32px; height: 32px; stroke-width: 1.5; stroke: currentColor; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .icon-wrap {
+      width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
+      margin-bottom: 16px; flex-shrink: 0;
+    }
+    .icon-green { background: rgba(16,185,129,0.1); color: var(--primary); }
+    .icon-amber { background: rgba(245,158,11,0.1); color: var(--secondary); }
+    .icon-purple { background: rgba(99,102,241,0.1); color: var(--accent); }
+
+    /* ── NAV ── */
+    .nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      padding: 12px 24px; display: flex; align-items: center; justify-content: space-between;
+      background: rgba(11,17,32,0.85); backdrop-filter: blur(20px) saturate(1.4);
+      border-bottom: 1px solid var(--border-light); transition: all 0.3s;
+    }
+    .nav.scrolled { background: rgba(11,17,32,0.95); box-shadow: 0 4px 30px rgba(0,0,0,0.3); }
+    .nav-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; letter-spacing: -0.01em; }
+    .nav-brand img { width: 36px; height: 36px; object-fit: contain; filter: drop-shadow(0 0 8px rgba(245,158,11,.3)); }
+    .nav-links { display: flex; gap: 28px; align-items: center; }
+    .nav-links a { color: var(--text-sec); font-weight: 500; font-size: 14px; transition: color 0.2s; }
+    .nav-links a:hover { color: var(--text); }
+    .nav-cta {
+      background: var(--primary); color: white !important; padding: 9px 22px; border-radius: 10px;
+      font-weight: 700; font-size: 13px; transition: all 0.2s; letter-spacing: 0.01em;
+    }
+    .nav-cta:hover { background: var(--primary-dark); transform: translateY(-1px); }
+    .nav-menu-btn { display: none; background: none; border: none; color: var(--text); font-size: 22px; cursor: pointer; padding: 6px; border-radius: 8px; }
+    .nav-menu-btn:hover { background: rgba(255,255,255,0.05); }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      text-align: center; padding: 140px 20px 80px; position: relative; overflow: hidden;
+    }
+    .hero::before {
+      content: ''; position: absolute; top: -200px; left: 50%; transform: translateX(-50%);
+      width: 900px; height: 900px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(16,185,129,0.06) 0%, rgba(245,158,11,0.03) 40%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero::after {
+      content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 140px;
+      background: linear-gradient(transparent, var(--bg)); pointer-events: none;
+    }
+    .hero-content { max-width: 840px; position: relative; z-index: 1; }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px;
+      background: rgba(16,185,129,0.06); border: 1px solid rgba(16,185,129,0.15);
+      border-radius: 100px; font-size: 12px; color: var(--primary); font-weight: 600; margin-bottom: 32px;
+      letter-spacing: 0.02em;
+    }
+    .hero-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--primary); animation: pulse 2s infinite; }
+
+    /* Phone mockup */
+    .hero-phone {
+      width: 220px; margin: 0 auto 36px; position: relative;
+    }
+    .phone-frame {
+      width: 220px; height: 440px; border-radius: 32px; overflow: hidden; position: relative;
+      border: 3px solid #2A3A52; background: #0F172A;
+      box-shadow: 0 40px 80px rgba(0,0,0,0.5), 0 0 60px rgba(16,185,129,0.08), inset 0 0 0 1px rgba(255,255,255,0.05);
+    }
+    .phone-notch {
+      position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 100px; height: 24px;
+      background: #0F172A; border-radius: 0 0 16px 16px; z-index: 2;
+      border: 1px solid #2A3A52; border-top: none;
+    }
+    .phone-screen {
+      width: 100%; height: 100%; display: flex; flex-direction: column; padding: 32px 16px 16px;
+    }
+    .phone-header { text-align: center; margin-bottom: 16px; }
+    .phone-header .ph-logo { width: 28px; height: 28px; margin: 0 auto 6px; display: block; border-radius: 6px; }
+    .phone-header h4 { font-size: 11px; font-weight: 700; color: var(--text); }
+    .phone-header p { font-size: 8px; color: var(--text-sec); }
+    .phone-stats { display: flex; gap: 6px; margin-bottom: 12px; }
+    .phone-stat {
+      flex: 1; background: rgba(255,255,255,0.04); border-radius: 10px; padding: 8px 4px; text-align: center;
+      border: 1px solid rgba(255,255,255,0.04);
+    }
+    .phone-stat .num { font-size: 14px; font-weight: 900; color: var(--primary); }
+    .phone-stat .lbl { font-size: 6px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; }
+    .phone-cards { display: flex; flex-direction: column; gap: 6px; }
+    .phone-card {
+      display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+      background: rgba(255,255,255,0.03); border-radius: 10px; border: 1px solid rgba(255,255,255,0.04);
+    }
+    .phone-card .dot-c { width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0; }
+    .dot-green { background: linear-gradient(135deg, rgba(16,185,129,0.3), rgba(16,185,129,0.1)); }
+    .dot-amber { background: linear-gradient(135deg, rgba(245,158,11,0.3), rgba(245,158,11,0.1)); }
+    .dot-red { background: linear-gradient(135deg, rgba(239,68,68,0.3), rgba(239,68,68,0.1)); }
+    .dot-purple { background: linear-gradient(135deg, rgba(99,102,241,0.3), rgba(99,102,241,0.1)); }
+    .phone-card .txt h5 { font-size: 8px; font-weight: 700; color: var(--text); margin-bottom: 1px; }
+    .phone-card .txt span { font-size: 6.5px; color: var(--text-dim); }
+    .phone-nav {
+      margin-top: auto; display: flex; justify-content: space-around; padding: 8px 0 4px;
+      border-top: 1px solid rgba(255,255,255,0.05);
+    }
+    .phone-nav-item { width: 16px; height: 3px; border-radius: 2px; background: rgba(255,255,255,0.1); }
+    .phone-nav-item.active { background: var(--primary); width: 20px; }
+
+    .hero h1 { font-size: 54px; font-weight: 900; line-height: 1.06; margin-bottom: 20px; letter-spacing: -0.03em; }
+    .hero h1 .gradient { background: linear-gradient(135deg, var(--primary) 0%, #34D399 50%, var(--secondary) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero .tagline { font-size: 18px; color: var(--text-sec); margin-bottom: 48px; line-height: 1.7; max-width: 560px; margin-left: auto; margin-right: auto; }
+
+    /* Dual CTA */
+    .hero-dual { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; max-width: 640px; margin: 0 auto 60px; }
+    .hero-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 18px; padding: 30px 22px; text-align: center; transition: all 0.35s; cursor: pointer;
+      position: relative; overflow: hidden;
+    }
+    .hero-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; border-radius: 18px 18px 0 0;
+      transition: opacity 0.3s; opacity: 0;
+    }
+    .hero-card:hover::before { opacity: 1; }
+    .hero-card:hover { transform: translateY(-6px); }
+    .hero-card.criador::before { background: linear-gradient(90deg, var(--primary), #34D399); }
+    .hero-card.criador:hover { border-color: rgba(16,185,129,0.3); box-shadow: 0 20px 60px rgba(16,185,129,0.1); }
+    .hero-card.empresario::before { background: linear-gradient(90deg, var(--secondary), #FBBF24); }
+    .hero-card.empresario:hover { border-color: rgba(245,158,11,0.3); box-shadow: 0 20px 60px rgba(245,158,11,0.1); }
+    .hero-card .card-icon-wrap { margin: 0 auto 14px; }
+    .hero-card h3 { font-size: 19px; font-weight: 800; margin-bottom: 8px; letter-spacing: -0.01em; }
+    .hero-card p { font-size: 13.5px; color: var(--text-sec); line-height: 1.55; margin-bottom: 18px; }
+    .hero-card .card-tag { font-size: 12px; font-weight: 700; padding: 5px 14px; border-radius: 100px; display: inline-block; letter-spacing: 0.01em; }
+    .hero-card.criador .card-tag { background: rgba(16,185,129,0.12); color: var(--primary); }
+    .hero-card.empresario .card-tag { background: rgba(245,158,11,0.12); color: var(--secondary); }
+    .hero-card.criador h3 { color: var(--primary); }
+    .hero-card.empresario h3 { color: var(--secondary); }
+
+    .stats { display: flex; justify-content: center; gap: 48px; flex-wrap: wrap; }
+    .stat { text-align: center; }
+    .stat-num { font-size: 30px; font-weight: 900; color: var(--primary); letter-spacing: -0.02em; }
+    .stat-lbl { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 2px; margin-top: 4px; font-weight: 600; }
+
+    /* ── SECTIONS ── */
+    .section { padding: 110px 20px; }
+    .section-header { text-align: center; margin-bottom: 60px; }
+    .section-title { font-size: 38px; font-weight: 900; margin-bottom: 16px; letter-spacing: -0.02em; line-height: 1.1; }
+    .section-sub { font-size: 16px; color: var(--text-sec); max-width: 520px; margin: 0 auto; line-height: 1.65; }
+    .section-label {
+      display: inline-flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 2.5px; margin-bottom: 14px; padding: 6px 16px;
+      border-radius: 100px;
+    }
+    .label-green { background: rgba(16,185,129,0.08); color: var(--primary); border: 1px solid rgba(16,185,129,0.12); }
+    .label-amber { background: rgba(245,158,11,0.08); color: var(--secondary); border: 1px solid rgba(245,158,11,0.12); }
+    .label-purple { background: rgba(99,102,241,0.08); color: var(--accent); border: 1px solid rgba(99,102,241,0.12); }
+
+    /* ── CRIADOR ── */
+    .criador-section { background: linear-gradient(180deg, var(--bg) 0%, rgba(16,185,129,0.02) 50%, var(--bg) 100%); }
+    .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .feature-card {
+      background: var(--bg-card); border-radius: 16px; padding: 28px 24px;
+      border: 1px solid var(--border); transition: all 0.3s; position: relative;
+    }
+    .feature-card:hover { border-color: rgba(16,185,129,0.25); background: var(--bg-card-hover); transform: translateY(-3px); box-shadow: 0 12px 40px rgba(0,0,0,0.2); }
+    .feature-card h3 { font-size: 15px; margin-bottom: 6px; font-weight: 700; letter-spacing: -0.01em; }
+    .feature-card p { color: var(--text-sec); line-height: 1.55; font-size: 13px; }
+
+    /* ── EMPRESARIO ── */
+    .empresario-section { background: linear-gradient(180deg, var(--bg) 0%, rgba(245,158,11,0.02) 50%, var(--bg) 100%); }
+    .emp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 860px; margin: 0 auto; }
+    .emp-item {
+      display: flex; gap: 16px; align-items: flex-start; padding: 24px;
+      background: var(--bg-card); border-radius: 14px; border: 1px solid var(--border); transition: all 0.3s;
+    }
+    .emp-item:hover { border-color: rgba(245,158,11,0.25); background: var(--bg-card-hover); transform: translateY(-2px); }
+    .emp-item h4 { font-size: 14px; margin-bottom: 4px; font-weight: 700; }
+    .emp-item p { font-size: 12.5px; color: var(--text-sec); line-height: 1.5; }
+
+    /* ── STREAMING ── */
+    .live-section { background: linear-gradient(180deg, var(--bg-alt) 0%, var(--bg) 100%); }
+    .live-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
+    .live-visual {
+      aspect-ratio: 16/9; background: linear-gradient(135deg, #080C15, #0D1424); border-radius: 18px;
+      position: relative; overflow: hidden; border: 1px solid #1E293B;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.4);
+    }
+    .live-visual .badge-live {
+      position: absolute; top: 14px; left: 14px; background: var(--red); color: white;
+      padding: 4px 12px; border-radius: 8px; font-size: 11px; font-weight: 800; letter-spacing: 0.5px;
+      display: flex; align-items: center; gap: 6px;
+      box-shadow: 0 2px 12px rgba(239,68,68,0.4);
+    }
+    .live-visual .badge-live .dot { width: 6px; height: 6px; border-radius: 50%; background: white; animation: pulse 1.5s infinite; }
+    .live-visual .badge-webrtc {
+      position: absolute; top: 14px; right: 14px; background: rgba(16,185,129,0.9);
+      padding: 4px 10px; border-radius: 8px; font-size: 10px; font-weight: 700; color: white; letter-spacing: 0.3px;
+    }
+    .live-visual .ring-display {
+      display: flex; align-items: center; justify-content: center; gap: 24px;
+      height: 100%; opacity: 0.12;
+    }
+    .live-visual .ring-box {
+      width: 80px; height: 80px; border-radius: 16px; display: flex; align-items: center; justify-content: center;
+      font-size: 36px; font-weight: 900; letter-spacing: 2px;
+    }
+    .ring-box.ring-a { background: rgba(239,68,68,0.3); color: var(--red); border: 2px solid rgba(239,68,68,0.4); }
+    .ring-box.ring-b { background: rgba(16,185,129,0.3); color: var(--primary); border: 2px solid rgba(16,185,129,0.4); }
+    .ring-vs { font-size: 14px; font-weight: 800; color: var(--text-dim); letter-spacing: 2px; }
+    .live-visual .badge-viewers {
+      position: absolute; bottom: 14px; right: 14px; background: rgba(0,0,0,0.6); backdrop-filter: blur(8px);
+      padding: 5px 12px; border-radius: 8px; font-size: 11px; color: var(--text-sec);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .live-visual .badge-cam {
+      position: absolute; bottom: 14px; left: 14px; background: rgba(0,0,0,0.6); backdrop-filter: blur(8px);
+      padding: 5px 12px; border-radius: 8px; font-size: 10px; color: var(--text-dim);
+    }
+    /* PiP overlay */
+    .live-visual .pip-box {
+      position: absolute; bottom: 44px; right: 14px; width: 30%; aspect-ratio: 16/9;
+      border-radius: 8px; background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.1);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .pip-box .pip-label { font-size: 10px; color: var(--text-dim); font-weight: 700; letter-spacing: 1px; }
+    .live-content h2 { font-size: 34px; font-weight: 900; margin-bottom: 16px; line-height: 1.12; letter-spacing: -0.02em; }
+    .live-content p { color: var(--text-sec); line-height: 1.7; margin-bottom: 24px; font-size: 15px; }
+    .live-features { list-style: none; }
+    .live-features li { padding: 7px 0; display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--text-sec); }
+    .live-features .check { color: var(--primary); font-weight: 700; font-size: 15px; flex-shrink: 0; }
+
+    /* ── SOCIAL PROOF ── */
+    .proof-section { background: var(--bg); padding: 80px 20px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .proof-grid { display: flex; justify-content: center; gap: 40px; flex-wrap: wrap; align-items: center; }
+    .proof-item { text-align: center; }
+    .proof-num { font-size: 36px; font-weight: 900; letter-spacing: -0.02em; }
+    .proof-num.green { color: var(--primary); }
+    .proof-num.amber { color: var(--secondary); }
+    .proof-num.purple { color: var(--accent); }
+    .proof-lbl { font-size: 12px; color: var(--text-dim); margin-top: 4px; font-weight: 500; }
+    .proof-divider { width: 1px; height: 48px; background: var(--border); }
+    .proof-quote {
+      max-width: 800px; margin: 40px auto 0; text-align: center; padding: 32px;
+      background: var(--bg-card); border-radius: 16px; border: 1px solid var(--border); position: relative;
+    }
+    .proof-quote p { font-size: 16px; color: var(--text-sec); line-height: 1.7; font-style: italic; margin-bottom: 12px; }
+    .proof-quote .author { font-size: 13px; color: var(--text-dim); font-style: normal; font-weight: 600; }
+    .proof-quote::before {
+      content: '"'; position: absolute; top: 12px; left: 20px; font-size: 48px; color: var(--primary); opacity: 0.2; font-family: Georgia, serif; line-height: 1;
+    }
+
+    /* ── HOW IT WORKS ── */
+    .how-section { background: var(--bg-alt); }
+    .how-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; max-width: 880px; margin: 0 auto; }
+    .how-step { text-align: center; position: relative; }
+    .how-step::after {
+      content: ''; position: absolute; top: 30px; right: -10px; width: 20px; height: 2px;
+      background: linear-gradient(90deg, var(--border), transparent);
+    }
+    .how-step:last-child::after { display: none; }
+    .step-num {
+      width: 60px; height: 60px; border-radius: 16px; display: flex; align-items: center; justify-content: center;
+      font-size: 22px; font-weight: 900; margin: 0 auto 16px;
+      background: rgba(16,185,129,0.08); color: var(--primary); border: 1px solid rgba(16,185,129,0.15);
+    }
+    .how-step h4 { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+    .how-step p { font-size: 12.5px; color: var(--text-sec); line-height: 1.5; }
+
+    /* ── PRICING ── */
+    .pricing-section { background: var(--bg); padding: 110px 20px; }
+    .pricing-toggle {
+      display: flex; justify-content: center; gap: 4px; margin-bottom: 52px;
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 5px;
+      max-width: 360px; margin-left: auto; margin-right: auto;
+    }
+    .pricing-toggle button {
+      flex: 1; padding: 11px 24px; border: none; border-radius: 10px; font-size: 14px;
+      font-weight: 700; cursor: pointer; transition: all 0.3s; background: transparent; color: var(--text-dim);
+      letter-spacing: 0.01em;
+    }
+    .pricing-toggle button.active-green { background: var(--primary); color: white; }
+    .pricing-toggle button.active-amber { background: var(--secondary); color: #0F172A; }
+    .pricing-toggle button:not([class*="active"]):hover { color: var(--text); background: rgba(255,255,255,0.04); }
+    .pricing-panel { display: none; animation: fadeIn 0.3s ease; }
+    .pricing-panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .plans-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; max-width: 920px; margin: 0 auto; }
+    .plan-card {
+      background: var(--bg-card); border-radius: 20px; padding: 36px 26px; text-align: center;
+      border: 1px solid var(--border); transition: all 0.3s; position: relative;
+    }
+    .plan-card:hover { transform: translateY(-4px); }
+    .plan-card.pop-green { border-color: rgba(16,185,129,0.4); box-shadow: 0 0 60px rgba(16,185,129,0.08); }
+    .plan-card.pop-amber { border-color: rgba(245,158,11,0.4); box-shadow: 0 0 60px rgba(245,158,11,0.08); }
+    .plan-card .pop-badge {
+      position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+      padding: 4px 18px; border-radius: 100px; font-size: 11px; font-weight: 700; color: white; letter-spacing: 0.3px;
+    }
+    .pop-badge.green { background: var(--primary); }
+    .pop-badge.amber { background: var(--secondary); color: #0F172A; }
+    .plan-name { font-size: 17px; font-weight: 700; margin-bottom: 8px; color: var(--text-sec); }
+    .plan-price { font-size: 42px; font-weight: 900; margin-bottom: 2px; letter-spacing: -0.02em; }
+    .plan-price span { font-size: 15px; font-weight: 400; color: var(--text-dim); }
+    .plan-period { font-size: 12px; color: var(--text-dim); margin-bottom: 28px; }
+    .plan-features { list-style: none; text-align: left; margin-bottom: 28px; }
+    .plan-features li { padding: 5px 0; font-size: 13px; color: var(--text-sec); display: flex; align-items: flex-start; gap: 8px; line-height: 1.4; }
+    .plan-features .ck { flex-shrink: 0; margin-top: 2px; font-weight: 700; }
+    .ck-green { color: var(--primary); }
+    .ck-amber { color: var(--secondary); }
+    .plan-btn {
+      width: 100%; padding: 13px; border-radius: 12px; font-size: 14px; font-weight: 700;
+      border: none; cursor: pointer; transition: all 0.25s; letter-spacing: 0.01em;
+    }
+    .plan-btn:hover { transform: translateY(-1px); }
+    .plan-btn-green { background: var(--primary); color: white; }
+    .plan-btn-green:hover { background: var(--primary-dark); box-shadow: 0 6px 20px rgba(16,185,129,0.2); }
+    .plan-btn-amber { background: var(--secondary); color: #0F172A; }
+    .plan-btn-amber:hover { background: var(--secondary-dark); box-shadow: 0 6px 20px rgba(245,158,11,0.2); }
+    .plan-btn-outline { background: transparent; color: var(--text-sec); border: 1.5px solid var(--border); }
+    .plan-btn-outline:hover { border-color: var(--text-dim); color: var(--text); }
+    .plan-note { font-size: 11px; color: var(--text-dim); margin-top: 10px; }
+
+    /* ── CTA ── */
+    .cta-section {
+      padding: 110px 20px; text-align: center; position: relative;
+    }
+    .cta-section::before {
+      content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 600px; height: 600px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(16,185,129,0.06), transparent 65%);
+      pointer-events: none;
+    }
+    .cta-section .logo-small { width: 56px; height: 56px; object-fit: contain; margin-bottom: 24px; filter: drop-shadow(0 0 16px rgba(245,158,11,.25)); }
+    .cta-buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 28px; position: relative; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 10px; padding: 14px 28px;
+      border-radius: 14px; font-size: 14px; font-weight: 700; transition: all 0.3s; border: none; cursor: pointer;
+      letter-spacing: 0.01em;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-dark); transform: translateY(-2px); box-shadow: 0 8px 30px rgba(16,185,129,0.2); }
+    .btn-amber { background: var(--secondary); color: #0F172A; }
+    .btn-amber:hover { background: var(--secondary-dark); transform: translateY(-2px); box-shadow: 0 8px 30px rgba(245,158,11,0.2); }
+    .btn-outline { background: transparent; color: var(--text-sec); border: 1.5px solid var(--border); }
+    .btn-outline:hover { border-color: var(--text-dim); color: var(--text); }
+
+    /* ── FOOTER ── */
+    .footer {
+      padding: 36px 20px; text-align: center; border-top: 1px solid var(--border);
+      color: var(--text-dim); font-size: 12px;
+    }
+    .footer-links { display: flex; justify-content: center; gap: 24px; margin-bottom: 12px; flex-wrap: wrap; }
+    .footer a { color: var(--text-sec); transition: color 0.2s; font-size: 12px; }
+    .footer a:hover { color: var(--primary); }
+
+    /* ── ANIMATIONS ── */
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+    @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+    .fade-up { opacity: 0; transform: translateY(24px); transition: all 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+    .fade-up.visible { opacity: 1; transform: translateY(0); }
+    .fade-up:nth-child(2) { transition-delay: 0.06s; }
+    .fade-up:nth-child(3) { transition-delay: 0.12s; }
+    .fade-up:nth-child(4) { transition-delay: 0.18s; }
+    .fade-up:nth-child(5) { transition-delay: 0.24s; }
+    .fade-up:nth-child(6) { transition-delay: 0.30s; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      .nav-links { display: none; }
+      .nav-links.open {
+        display: flex; flex-direction: column; position: absolute; top: 100%; left: 0; right: 0;
+        background: rgba(11,17,32,0.97); backdrop-filter: blur(20px); padding: 20px 24px; gap: 14px;
+        border-bottom: 1px solid var(--border);
+      }
+      .nav-menu-btn { display: block; }
+      .features-grid, .plans-grid { grid-template-columns: 1fr; max-width: 400px; margin-left: auto; margin-right: auto; }
+      .live-grid, .emp-grid { grid-template-columns: 1fr; }
+      .hero-dual { grid-template-columns: 1fr; max-width: 380px; }
+      .how-steps { grid-template-columns: 1fr 1fr; }
+      .how-step::after { display: none; }
+      .proof-divider { display: none; }
+      .proof-grid { gap: 24px; }
+    }
+    @media (max-width: 600px) {
+      .hero { padding: 120px 16px 60px; }
+      .hero h1 { font-size: 32px; }
+      .hero .tagline { font-size: 15px; }
+      .hero-phone { width: 180px; }
+      .phone-frame { width: 180px; height: 360px; border-radius: 26px; }
+      .section-title { font-size: 26px; }
+      .section { padding: 80px 16px; }
+      .cta-buttons { flex-direction: column; align-items: center; }
+      .stats { gap: 16px; }
+      .stat-num { font-size: 24px; }
+      .live-content h2 { font-size: 24px; }
+      .how-steps { grid-template-columns: 1fr; max-width: 260px; }
+      .plan-price { font-size: 36px; }
+      .pricing-toggle { max-width: 300px; }
+      .proof-num { font-size: 28px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══ NAV ═══ -->
+<nav class="nav" id="navbar">
+  <a href="#" class="nav-brand">
+    <img src="/palenque/logo.png" alt="GenesisPro">
+    GenesisPro
+  </a>
+  <button class="nav-menu-btn" onclick="document.querySelector('.nav-links').classList.toggle('open')" aria-label="Menu">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+  </button>
+  <div class="nav-links">
+    <a href="#criadores">Criadores</a>
+    <a href="#empresarios">Empresarios</a>
+    <a href="#streaming">Streaming</a>
+    <a href="#planes">Planes</a>
+    <a href="#descargar" class="nav-cta">Instalar App</a>
+  </div>
+</nav>
+
+<!-- ═══ HERO ═══ -->
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-badge"><span class="dot"></span> Version 1.9.1</div>
+
+    <!-- Phone Mockup -->
+    <div class="hero-phone">
+      <div class="phone-frame">
+        <div class="phone-notch"></div>
+        <div class="phone-screen">
+          <div class="phone-header">
+            <img src="/palenque/logo.png" alt="" class="ph-logo">
+            <h4>GenesisPro</h4>
+            <p>Mi Criadero</p>
+          </div>
+          <div class="phone-stats">
+            <div class="phone-stat"><div class="num">47</div><div class="lbl">Aves</div></div>
+            <div class="phone-stat"><div class="num">12</div><div class="lbl">Peleas</div></div>
+            <div class="phone-stat"><div class="num">83%</div><div class="lbl">Victoria</div></div>
+          </div>
+          <div class="phone-cards">
+            <div class="phone-card"><div class="dot-c dot-green"></div><div class="txt"><h5>Kelso Puro #041</h5><span>2.180 kg &bull; Giro &bull; Activo</span></div></div>
+            <div class="phone-card"><div class="dot-c dot-amber"></div><div class="txt"><h5>Hatch x Sweater #028</h5><span>2.050 kg &bull; Pinto &bull; En pelea</span></div></div>
+            <div class="phone-card"><div class="dot-c dot-red"></div><div class="txt"><h5>Vacuna Newcastle</h5><span>Proxima: 28 Abril &bull; 3 aves</span></div></div>
+            <div class="phone-card"><div class="dot-c dot-purple"></div><div class="txt"><h5>Derby Tomatlan</h5><span>Mayo 1-8 &bull; 4 gallos inscritos</span></div></div>
+          </div>
+          <div class="phone-nav">
+            <div class="phone-nav-item active"></div>
+            <div class="phone-nav-item"></div>
+            <div class="phone-nav-item"></div>
+            <div class="phone-nav-item"></div>
+            <div class="phone-nav-item"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h1>La Plataforma #1 para el<br><span class="gradient">Mundo Gallero</span></h1>
+    <p class="tagline">
+      Registro genetico para criadores. Control total de palenque para empresarios.<br>
+      Dos herramientas profesionales, una sola plataforma.
+    </p>
+
+    <!-- Dual CTA -->
+    <div class="hero-dual">
+      <a href="#criadores" class="hero-card criador">
+        <div class="icon-wrap icon-green card-icon-wrap">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z" fill="none"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/></svg>
+        </div>
+        <h3>Soy Criador</h3>
+        <p>Registra aves, genealogia, salud, combates y alimentacion desde tu celular.</p>
+        <span class="card-tag">Desde $0 / mes</span>
+      </a>
+      <a href="#empresarios" class="hero-card empresario">
+        <div class="icon-wrap icon-amber card-icon-wrap">
+          <svg class="icon-svg" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a4 4 0 00-8 0v2"/><circle cx="12" cy="15" r="2"/></svg>
+        </div>
+        <h3>Soy Empresario</h3>
+        <p>Controla tu evento: derby, sorteo, cotejo, finanzas y streaming en vivo.</p>
+        <span class="card-tag">Desde $799 / mes</span>
+      </a>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="stat-num">15+</div><div class="stat-lbl">Modulos</div></div>
+      <div class="stat"><div class="stat-num">&lt;1s</div><div class="stat-lbl">Latencia</div></div>
+      <div class="stat"><div class="stat-num">4K</div><div class="stat-lbl">Multi-Camara</div></div>
+      <div class="stat"><div class="stat-num">100%</div><div class="stat-lbl">Mexicano</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ CRIADORES ═══ -->
+<section class="section criador-section" id="criadores">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-label label-green">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        Para Criadores
+      </div>
+      <h2 class="section-title">Tu Criadero en la<br>Palma de tu Mano</h2>
+      <p class="section-sub">App movil con todo lo que necesitas para manejar tus aves como profesional. Funciona sin internet.</p>
+    </div>
+
+    <div class="features-grid">
+      <div class="feature-card fade-up">
+        <div class="icon-wrap icon-green">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 14l2 2 4-4"/></svg>
+        </div>
+        <h3>Registro de Aves</h3>
+        <p>Peso, color, linaje, anillos, criadero de origen. Ficha completa por cada ejemplar.</p>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="icon-wrap icon-green">
+          <svg class="icon-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+        </div>
+        <h3>Genealogia</h3>
+        <p>Arbol genealogico visual. Cruces, lineas de sangre y composicion genetica.</p>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="icon-wrap icon-green">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+        </div>
+        <h3>Combates</h3>
+        <p>Resultado, peso, duracion, oponente. Estadisticas y rendimiento historico.</p>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="icon-wrap icon-green">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        </div>
+        <h3>Salud y Vacunas</h3>
+        <p>Calendario de vacunacion, desparasitaciones, tratamientos y formulas personalizadas.</p>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="icon-wrap icon-green">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+        </div>
+        <h3>Alimentacion</h3>
+        <p>Planes de nutricion, inventario de insumos y registros diarios por ave.</p>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="icon-wrap icon-green">
+          <svg class="icon-svg" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        </div>
+        <h3>Analiticas</h3>
+        <p>Graficas de rendimiento, tasa de victoria y tendencias de tu criadero.</p>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="icon-wrap icon-green">
+          <svg class="icon-svg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </div>
+        <h3>Calendario</h3>
+        <p>Eventos, recordatorios de salud y combates sincronizados en vista mensual.</p>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="icon-wrap icon-green">
+          <svg class="icon-svg" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+        </div>
+        <h3>Finanzas</h3>
+        <p>Ingresos, egresos y balance por ave o general. Control de tu inversion.</p>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="icon-wrap icon-green">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0114.08 0"/><path d="M1.42 9a16 16 0 0121.16 0"/><path d="M8.53 16.11a6 6 0 016.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>
+        </div>
+        <h3>Modo Offline</h3>
+        <p>Funciona sin internet. Se sincroniza automaticamente cuando tengas conexion.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ EMPRESARIOS ═══ -->
+<section class="section empresario-section" id="empresarios">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-label label-amber">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg>
+        Para Empresarios
+      </div>
+      <h2 class="section-title">Control Total de<br>tu Palenque</h2>
+      <p class="section-sub">Sistema profesional para organizar eventos desde el sorteo hasta el ultimo resultado.</p>
+    </div>
+
+    <div class="emp-grid">
+      <div class="emp-item fade-up">
+        <div class="icon-wrap icon-amber">
+          <svg class="icon-svg" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        </div>
+        <div><h4>Eventos Completos</h4><p>Derby, octerola, sexterola, compromiso. Define reglas, costos e inscripciones.</p></div>
+      </div>
+      <div class="emp-item fade-up">
+        <div class="icon-wrap icon-amber">
+          <svg class="icon-svg" viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+        </div>
+        <div><h4>Sorteo Automatico</h4><p>Emparejamiento por peso con margen configurable. Multiples rondas y eliminacion.</p></div>
+      </div>
+      <div class="emp-item fade-up">
+        <div class="icon-wrap icon-amber">
+          <svg class="icon-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor"/></svg>
+        </div>
+        <div><h4>Panel de Control en Vivo</h4><p>Registra resultados en tiempo real. Rojo, Verde, Tablas pelea a pelea.</p></div>
+      </div>
+      <div class="emp-item fade-up">
+        <div class="icon-wrap icon-amber">
+          <svg class="icon-svg" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M7 13V9M12 13V7M17 13v-2"/></svg>
+        </div>
+        <div><h4>Pantalla de Evento</h4><p>Proyecta marcador, tabla de posiciones y resultados en vivo para el publico.</p></div>
+      </div>
+      <div class="emp-item fade-up">
+        <div class="icon-wrap icon-amber">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 20V10M6 20v-4M18 20v-6"/><path d="M2 20h20"/></svg>
+        </div>
+        <div><h4>Tabla de Posiciones</h4><p>Puntos automaticos actualizados pelea a pelea. Ranking en tiempo real.</p></div>
+      </div>
+      <div class="emp-item fade-up">
+        <div class="icon-wrap icon-amber">
+          <svg class="icon-svg" viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+        </div>
+        <div><h4>Finanzas del Evento</h4><p>Inscripciones, corretaje, cobros, pagos y caja libre. Balance en tiempo real.</p></div>
+      </div>
+      <div class="emp-item fade-up">
+        <div class="icon-wrap icon-amber">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+        </div>
+        <div><h4>Streaming Multi-Camara</h4><p>Transmite con 2+ camaras. Anillo A, Anillo B. WebRTC sub-segundo, hasta 4K.</p></div>
+      </div>
+      <div class="emp-item fade-up">
+        <div class="icon-wrap icon-amber">
+          <svg class="icon-svg" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+        </div>
+        <div><h4>Acceso por Codigo</h4><p>Los participantes siguen el evento en vivo desde su celular con codigo unico.</p></div>
+      </div>
+      <div class="emp-item fade-up">
+        <div class="icon-wrap icon-amber">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+        </div>
+        <div><h4>Avisos Broadcast</h4><p>Notificaciones push a todos los asistentes del evento al instante.</p></div>
+      </div>
+      <div class="emp-item fade-up">
+        <div class="icon-wrap icon-amber">
+          <svg class="icon-svg" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        </div>
+        <div><h4>Cartel del Evento</h4><p>Sube tu cartel, comparte el link con toda la informacion por WhatsApp.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ STREAMING ═══ -->
+<section class="section live-section" id="streaming">
+  <div class="container">
+    <div class="live-grid">
+      <div class="live-visual fade-up">
+        <div class="badge-live"><span class="dot"></span> EN VIVO</div>
+        <div class="badge-webrtc">WebRTC 4K</div>
+        <div class="ring-display">
+          <div class="ring-box ring-a">A</div>
+          <span class="ring-vs">VS</span>
+          <div class="ring-box ring-b">B</div>
+        </div>
+        <div class="pip-box"><span class="pip-label">Anillo B</span></div>
+        <div class="badge-cam">Anillo A &bull; PTZ 4K</div>
+        <div class="badge-viewers">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          247 espectadores
+        </div>
+      </div>
+      <div class="live-content fade-up">
+        <div class="section-label label-purple">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+          Streaming
+        </div>
+        <h2>Multi-Camara en<br><span style="color: var(--primary)">Tiempo Real</span></h2>
+        <p>
+          Transmite con camaras PTZ 4K en cada anillo. Los espectadores ven la pelea
+          sin retraso — latencia menor a 1 segundo.
+        </p>
+        <ul class="live-features">
+          <li><span class="check">&#10003;</span> Latencia sub-segundo (WebRTC)</li>
+          <li><span class="check">&#10003;</span> Resolucion hasta 4K</li>
+          <li><span class="check">&#10003;</span> Multi-camara: Anillo A, Anillo B con PiP</li>
+          <li><span class="check">&#10003;</span> Chat en vivo con espectadores</li>
+          <li><span class="check">&#10003;</span> Comparte el link por WhatsApp</li>
+          <li><span class="check">&#10003;</span> Conteo de espectadores en tiempo real</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SOCIAL PROOF ═══ -->
+<section class="proof-section">
+  <div class="container">
+    <div class="proof-grid">
+      <div class="proof-item fade-up">
+        <div class="proof-num green">15+</div>
+        <div class="proof-lbl">Modulos integrados</div>
+      </div>
+      <div class="proof-divider"></div>
+      <div class="proof-item fade-up">
+        <div class="proof-num amber">54</div>
+        <div class="proof-lbl">Partidos en un evento</div>
+      </div>
+      <div class="proof-divider"></div>
+      <div class="proof-item fade-up">
+        <div class="proof-num green">&lt;1s</div>
+        <div class="proof-lbl">Latencia de streaming</div>
+      </div>
+      <div class="proof-divider"></div>
+      <div class="proof-item fade-up">
+        <div class="proof-num purple">4K</div>
+        <div class="proof-lbl">Resolucion maxima</div>
+      </div>
+    </div>
+    <div class="proof-quote fade-up">
+      <p>Probado en evento real con 54 partidos, 5 gallos por partido, sorteo automatico,
+      streaming en vivo y control de finanzas en tiempo real. Todo desde el celular.</p>
+      <div class="author">Derby Perula, Jalisco &mdash; Abril 2026</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ HOW IT WORKS ═══ -->
+<section class="section how-section">
+  <div class="container">
+    <div class="section-header">
+      <h2 class="section-title">Listo en Minutos</h2>
+      <p class="section-sub">Sin complicaciones. Instala y empieza a usar.</p>
+    </div>
+    <div class="how-steps">
+      <div class="how-step fade-up">
+        <div class="step-num">1</div>
+        <h4>Instala la App</h4>
+        <p>Descarga GenesisPro en tu celular Android.</p>
+      </div>
+      <div class="how-step fade-up">
+        <div class="step-num">2</div>
+        <h4>Crea tu Cuenta</h4>
+        <p>Registrate gratis en 30 segundos.</p>
+      </div>
+      <div class="how-step fade-up">
+        <div class="step-num">3</div>
+        <h4>Registra tus Aves</h4>
+        <p>Agrega tus gallos con toda su informacion.</p>
+      </div>
+      <div class="how-step fade-up">
+        <div class="step-num">4</div>
+        <h4>Controla Todo</h4>
+        <p>Salud, combates, genetica y eventos desde un solo lugar.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ PRICING ═══ -->
+<section class="section pricing-section" id="planes">
+  <div class="container">
+    <div class="section-header">
+      <h2 class="section-title">Planes y Precios</h2>
+      <p class="section-sub">Elige segun tu perfil. Sin contratos, cancela cuando quieras.</p>
+    </div>
+
+    <div class="pricing-toggle" id="pricing-toggle">
+      <button class="active-green" onclick="switchPricing('criador')">Criador</button>
+      <button onclick="switchPricing('empresario')">Empresario</button>
+    </div>
+
+    <!-- Criador -->
+    <div class="pricing-panel active" id="panel-criador">
+      <div class="plans-grid">
+        <div class="plan-card fade-up">
+          <div class="plan-name">Basico</div>
+          <div class="plan-price">Gratis</div>
+          <div class="plan-period">Para siempre</div>
+          <ul class="plan-features">
+            <li><span class="ck ck-green">&#10003;</span> Hasta 20 aves</li>
+            <li><span class="ck ck-green">&#10003;</span> 1 foto por ave</li>
+            <li><span class="ck ck-green">&#10003;</span> 5 combates registrados</li>
+            <li><span class="ck ck-green">&#10003;</span> Salud y alimentacion</li>
+            <li><span class="ck ck-green">&#10003;</span> Calendario</li>
+            <li><span class="ck ck-green">&#10003;</span> Modo offline</li>
+          </ul>
+          <button class="plan-btn plan-btn-outline" onclick="scrollTo('descargar')">Instalar Gratis</button>
+        </div>
+        <div class="plan-card pop-green fade-up">
+          <div class="pop-badge green">Recomendado</div>
+          <div class="plan-name">Pro</div>
+          <div class="plan-price">$99<span>/mes</span></div>
+          <div class="plan-period">MXN mensual</div>
+          <ul class="plan-features">
+            <li><span class="ck ck-green">&#10003;</span> Hasta 100 aves</li>
+            <li><span class="ck ck-green">&#10003;</span> 5 fotos por ave</li>
+            <li><span class="ck ck-green">&#10003;</span> 20 combates registrados</li>
+            <li><span class="ck ck-green">&#10003;</span> Genealogia completa</li>
+            <li><span class="ck ck-green">&#10003;</span> Finanzas avanzadas</li>
+            <li><span class="ck ck-green">&#10003;</span> Analiticas y graficas</li>
+            <li><span class="ck ck-green">&#10003;</span> Soporte prioritario</li>
+          </ul>
+          <button class="plan-btn plan-btn-green" onclick="scrollTo('descargar')">Comenzar con Pro</button>
+        </div>
+        <div class="plan-card fade-up">
+          <div class="plan-name">Premium</div>
+          <div class="plan-price">$199<span>/mes</span></div>
+          <div class="plan-period">MXN mensual</div>
+          <ul class="plan-features">
+            <li><span class="ck ck-green">&#10003;</span> Aves ilimitadas</li>
+            <li><span class="ck ck-green">&#10003;</span> Fotos ilimitadas</li>
+            <li><span class="ck ck-green">&#10003;</span> Combates ilimitados</li>
+            <li><span class="ck ck-green">&#10003;</span> Todo lo del Pro</li>
+            <li><span class="ck ck-green">&#10003;</span> Asistente inteligente</li>
+            <li><span class="ck ck-green">&#10003;</span> Formulas y dosis</li>
+            <li><span class="ck ck-green">&#10003;</span> Soporte dedicado</li>
+          </ul>
+          <button class="plan-btn plan-btn-outline" onclick="scrollTo('descargar')">Elegir Premium</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empresario -->
+    <div class="pricing-panel" id="panel-empresario">
+      <div class="plans-grid">
+        <div class="plan-card fade-up">
+          <div class="plan-name">Empresario Basico</div>
+          <div class="plan-price">$799<span>/mes</span></div>
+          <div class="plan-period">MXN mensual</div>
+          <ul class="plan-features">
+            <li><span class="ck ck-amber">&#10003;</span> 4 eventos por mes</li>
+            <li><span class="ck ck-amber">&#10003;</span> 2 eventos simultaneos</li>
+            <li><span class="ck ck-amber">&#10003;</span> Panel de control en vivo</li>
+            <li><span class="ck ck-amber">&#10003;</span> Sorteo automatico</li>
+            <li><span class="ck ck-amber">&#10003;</span> Tabla de posiciones</li>
+            <li><span class="ck ck-amber">&#10003;</span> Finanzas del evento</li>
+            <li><span class="ck ck-amber">&#10003;</span> Acceso por codigo</li>
+          </ul>
+          <button class="plan-btn plan-btn-outline" onclick="contactEmpresario()">Contactar Ventas</button>
+        </div>
+        <div class="plan-card pop-amber fade-up">
+          <div class="pop-badge amber">Recomendado</div>
+          <div class="plan-name">Empresario Pro</div>
+          <div class="plan-price">$1,999<span>/mes</span></div>
+          <div class="plan-period">MXN mensual</div>
+          <ul class="plan-features">
+            <li><span class="ck ck-amber">&#10003;</span> Eventos ilimitados</li>
+            <li><span class="ck ck-amber">&#10003;</span> 5 eventos simultaneos</li>
+            <li><span class="ck ck-amber">&#10003;</span> Todo lo del Basico</li>
+            <li><span class="ck ck-amber">&#10003;</span> Pantalla de evento</li>
+            <li><span class="ck ck-amber">&#10003;</span> Avisos broadcast</li>
+            <li><span class="ck ck-amber">&#10003;</span> Streaming 1 camara</li>
+            <li><span class="ck ck-amber">&#10003;</span> Soporte prioritario</li>
+          </ul>
+          <button class="plan-btn plan-btn-amber" onclick="contactEmpresario()">Contactar Ventas</button>
+        </div>
+        <div class="plan-card fade-up">
+          <div class="plan-name">Empresario Premium</div>
+          <div class="plan-price">$2,999<span>/mes</span></div>
+          <div class="plan-period">MXN mensual</div>
+          <ul class="plan-features">
+            <li><span class="ck ck-amber">&#10003;</span> Todo lo del Pro</li>
+            <li><span class="ck ck-amber">&#10003;</span> Simultaneos ilimitados</li>
+            <li><span class="ck ck-amber">&#10003;</span> Streaming multi-camara 4K</li>
+            <li><span class="ck ck-amber">&#10003;</span> Comisiones por referidos</li>
+            <li><span class="ck ck-amber">&#10003;</span> Marca personalizada</li>
+            <li><span class="ck ck-amber">&#10003;</span> Soporte dedicado 24/7</li>
+          </ul>
+          <button class="plan-btn plan-btn-outline" onclick="contactEmpresario()">Contactar Ventas</button>
+          <p class="plan-note">Incluye configuracion y capacitacion</p>
+        </div>
+      </div>
+      <p style="text-align:center; color: var(--text-dim); font-size: 13px; margin-top: 24px;">
+        Los planes empresario se contratan directamente con nuestro equipo.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ CTA ═══ -->
+<section class="cta-section" id="descargar">
+  <img src="/palenque/logo.png" alt="GenesisPro" class="logo-small">
+  <h2 class="section-title">Empieza Hoy</h2>
+  <p class="section-sub" style="margin-bottom: 36px;">
+    Instala la app gratis o contactanos para el sistema empresarial.
+  </p>
+
+  <div class="cta-buttons">
+    <a href="https://expo.dev/artifacts/eas/kSuWmABdFRiNPTsFXFh3XQ.apk" class="btn btn-primary" id="download-btn">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+      Instalar en mi Celular
+    </a>
+    <a href="https://wa.me/525623655099?text=Hola%2C%20me%20interesa%20GenesisPro%20para%20mi%20palenque" class="btn btn-amber" target="_blank" rel="noopener">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2 22l4.832-1.438A9.955 9.955 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2z"/></svg>
+      Hablar con un Asesor
+    </a>
+    <a href="/palenque" class="btn btn-outline">Ver Panel de Ejemplo</a>
+  </div>
+
+  <p style="color: var(--text-dim); margin-top: 20px; font-size: 12px; position: relative;">
+    Proximamente en Google Play y App Store.<br>
+    <a href="mailto:genesispro.app@outlook.com" style="color: var(--primary);">genesispro.app@outlook.com</a>
+  </p>
+</section>
+
+<!-- ═══ FOOTER ═══ -->
+<footer class="footer">
+  <div class="footer-links">
+    <a href="#criadores">Criadores</a>
+    <a href="#empresarios">Empresarios</a>
+    <a href="#streaming">Streaming</a>
+    <a href="#planes">Planes</a>
+    <a href="/palenque">Panel Palenque</a>
+    <a href="/palenque/privacidad.html">Aviso de Privacidad</a>
+    <a href="mailto:genesispro.app@outlook.com">Contacto</a>
+  </div>
+  <p>&copy; 2026 GenesisPro &mdash; Hecho en Mexico con orgullo. Todos los derechos reservados.</p>
+</footer>
+
+<script>
+  // Pricing toggle
+  function switchPricing(type) {
+    const toggle = document.getElementById('pricing-toggle');
+    const btns = toggle.querySelectorAll('button');
+    btns.forEach(b => { b.className = ''; });
+    document.querySelectorAll('.pricing-panel').forEach(p => p.classList.remove('active'));
+    if (type === 'criador') {
+      btns[0].className = 'active-green';
+      document.getElementById('panel-criador').classList.add('active');
+    } else {
+      btns[1].className = 'active-amber';
+      document.getElementById('panel-empresario').classList.add('active');
+    }
+    // Re-trigger animations
+    const panel = document.querySelector('.pricing-panel.active');
+    panel.querySelectorAll('.fade-up').forEach(el => {
+      el.classList.remove('visible');
+      requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('visible')));
+    });
+  }
+
+  function scrollTo(id) {
+    document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function contactEmpresario() {
+    window.open('https://wa.me/525623655099?text=Hola%2C%20me%20interesa%20el%20plan%20Empresario%20de%20GenesisPro', '_blank');
+  }
+
+  // Navbar scroll effect
+  let lastScroll = 0;
+  window.addEventListener('scroll', () => {
+    const nav = document.getElementById('navbar');
+    nav.classList.toggle('scrolled', window.scrollY > 60);
+  }, { passive: true });
+
+  // Smooth scroll for anchor links
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', e => {
+      const target = document.querySelector(a.getAttribute('href'));
+      if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+
+  // Scroll reveal with IntersectionObserver
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) entry.target.classList.add('visible');
+    });
+  }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
+  document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+
+  // Close mobile menu on click
+  document.querySelectorAll('.nav-links a').forEach(a => {
+    a.addEventListener('click', () => document.querySelector('.nav-links').classList.remove('open'));
+  });
+</script>
+</body>
+</html>

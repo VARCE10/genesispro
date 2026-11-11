@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>GenesisPro · Cámara Pro Live</title>
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      position: fixed;
+      inset: 0;
+      background: #000;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+    }
+
+    /* Fullscreen Camera Stage */
+    .camera-stage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    video#preview {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #000;
+      transform-origin: center center;
+    }
+
+    /* Rule of thirds grid overlay */
+    .grid-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.18;
+      display: none;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.5) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.5) 1px, transparent 1px);
+      background-size: 33.333% 33.333%;
+    }
+    .grid-overlay.visible { display: block; }
+
+    /* Tap-to-Focus Reticle */
+    .focus-ring {
+      position: absolute;
+      width: 72px;
+      height: 72px;
+      border: 2px solid #facc15;
+      border-radius: 12px;
+      transform: translate(-50%, -50%) scale(1.35);
+      opacity: 0;
+      pointer-events: none;
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.55);
+      transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.2s ease;
+      z-index: 20;
+    }
+    .focus-ring::after {
+      content: 'AF';
+      position: absolute;
+      bottom: -18px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 9px;
+      font-weight: 800;
+      color: #facc15;
+      background: rgba(0,0,0,0.75);
+      padding: 1px 6px;
+      border-radius: 4px;
+      letter-spacing: 0.5px;
+    }
+    .focus-ring.active {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    /* Top HUD Bar */
+    .top-hud {
+      position: fixed;
+      top: max(10px, env(safe-area-inset-top));
+      left: max(16px, env(safe-area-inset-left));
+      right: max(16px, env(safe-area-inset-right));
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      z-index: 30;
+      pointer-events: none;
+    }
+    .top-left, .top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+    }
+
+    .status-badge {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.14);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #e2e8f0;
+    }
+    .status-badge .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+    .status-badge.live {
+      background: rgba(220, 38, 38, 0.9);
+      border-color: rgba(252, 165, 165, 0.5);
+      color: #fff;
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.5);
+    }
+    .status-badge.live .dot {
+      background: #fff;
+      animation: blink 1s infinite;
+    }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+    .clock-pill {
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 800;
+      color: #10b981;
+      letter-spacing: 0.4px;
+    }
+
+    .telemetry-pill {
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.12);
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: #cbd5e1;
+      display: flex;
+      gap: 8px;
+    }
+    .telemetry-pill b { color: #f59e0b; }
+    .telemetry-pill b.af-ok { color: #10b981; }
+    .telemetry-pill b.af-warn { color: #ef4444; }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.16);
+      color: #f8fafc;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+    .icon-btn.active {
+      background: rgba(16, 185, 129, 0.25);
+      border-color: #10b981;
+      color: #10b981;
+    }
+
+    /* ── LEFT THUMB DOCK: SHUTTER CIRCLE + AUTO FOCUS + LENS CYCLE ── */
+    .left-thumb-dock {
+      position: fixed;
+      left: max(16px, env(safe-area-inset-left));
+      top: 55%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      z-index: 30;
+    }
+
+    .shutter-outer {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 4px solid #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+      transition: transform 0.12s ease, border-color 0.2s ease;
+    }
+    .shutter-outer:active { transform: scale(0.91); }
+    .shutter-inner {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: #ef4444;
+      transition: all 0.22s ease;
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.65);
+    }
+    .shutter-outer.streaming {
+      border-color: #ef4444;
+    }
+    .shutter-outer.streaming .shutter-inner {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: #ef4444;
+    }
+
+    .side-pill-btn {
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(250, 204, 21, 0.5);
+      color: #facc15;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 7px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: center;
+      line-height: 1.15;
+      letter-spacing: 0.4px;
+      min-width: 68px;
+    }
+    .side-pill-btn:active { transform: scale(0.93); }
+    .side-pill-btn.lens {
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #38bdf8;
+    }
+
+    .mic-box {
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(8px);
+      padding: 5px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .mic-label { font-size: 9px; color: #94a3b8; font-weight: 800; letter-spacing: 0.5px; }
+    .mic-meter {
+      width: 44px;
+      height: 5px;
+      background: rgba(255,255,255,0.18);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .mic-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #10b981, #f59e0b, #ef4444);
+      transition: width 0.08s linear;
+    }
+
+    /* ── RIGHT THUMB DOCK: VERTICAL ZOOM SLIDER ── */
+    .right-zoom-dock {
+      position: fixed;
+      right: max(16px, env(safe-area-inset-right));
+      top: 55%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      z-index: 30;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 10px 8px;
+      border-radius: 999px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    }
+
+    .zoom-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 900;
+      color: #f59e0b;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      padding: 3px 7px;
+      border-radius: 999px;
+      min-width: 42px;
+      text-align: center;
+    }
+
+    .zoom-step-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-size: 17px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .zoom-step-btn:active { background: rgba(245, 158, 11, 0.4); }
+
+    .v-slider-container {
+      width: 34px;
+      height: 150px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .v-slider {
+      width: 140px;
+      height: 30px;
+      transform: rotate(-90deg);
+      accent-color: #f59e0b;
+      cursor: pointer;
+    }
+
+    /* Toast Notification */
+    .toast-hint {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.85);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.18);
+      color: #f8fafc;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      z-index: 40;
+      white-space: nowrap;
+    }
+    .toast-hint.show { opacity: 1; }
+
+    /* Settings Drawer Modal */
+    .settings-drawer {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(8px);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .settings-drawer.open { display: flex; }
+    .drawer-sheet {
+      width: 100%;
+      max-width: 440px;
+      background: #0f172a;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 20px;
+      padding: 18px;
+      max-height: 88vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .drawer-header h3 { font-size: 15px; font-weight: 800; color: #f8fafc; }
+    .close-btn {
+      background: #1e293b;
+      border: none;
+      color: #cbd5e1;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 11px; color: #94a3b8; font-weight: 700; }
+    .field select, .field input {
+      background: #090d16;
+      border: 1px solid #334155;
+      color: #fff;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Camera Fullscreen Stage -->
+  <div class="camera-stage" id="cameraStage" onclick="handleStageTap(event)">
+    <video id="preview" autoplay playsinline muted></video>
+    <div class="grid-overlay" id="gridOverlay"></div>
+    <div class="focus-ring" id="focusRing"></div>
+  </div>
+
+  <!-- Top HUD -->
+  <div class="top-hud">
+    <div class="top-left">
+      <div class="status-badge" id="statusBadge">
+        <span class="dot"></span>
+        <span id="statusText">LISTO</span>
+      </div>
+      <div class="clock-pill" id="clockHud">00:00:00.000</div>
+      <div class="telemetry-pill">
+        <span><b id="resVal">--</b></span>
+        <span>AF: <b id="afStateVal" class="af-ok">--</b></span>
+        <span>FPS <b id="fpsVal">--</b></span>
+        <span><b id="kbpsVal">--</b> kbps</span>
+        <span>Ping <b id="rttVal">--</b></span>
+      </div>
+    </div>
+
+    <div class="top-right">
+      <button class="icon-btn" id="btnTorch" onclick="toggleTorch(event)" title="Linterna / Luz" style="display:none;">🔦</button>
+      <button class="icon-btn" id="btnGrid" onclick="toggleGrid(event)" title="Cuadrícula">#</button>
+      <button class="icon-btn" id="btnFullscreen" onclick="toggleFullscreenApp(event)" title="Pantalla Completa">⛶</button>
+      <button class="icon-btn" onclick="openSettings(event)" title="Ajustes">⚙️</button>
+    </div>
+  </div>
+
+  <!-- IZQUIERDA (Pulgar Izquierdo): Grabación + Enfoque + Cambiar Lente Trasero + Audio -->
+  <div class="left-thumb-dock" onclick="event.stopPropagation()">
+    <div class="shutter-outer" id="btnShutter" onclick="toggleBroadcast(event)">
+      <div class="shutter-inner"></div>
+    </div>
+
+    <button class="side-pill-btn" onclick="triggerRefocus(event)">
+      🎯 ENFOCAR
+    </button>
+
+    <button class="side-pill-btn lens" id="btnCycleLens" onclick="cycleRearLens(event)">
+      🔄 LENTE 1
+    </button>
+
+    <div class="mic-box">
+      <span class="mic-label">AUDIO</span>
+      <div class="mic-meter"><div class="mic-fill" id="micFill"></div></div>
+    </div>
+  </div>
+
+  <!-- DERECHA (Pulgar Derecho): Barra de Zoom Vertical -->
+  <div class="right-zoom-dock" id="rightZoomDock" onclick="event.stopPropagation()">
+    <div class="zoom-badge" id="zoomLabel">1.0x</div>
+    <button class="zoom-step-btn" onclick="stepZoom(0.5)">+</button>
+    <div class="v-slider-container">
+      <input type="range" class="v-slider" id="zoomSlider" min="1" max="5" step="0.1" value="1" oninput="applyZoom(this.value)">
+    </div>
+    <button class="zoom-step-btn" onclick="stepZoom(-0.5)">−</button>
+  </div>
+
+  <div class="toast-hint" id="toastHint"></div>
+
+  <!-- Settings Modal -->
+  <div class="settings-drawer" id="settingsDrawer" onclick="closeSettingsOutside(event)">
+    <div class="drawer-sheet" onclick="event.stopPropagation()">
+      <div class="drawer-header">
+        <h3>⚙️ Ajustes de Cámara Pro</h3>
+        <button class="close-btn" onclick="closeSettings()">✕</button>
+      </div>
+
+      <div class="field">
+        <label>Calidad de Transmisión:</label>
+        <select id="profileSelect" onchange="initCamera(true)">
+          <option value="720_60" selected>HD 720p @ 60 FPS (Fluido · Ideal Starlink)</option>
+          <option value="1080_60">Full HD 1080p @ 60 FPS (Máxima Calidad · 3.5 Mbps)</option>
+          <option value="1080_30">Full HD 1080p @ 30 FPS (Estándar · 2.5 Mbps)</option>
+          <option value="720_30">HD 720p @ 30 FPS (Ahorro · 1.2 Mbps)</option>
+        </select>
+      </div>
+
+      <div class="field" id="evField" style="display:none;">
+        <label>Brillo / Exposición del Sensor (EV): <span id="evLabel">0.0</span></label>
+        <input type="range" id="evSlider" min="-2" max="2" step="0.25" value="0" oninput="applyExposure(this.value)">
+      </div>
+
+      <div class="field">
+        <label>Sensor de Cámara:</label>
+        <select id="cameraSelect" onchange="switchCameraManual(this.value)"></select>
+      </div>
+
+      <div class="field">
+        <label>Clave del Canal (Stream Key):</label>
+        <input type="text" id="streamKey" value="test" placeholder="test">
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let localStream = null;
+    let videoTrack = null;
+    let peerConnection = null;
+    let ws = null;
+    let isStreaming = false;
+    let currentDeviceId = '';
+    let rearCameras = [];
+    let currentRearIndex = 0;
+    let probedForAutofocus = false;
+    let torchOn = false;
+    let supportsHardwareZoom = false;
+    let audioContext = null;
+    let analyser = null;
+    let statsInterval = null;
+    let lastBytesSent = 0;
+    let lastStatsTime = 0;
+    let wakeLock = null;
+    let toastTimer = null;
+
+    // 1. Reloj milimétrico
+    function tickClock() {
+      const d = new Date();
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      const ss = String(d.getSeconds()).padStart(2, '0');
+      const ms = String(d.getMilliseconds()).padStart(3, '0');
+      document.getElementById('clockHud').textContent = `${hh}:${mm}:${ss}.${ms}`;
+      requestAnimationFrame(tickClock);
+    }
+    requestAnimationFrame(tickClock);
+
+    function showToast(msg) {
+      const el = document.getElementById('toastHint');
+      el.textContent = msg;
+      el.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    // 2. Listar cámaras y detectar cuáles son traseras
+    async function refreshCameraDevices() {
+      try {
+        const all = await navigator.mediaDevices.enumerateDevices();
+        const vDevs = all.filter(d => d.kind === 'videoinput');
+        const sel = document.getElementById('cameraSelect');
+        sel.innerHTML = '';
+
+        rearCameras = vDevs.filter(d => {
+          const l = (d.label || '').toLowerCase();
+          return l.includes('back') || l.includes('trasera') || l.includes('environment') || l.includes('rear');
+        });
+        // Si el navegador no puso etiquetas pero hay varias, asumir las últimas como traseras
+        if (rearCameras.length === 0 && vDevs.length > 1) {
+          rearCameras = vDevs.slice(1);
+        }
+
+        vDevs.forEach((dev, i) => {
+          const opt = document.createElement('option');
+          opt.value = dev.deviceId;
+          opt.textContent = dev.label || `Cámara ${i + 1}`;
+          if (dev.deviceId === currentDeviceId) opt.selected = true;
+          sel.appendChild(opt);
+        });
+
+        const rIdx = rearCameras.findIndex(d => d.deviceId === currentDeviceId);
+        if (rIdx >= 0) {
+          currentRearIndex = rIdx;
+          document.getElementById('btnCycleLens').innerHTML = `🔄 LENTE ${rIdx + 1}/${rearCameras.length}`;
+        }
+      } catch (e) {}
+    }
+
+    function getResolutionConstraints() {
+      const p = document.getElementById('profileSelect').value;
+      const isLandscape = window.innerWidth >= window.innerHeight;
+      let w = 1280, h = 720, fps = 60;
+      if (p === '1080_60') { w = 1920; h = 1080; fps = 60; }
+      else if (p === '1080_30') { w = 1920; h = 1080; fps = 30; }
+      else if (p === '720_30') { w = 1280; h = 720; fps = 30; }
+
+      return {
+        width: { ideal: isLandscape ? w : h },
+        height: { ideal: isLandscape ? h : w },
+        frameRate: { ideal: fps },
+        focusMode: { ideal: 'continuous' },
+        exposureMode: { ideal: 'continuous' },
+        whiteBalanceMode: { ideal: 'continuous' }
+      };
+    }
+
+    // 3. Inicializar Cámara y Verificar Auto-Enfoque Real del Sensor
+    async function initCamera(manualTrigger = false) {
+      try {
+        const constraints = getResolutionConstraints();
+        if (currentDeviceId) {
+          constraints.deviceId = { exact: currentDeviceId };
+        } else {
+          constraints.facingMode = { ideal: 'environment' };
+        }
+
+        const newStream = await navigator.mediaDevices.getUserMedia({
+          video: constraints,
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: false,
+            autoGainControl: true
+          }
+        });
+
+        if (localStream) {
+          localStream.getTracks().forEach(t => t.stop());
+        }
+        localStream = newStream;
+        videoTrack = localStream.getVideoTracks()[0];
+
+        const settings = videoTrack.getSettings ? videoTrack.getSettings() : {};
+        if (settings.deviceId) currentDeviceId = settings.deviceId;
+        if (settings.width && settings.height) {
+          document.getElementById('resVal').textContent = `${settings.width}x${settings.height}`;
+        }
+
+        await refreshCameraDevices();
+
+        // ¡CLAVE PARA SAMSUNG S24 ULTRA!:
+        // Samsung expone el Gran Angular (foco fijo) y el Lente Principal 1x (con Auto-Enfoque Láser) como dos cámaras traseras distintas.
+        // Si la cámara trasera que abrió Chrome NO soporta focusMode 'continuous' (o no tiene zoom por hardware),
+        // probamos automáticamente el otro lente trasero para quedarnos con el que SÍ tiene Auto-Enfoque!
+        const caps = videoTrack.getCapabilities ? videoTrack.getCapabilities() : {};
+        const hasContinuousAF = caps.focusMode && (caps.focusMode.includes('continuous') || caps.focusMode.includes('single-shot'));
+        const hasHwZoom = caps.zoom && caps.zoom.max > 1;
+
+        if (!manualTrigger && !probedForAutofocus && rearCameras.length > 1) {
+          if (!hasContinuousAF || !hasHwZoom) {
+            probedForAutofocus = true;
+            const otherRear = rearCameras.find(d => d.deviceId !== currentDeviceId);
+            if (otherRear) {
+              currentDeviceId = otherRear.deviceId;
+              showToast('🔍 Activando lente trasero con Auto-Enfoque...');
+              return await initCamera(true);
+            }
+          }
+          probedForAutofocus = true;
+        }
+
+        const preview = document.getElementById('preview');
+        preview.srcObject = localStream;
+        preview.style.transform = '';
+
+        if (peerConnection && isStreaming) {
+          const senders = peerConnection.getSenders();
+          const vSender = senders.find(s => s.track && s.track.kind === 'video');
+          if (vSender && videoTrack) await vSender.replaceTrack(videoTrack);
+          const aTrack = localStream.getAudioTracks()[0];
+          const aSender = senders.find(s => s.track && s.track.kind === 'audio');
+          if (aSender && aTrack) await aSender.replaceTrack(aTrack);
+        }
+
+        await enforceContinuousAutoFocus();
+        inspectTrackCapabilities();
+        setupMicMeter(localStream);
+      } catch (err) {
+        showToast('Error de cámara: ' + err.message);
+      }
+    }
+
+    // Cambiar entre los lentes traseros (NUNCA pasa por la cámara frontal)
+    async function cycleRearLens(e) {
+      if (e) e.stopPropagation();
+      if (rearCameras.length < 2) {
+        showToast('Solo se detectó 1 lente trasero');
+        return;
+      }
+      currentRearIndex = (currentRearIndex + 1) % rearCameras.length;
+      currentDeviceId = rearCameras[currentRearIndex].deviceId;
+      await initCamera(true);
+      showToast(`🔄 Lente Trasero ${currentRearIndex + 1} activado`);
+    }
+
+    // 4. Forzar Auto-Enfoque Continuo en el Driver Camera2 / iOS
+    async function enforceContinuousAutoFocus() {
+      const afEl = document.getElementById('afStateVal');
+      if (!videoTrack || !videoTrack.getCapabilities) {
+        afEl.textContent = 'AUTO';
+        return;
+      }
+      const caps = videoTrack.getCapabilities();
+      const modes = caps.focusMode || [];
+
+      if (modes.includes('continuous')) {
+        try {
+          await videoTrack.applyConstraints({
+            focusMode: 'continuous',
+            advanced: [{ focusMode: 'continuous' }]
+          });
+        } catch (e) {
+          try { await videoTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e2) {}
+        }
+        afEl.textContent = 'CONTINUO';
+        afEl.className = 'af-ok';
+      } else if (modes.includes('single-shot')) {
+        try {
+          await videoTrack.applyConstraints({ advanced: [{ focusMode: 'single-shot' }] });
+        } catch (e) {}
+        afEl.textContent = 'PULSO';
+        afEl.className = 'af-ok';
+      } else {
+        // Si este lente dice 'fixed' (ej. el Gran Angular 0.6x), avisar en pantalla que cambie con "🔄 LENTE"
+        afEl.textContent = 'FIJO (Cambia Lente)';
+        afEl.className = 'af-warn';
+      }
+    }
+
+    // Toque en pantalla o botón "🎯 ENFOCAR": hace un re-escaneo de foco sin dejarlo bloqueado
+    async function handleStageTap(event) {
+      if (!videoTrack) return;
+      const ring = document.getElementById('focusRing');
+      ring.style.left = event.clientX + 'px';
+      ring.style.top = event.clientY + 'px';
+      ring.classList.add('active');
+
+      await pulseAutoFocus(event.clientX, event.clientY);
+      setTimeout(() => ring.classList.remove('active'), 900);
+    }
+
+    async function triggerRefocus(e) {
+      if (e) e.stopPropagation();
+      const ring = document.getElementById('focusRing');
+      ring.style.left = '50%';
+      ring.style.top = '50%';
+      ring.classList.add('active');
+
+      await pulseAutoFocus(window.innerWidth / 2, window.innerHeight / 2);
+      setTimeout(() => ring.classList.remove('active'), 900);
+    }
+
+    async function pulseAutoFocus(clientX, clientY) {
+      if (!videoTrack || !videoTrack.getCapabilities) return;
+      const caps = videoTrack.getCapabilities();
+      const modes = caps.focusMode || [];
+
+      if (!modes.includes('continuous') && !modes.includes('single-shot')) {
+        showToast('⚠️ Este lente es de foco fijo. Toca "🔄 LENTE" a la izquierda.');
+        return;
+      }
+
+      const stage = document.getElementById('cameraStage');
+      const rect = stage.getBoundingClientRect();
+      const normX = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      const normY = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+
+      try {
+        // Paso 1: Si soporta single-shot, lanzamos un pulso corto de 350ms para obligar al láser del S24 Ultra a re-enfocar
+        if (modes.includes('single-shot')) {
+          const step1 = { focusMode: 'single-shot' };
+          if (caps.pointsOfInterest) step1.pointsOfInterest = [{ x: normX, y: normY }];
+          await videoTrack.applyConstraints({ advanced: [step1] });
+        }
+      } catch (e) {}
+
+      // Paso 2: Regresar inmediatamente a 'continuous' para que no se quede congelado el foco
+      setTimeout(async () => {
+        await enforceContinuousAutoFocus();
+        showToast('🎯 Enfoque actualizado');
+      }, 400);
+    }
+
+    // 5. Capacidades de Zoom, Linterna y Exposición
+    function inspectTrackCapabilities() {
+      if (!videoTrack || !videoTrack.getCapabilities) return;
+      const caps = videoTrack.getCapabilities();
+      const zs = document.getElementById('zoomSlider');
+
+      if (caps.zoom && caps.zoom.max > 1) {
+        supportsHardwareZoom = true;
+        zs.min = caps.zoom.min || 1;
+        zs.max = Math.min(caps.zoom.max || 8, 10);
+        zs.step = caps.zoom.step || 0.1;
+        zs.value = 1;
+      } else {
+        supportsHardwareZoom = false;
+        zs.min = 1;
+        zs.max = 4;
+        zs.step = 0.1;
+        zs.value = 1;
+      }
+      document.getElementById('zoomLabel').textContent = '1.0x';
+
+      document.getElementById('btnTorch').style.display = caps.torch ? 'flex' : 'none';
+
+      const evField = document.getElementById('evField');
+      if (caps.exposureCompensation) {
+        evField.style.display = 'flex';
+        const evs = document.getElementById('evSlider');
+        evs.min = caps.exposureCompensation.min || -2;
+        evs.max = caps.exposureCompensation.max || 2;
+        evs.step = caps.exposureCompensation.step || 0.25;
+        evs.value = 0;
+      } else {
+        evField.style.display = 'none';
+      }
+    }
+
+    async function applyZoom(val) {
+      const z = Math.max(1, parseFloat(val));
+      document.getElementById('zoomSlider').value = z;
+      document.getElementById('zoomLabel').textContent = z.toFixed(1) + 'x';
+
+      if (supportsHardwareZoom && videoTrack && videoTrack.applyConstraints) {
+        try {
+          await videoTrack.applyConstraints({ advanced: [{ zoom: z }] });
+          // Al hacer zoom en Android, reafirmar el foco continuo
+          const caps = videoTrack.getCapabilities ? videoTrack.getCapabilities() : {};
+          if (caps.focusMode && caps.focusMode.includes('continuous')) {
+            await videoTrack.applyConstraints({ advanced: [{ zoom: z, focusMode: 'continuous' }] });
+          }
+          return;
+        } catch (e) {}
+      }
+      document.getElementById('preview').style.transform = z > 1 ? `scale(${z})` : '';
+    }
+
+    function stepZoom(delta) {
+      const zs = document.getElementById('zoomSlider');
+      const next = Math.min(parseFloat(zs.max), Math.max(parseFloat(zs.min), parseFloat(zs.value) + delta));
+      applyZoom(next);
+    }
+
+    async function applyExposure(val) {
+      const ev = parseFloat(val);
+      document.getElementById('evLabel').textContent = (ev > 0 ? '+' : '') + ev.toFixed(1);
+      if (videoTrack && videoTrack.applyConstraints) {
+        try { await videoTrack.applyConstraints({ advanced: [{ exposureCompensation: ev }] }); } catch(e) {}
+      }
+    }
+
+    async function toggleTorch(e) {
+      e.stopPropagation();
+      if (!videoTrack) return;
+      torchOn = !torchOn;
+      try {
+        await videoTrack.applyConstraints({ advanced: [{ torch: torchOn }] });
+        document.getElementById('btnTorch').classList.toggle('active', torchOn);
+      } catch(err) { torchOn = false; }
+    }
+
+    function toggleGrid(e) {
+      e.stopPropagation();
+      document.getElementById('gridOverlay').classList.toggle('visible');
+      document.getElementById('btnGrid').classList.toggle('active');
+    }
+
+    function toggleFullscreenApp(e) {
+      e.stopPropagation();
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+        showToast('⛶ Pantalla Completa Activa');
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    async function switchCameraManual(devId) {
+      currentDeviceId = devId;
+      await initCamera(true);
+      showToast('Cámara actualizada');
+    }
+
+    function openSettings(e) {
+      if (e) e.stopPropagation();
+      document.getElementById('settingsDrawer').classList.add('open');
+    }
+    function closeSettings() {
+      document.getElementById('settingsDrawer').classList.remove('open');
+    }
+    function closeSettingsOutside(e) {
+      if (e.target.id === 'settingsDrawer') closeSettings();
+    }
+
+    // 6. Audio Meter
+    function setupMicMeter(stream) {
+      try {
+        if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioContext.state === 'suspended') audioContext.resume();
+        const src = audioContext.createMediaStreamSource(stream);
+        analyser = audioContext.createAnalyser();
+        analyser.fftSize = 64;
+        src.connect(analyser);
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        const fill = document.getElementById('micFill');
+
+        function loop() {
+          if (!analyser) return;
+          analyser.getByteFrequencyData(data);
+          let sum = 0;
+          for (let i = 0; i < data.length; i++) sum += data[i];
+          const pct = Math.min(100, Math.round(((sum / data.length) / 115) * 100));
+          fill.style.width = pct + '%';
+          requestAnimationFrame(loop);
+        }
+        loop();
+      } catch (e) {}
+    }
+
+    // 7. Motor WebRTC Broadcast
+    async function toggleBroadcast(e) {
+      if (e) e.stopPropagation();
+      if (isStreaming) stopBroadcast();
+      else await startBroadcast();
+    }
+
+    async function startBroadcast() {
+      if (!localStream) await initCamera(true);
+      const key = document.getElementById('streamKey').value.trim() || 'test';
+      const wsUrl = `wss://live.genesispro.vip/ws/live/${key}?direction=send`;
+
+      document.getElementById('statusText').textContent = 'CONECTANDO...';
+
+      try {
+        if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
+      } catch(e) {}
+
+      ws = new WebSocket(wsUrl);
+      ws.onopen = () => {
+        ws.send(JSON.stringify({ command: 'request_offer' }));
+      };
+
+      ws.onmessage = async (evt) => {
+        const msg = JSON.parse(evt.data);
+        if (msg.command === 'offer') {
+          peerConnection = new RTCPeerConnection({
+            iceServers: msg.ice_servers || [{ urls: 'stun:stun.l.google.com:19302' }]
+          });
+
+          localStream.getTracks().forEach(t => peerConnection.addTrack(t, localStream));
+
+          peerConnection.onicecandidate = (ev) => {
+            if (ev.candidate && ws && ws.readyState === WebSocket.OPEN) {
+              ws.send(JSON.stringify({
+                command: 'candidate',
+                id: msg.id,
+                peer_id: msg.peer_id,
+                candidates: [ev.candidate]
+              }));
+            }
+          };
+
+          peerConnection.onconnectionstatechange = () => {
+            if (!peerConnection) return;
+            if (peerConnection.connectionState === 'connected') {
+              isStreaming = true;
+              document.getElementById('statusBadge').classList.add('live');
+              document.getElementById('statusText').textContent = 'EN VIVO';
+              document.getElementById('btnShutter').classList.add('streaming');
+              showToast('🔴 Transmisión en Vivo Activa');
+              startStatsLoop();
+            } else if (peerConnection.connectionState === 'failed' || peerConnection.connectionState === 'disconnected') {
+              stopBroadcast();
+            }
+          };
+
+          await peerConnection.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+          if (msg.candidates) {
+            for (const c of msg.candidates) {
+              try { await peerConnection.addIceCandidate(new RTCIceCandidate(c)); } catch(e) {}
+            }
+          }
+          const answer = await peerConnection.createAnswer();
+          await peerConnection.setLocalDescription(answer);
+
+          ws.send(JSON.stringify({
+            command: 'answer',
+            id: msg.id,
+            peer_id: msg.peer_id,
+            sdp: peerConnection.localDescription
+          }));
+        } else if (msg.command === 'candidate' && peerConnection) {
+          if (msg.candidates) {
+            for (const c of msg.candidates) {
+              try { await peerConnection.addIceCandidate(new RTCIceCandidate(c)); } catch(e) {}
+            }
+          }
+        }
+      };
+
+      ws.onerror = () => {
+        showToast('Error al conectar señalización WebRTC');
+        stopBroadcast();
+      };
+      ws.onclose = () => {
+        if (isStreaming) stopBroadcast();
+      };
+    }
+
+    function stopBroadcast() {
+      isStreaming = false;
+      if (statsInterval) { clearInterval(statsInterval); statsInterval = null; }
+      if (peerConnection) { peerConnection.close(); peerConnection = null; }
+      if (ws) { ws.close(); ws = null; }
+      if (wakeLock) { wakeLock.release(); wakeLock = null; }
+
+      document.getElementById('statusBadge').classList.remove('live');
+      document.getElementById('statusText').textContent = 'LISTO';
+      document.getElementById('btnShutter').classList.remove('streaming');
+      document.getElementById('fpsVal').textContent = '--';
+      document.getElementById('kbpsVal').textContent = '--';
+      document.getElementById('rttVal').textContent = '--';
+    }
+
+    function startStatsLoop() {
+      if (statsInterval) clearInterval(statsInterval);
+      lastBytesSent = 0;
+      lastStatsTime = 0;
+      statsInterval = setInterval(async () => {
+        if (!peerConnection) return;
+        const stats = await peerConnection.getStats();
+        stats.forEach(r => {
+          if (r.type === 'outbound-rtp' && r.kind === 'video') {
+            if (lastStatsTime > 0) {
+              const kbps = Math.round((8 * (r.bytesSent - lastBytesSent)) / ((r.timestamp - lastStatsTime) / 1000) / 1000);
+              document.getElementById('kbpsVal').textContent = kbps;
+              if (r.framesPerSecond) document.getElementById('fpsVal').textContent = Math.round(r.framesPerSecond);
+            }
+            if (r.frameWidth && r.frameHeight) {
+              document.getElementById('resVal').textContent = `${r.frameWidth}x${r.frameHeight}`;
+            }
+            lastBytesSent = r.bytesSent;
+            lastStatsTime = r.timestamp;
+          }
+          if (r.type === 'candidate-pair' && r.currentRoundTripTime) {
+            document.getElementById('rttVal').textContent = Math.round(r.currentRoundTripTime * 1000) + 'ms';
+          }
+        });
+      }, 1000);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initCamera(false);
+    });
+  </script>
+</body>
+</html>
