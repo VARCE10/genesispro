@@ -449,6 +449,7 @@ app.use('/api/v1/videos', videosRoutes);
 app.use('/api/v1/gaming', gamingRoutes);
 app.use('/api/v1/live-betting', liveBettingRoutes);
 app.use('/api/v1/carreras', liveHorsesRoutes);
+app.use('/api/v1/carril', liveHorsesRoutes);
 
 // API info
 app.get('/api/v1', (req, res) => {
