@@ -47,13 +47,17 @@ const authenticateBettor = asyncHandler(async (req, res, next) => {
 
 const authenticateOperator = asyncHandler(async (req, res, next) => {
   // Check cookie session
+  let session;
   try {
-    const session = await operatorAccess.findSession(db, req, Errors);
-    if (session) {
-      req.lbOperator = session;
-      return next();
-    }
+    session = await operatorAccess.findSession(db, req, Errors);
   } catch (e) {}
+  if (session) {
+    if (!['admin', 'juez'].includes(session.rol)) {
+      throw Errors.forbidden('Esta operación requiere una cuenta con rol de Juez o Administrador.');
+    }
+    req.lbOperator = session;
+    return next();
+  }
 
   // Check Bearer token or custom header
   const authHeader = req.headers.authorization || '';
@@ -68,7 +72,7 @@ const authenticateOperator = asyncHandler(async (req, res, next) => {
        WHERE session_token = $1 LIMIT 1`,
       [token]
     );
-    if (user?.activo && ['admin', 'juez', 'cajero'].includes(user.rol)) {
+    if (user?.activo && ['admin', 'juez'].includes(user.rol)) {
       req.lbOperator = user;
       return next();
     }
@@ -479,7 +483,7 @@ router.post('/ordenes', authenticateBettor, asyncHandler(async (req, res) => {
     };
   });
 
-  broadcast('carreras', { type: 'carreras:apuesta', carreraId: currentRaceId });
+  broadcast('carreras', { type: 'carreras:apuesta', carreraId: carreraId });
 
   res.status(201).json({
     success: true,
