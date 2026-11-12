@@ -3907,6 +3907,13 @@
     .tap-audio-banner:active { transform: scale(0.96); }
 
     /* Picture-in-Picture Dual Camera */
+    .camera-switch-btn {
+      position: absolute; top: 50px; right: 10px; z-index: 45;
+      min-height: 44px; padding: 8px 12px; border: 1px solid #c4b5fd;
+      border-radius: 10px; background: rgba(15, 23, 42, .94); color: #fff;
+      font-weight: 800; cursor: pointer; touch-action: manipulation;
+    }
+    .camera-switch-btn[hidden] { display: none; }
     .pip-container {
       display: none;
       position: absolute;
@@ -4605,6 +4612,7 @@
       </button>
 
       <!-- DUAL CAMERA PiP (PICTURE-IN-PICTURE) THUMBNAIL -->
+      <button type="button" id="cameraSwitchBtn" class="camera-switch-btn" hidden onclick="alternarSoloSenal(event)">🔀 Alternar Señal</button>
       <div id="pipContainer" class="pip-container" onclick="swapCameras()" title="Toca para alternar entre Anillo 1 y Anillo 2">
         <video id="pipPlayer" autoplay playsinline muted></video>
         <div class="pip-badge" id="pipBadge">ANILLO 2 • TOCAR P/ CAMBIAR 🔁</div>
@@ -7189,6 +7197,8 @@
       const miniPc = activeMainCamera === 'anillo2' ? streamPc : pipStreamPc;
       const ready = (video, pc) => !!(video?.srcObject && video.readyState >= 2 && video.videoWidth > 0 && pc?.connectionState === 'connected');
       const miniReady = ready(mini, miniPc);
+      const switchButton = document.getElementById('cameraSwitchBtn');
+      if (switchButton) switchButton.hidden = !publicState?.evento?.modo_dos_anillos || streamBlockedByPolicy || !ready(main, mainPc) || !miniReady;
       const miniStarting = activeMainCamera === 'anillo1' && !!mini?.srcObject && !!pipStreamPc && ['new', 'connecting', 'connected'].includes(pipStreamPc.connectionState);
       if (container) {
         const isSplit = stage?.classList.contains('split-mode-dual');
@@ -7216,6 +7226,7 @@
     setInterval(syncCameraPresentation, 500);
 
     let userSelectedRing = null;
+    let automaticBetCamera = null;
 
     function getSelectedRingFightAndOrderbook() {
       if (!publicState) return { pelea: null, ob: null, ringNum: 1 };
@@ -7232,7 +7243,7 @@
           targetRing = 2;
         } else if (pA1 && pA1.estado === 'abierta' && (!pA2 || pA2.estado !== 'abierta')) {
           targetRing = 1;
-        } else if (activeMainCamera === 'anillo2' && pA2) {
+        } else if ((automaticBetCamera || activeMainCamera) === 'anillo2' && pA2) {
           targetRing = 2;
         } else {
           targetRing = (pA1 ? 1 : (pA2 ? 2 : 1));
@@ -7253,11 +7264,25 @@
       };
     }
 
-    async function swapCameras(targetRingOptional) {
+    function alternarSoloSenal(event) {
+      event.stopPropagation();
+      if (document.getElementById('cameraSwitchBtn')?.hidden) return;
+      // Conservar el criterio automático de apuestas al cambiar únicamente la señal.
+      if (!automaticBetCamera) automaticBetCamera = activeMainCamera;
+      directorManualKey = directorLastKey || 'init';
+      setSplitMode(false);
+      applySplitAudio(false, 0);
+      swapCameras(undefined, true);
+    }
+
+    async function swapCameras(targetRingOptional, soloSenal = false) {
       const nextCamera = targetRingOptional === 1 ? 'anillo1'
         : targetRingOptional === 2 ? 'anillo2'
         : (activeMainCamera === 'anillo1' ? 'anillo2' : 'anillo1');
-      userSelectedRing = nextCamera === 'anillo2' ? 2 : 1;
+      if (!soloSenal) {
+        automaticBetCamera = null;
+        userSelectedRing = nextCamera === 'anillo2' ? 2 : 1;
+      }
       if (!directorAutoBusy) directorManualKey = directorLastKey || 'init';
       if (nextCamera === activeMainCamera) {
         actualizarMarcadorOverlay();
@@ -7288,7 +7313,7 @@
       }
       syncCameraPresentation();
       const label = activeMainCamera === 'anillo1' ? '🏟️ Anillo 1 (Principal)' : '⚡ Anillo 2 (Simultáneo)';
-      showToast(`🔁 Viendo y apostando en: ${label}`, 'ok');
+      showToast(soloSenal ? `🔁 Señal: ${label}` : `🔁 Viendo y apostando en: ${label}`, 'ok');
 
       const pipBadge = document.getElementById('pipBadge');
       if (pipBadge) {
@@ -7997,6 +8022,7 @@
         if (e.target.closest('#playerBottomControls') ||
             e.target.closest('#centerPlayBtn') ||
             e.target.closest('#pipContainer') ||
+            e.target.closest('#cameraSwitchBtn') ||
             e.target.closest('#videoAuthGate') ||
             e.target.closest('#previewCountdownBadge')) {
           return;
@@ -8031,6 +8057,7 @@
         if (e.target.closest('#playerBottomControls') ||
             e.target.closest('#centerPlayBtn') ||
             e.target.closest('#pipContainer') ||
+            e.target.closest('#cameraSwitchBtn') ||
             e.target.closest('#videoAuthGate') ||
             e.target.closest('#previewCountdownBadge')) {
           return;
@@ -8046,6 +8073,7 @@
         if (e.target.closest('#playerBottomControls') ||
             e.target.closest('#centerPlayBtn') ||
             e.target.closest('#pipContainer') ||
+            e.target.closest('#cameraSwitchBtn') ||
             e.target.closest('#videoAuthGate') ||
             e.target.closest('#previewCountdownBadge')) {
           return;
