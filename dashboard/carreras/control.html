@@ -209,6 +209,39 @@
         gap: 10px;
       }
     }
+
+    /* Mesa ejecutiva: controles compactos y legibles en móvil. */
+    .executive-header { position: sticky; top: 0; z-index: 40; background: #080e1a; border-bottom: 1px solid #334155; padding: 6px 12px; }
+    .executive-inner { max-width: 2200px; margin: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .executive-brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .executive-brand img { width: 38px; height: 38px; object-fit: contain; }
+    .executive-identity { min-width: 0; line-height: 1.2; }
+    .executive-identity strong { color: #fbbf24; font-size: 13px; letter-spacing: .05em; white-space: nowrap; }
+    .executive-identity strong span { color: white; }
+    .executive-identity small { color: #94a3b8; font-size: 10px; margin-left: 4px; }
+    .executive-race { color: #cbd5e1; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .executive-race #ctrlCarreraNum { color: #fbbf24; font-weight: 800; }
+    .executive-status, .executive-actions { display: flex; align-items: center; gap: 6px; }
+    .status-pill { display: inline-flex; align-items: center; gap: 5px; border: 1px solid #334155; background: #111b2b; color: #cbd5e1; border-radius: 999px; padding: 4px 7px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+    .executive-actions a, .executive-actions button, .monitor-toggle { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 4px 9px; border: 1px solid #334155; border-radius: 9px; background: #111b2b; color: #e2e8f0; font-size: 11px; font-weight: 700; touch-action: manipulation; }
+    .executive-actions a:active, .executive-actions button:active, .monitor-toggle:active { transform: scale(.96); background: #334155; }
+    .monitor-latency { color: #cbd5e1; font: 700 11px 'JetBrains Mono', monospace; white-space: nowrap; }
+    .race-clock { color: #fbbf24; font: 800 clamp(22px, 3vw, 34px)/1 'JetBrains Mono', Consolas, monospace; font-variant-numeric: tabular-nums; letter-spacing: .02em; text-shadow: 0 0 12px rgba(245,158,11,.3); }
+    #judgeVideoWrap.monitor-collapsed { display: none !important; }
+    .start-pulse { animation: start-glow 3s ease-in-out infinite; }
+    @keyframes start-glow { 50% { box-shadow: 0 0 18px rgba(239,68,68,.65); } }
+    @media (prefers-reduced-motion: reduce) { .start-pulse { animation: none; } }
+    @media (max-width: 1023px) {
+      .executive-header { position: relative; padding: 5px 8px; }
+      .executive-inner { flex-wrap: wrap; gap: 4px 8px; }
+      .executive-brand { flex: 1 1 55%; }
+      .executive-brand img { width: 30px; height: 30px; }
+      .executive-actions { width: 100%; justify-content: flex-end; }
+      .executive-actions a, .executive-actions button { min-height: 44px; flex: 1; }
+      .executive-status { gap: 3px; }
+      .status-pill { padding: 3px 5px; font-size: 9px; }
+      .matchup-grid > div:not(:first-child) { min-width: 0; padding: 7px; }
+    }
   </style>
 </head>
 <body class="bg-[#070a13] text-slate-100">
@@ -216,59 +249,25 @@
   <!-- ════════════════════════════════════════════════════════════════════════
        1. CABECERA DE OPERADOR
        ════════════════════════════════════════════════════════════════════════ -->
-  <header class="sticky top-0 z-40 bg-slate-950/95 border-b border-amber-500/20 backdrop-blur-md px-2 sm:px-3 py-1 sm:py-1.5 shrink-0">
-    <div class="max-w-[2200px] mx-auto flex items-center justify-between gap-1.5 sm:gap-2">
-      
-      <!-- Brand & Título de Consola -->
-      <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
-        <a href="/carril/control" class="flex items-center gap-1.5 sm:gap-2 group shrink-0">
-          <img src="/carril/logo-carreras.png" alt="GenesisPro Carril" class="w-8 h-8 sm:w-9 sm:h-9 object-contain drop-shadow-[0_2px_10px_rgba(245,158,11,0.55)] group-hover:scale-105 transition transform shrink-0">
-          <div class="leading-none">
-            <div class="flex items-center gap-1">
-              <span class="font-cinzel font-black text-amber-400 text-xs sm:text-base tracking-wider">GENESIS<span class="text-white">PRO</span></span>
-              <span class="bg-gradient-to-r from-red-600 to-amber-600 text-white text-[9px] sm:text-[10px] font-black px-1 sm:px-1.5 py-0.5 rounded tracking-wider uppercase shadow-sm">CONTROL JUEZ</span>
-            </div>
-            <p class="text-[9px] text-slate-400 hidden sm:block mt-0.5">Consola de Partideros, Meta y Cronometraje Oficial</p>
-          </div>
-        </a>
-
-        <!-- Enlaces rápidos -->
-        <a href="/carril/live" target="_blank" class="hidden md:inline-flex items-center gap-1.5 ml-2 px-2.5 py-1 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-amber-400 hover:text-white transition shadow-sm shrink-0">
-          <i class="fa-solid fa-up-right-from-square text-[10px]"></i>
-          <span>Sala en Vivo</span>
-        </a>
-        <a href="/palenque/control" class="hidden lg:inline-flex items-center gap-1.5 ml-1 px-2.5 py-1 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-slate-400 hover:text-white transition shadow-sm shrink-0">
-          <span>🐓</span>
-          <span>Palenque</span>
-        </a>
-      </div>
-
-      <!-- Right: WebSocket status & Perfil de Operador -->
-      <div class="flex items-center gap-1 sm:gap-2 shrink-0">
-        <!-- Botón Larix Streaming -->
-        <button type="button" onclick="abrirModalLarix()" class="btn-touch px-2 sm:px-3 py-1 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 text-white font-extrabold text-[11px] sm:text-xs flex items-center gap-1 shadow-lg shadow-sky-500/25 active:scale-95 transition shrink-0" title="Configuración de cámaras Larix Broadcaster, SRT, RTMP y códigos QR">
-          <i class="fa-solid fa-satellite-dish text-sky-200 animate-pulse text-[11px]"></i>
-          <span class="hidden xs:inline">Larix</span>
-        </button>
-
-        <!-- WS Status -->
-        <div id="wsBadge" class="flex items-center gap-1 bg-slate-900 border border-slate-800 text-slate-400 text-[10px] sm:text-[11px] font-extrabold px-2 py-0.5 sm:py-1 rounded-full shadow-inner shrink-0">
-          <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-slate-500" id="wsDot"></span>
-          <span id="wsText" class="hidden sm:inline">Conectando...</span>
-        </div>
-
-        <!-- Viewers -->
-        <div class="flex items-center gap-1 bg-slate-900 border border-slate-800 text-slate-300 text-[10px] sm:text-xs font-bold px-2 py-0.5 sm:py-1 rounded-full shadow-inner shrink-0" title="Apostadores en línea">
-          <i class="fa-solid fa-eye text-amber-400 text-[10px] sm:text-xs"></i>
-          <span id="viewersCount">1</span>
-        </div>
-
-        <!-- Operador Info / Auth -->
-        <div id="operatorBarContainer" class="flex items-center shrink-0">
-          <!-- Populated by JS -->
+  <header class="executive-header">
+    <div class="executive-inner">
+      <div class="executive-brand">
+        <img src="/carril/logo-carreras.png" alt="GenesisPro Carril">
+        <div class="executive-identity"><strong>GENESIS<span>PRO</span> <small>CARRIL CONTROL</small></strong>
+          <div class="executive-race"><span id="ctrlCarreraNum">CARRERA #1</span> <span id="ctrlCarreraNombre">Clásico Estelar de Apertura</span></div>
         </div>
       </div>
-
+      <div class="executive-status" aria-label="Estado de conexión">
+        <div id="wsBadge" class="status-pill"><span id="wsDot" class="w-2 h-2 rounded-full bg-slate-500"></span><span id="wsText">Conectando...</span></div>
+        <span id="judgeLiveBadge" class="status-pill"><span id="judgeLiveDot" class="w-2 h-2 rounded-full bg-slate-500"></span><span id="judgeLiveText">SIN SEÑAL</span></span>
+        <span class="status-pill" title="Apostadores en línea">◉ <span id="viewersCount">1</span></span>
+      </div>
+      <nav class="executive-actions" aria-label="Acciones rápidas">
+        <a href="/carril/live" target="_blank" rel="noopener" title="Ver sala en vivo">📺 <span>Ver /carril/live</span></a>
+        <button type="button" onclick="actualizarResumenPista(); cargarCatalogo(); cargarProgramaCarreras()" title="Sincronizar datos">🔄 <span>Sincronizar</span></button>
+        <button type="button" onclick="abrirModalLarix()" title="Ajustes de Larix">⚙️ <span>Ajustes / Larix</span></button>
+        <div id="operatorBarContainer"></div>
+      </nav>
     </div>
   </header>
 
@@ -284,8 +283,6 @@
       <div class="glass-panel rounded-2xl p-2.5 sm:p-3.5 border border-amber-500/35 shadow-lg shrink-0">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-2 flex-wrap min-w-0">
-            <span class="bg-amber-500 text-slate-950 font-black text-xs px-2.5 py-0.5 rounded shadow uppercase shrink-0" id="ctrlCarreraNum">CARRERA #1</span>
-            <h2 class="font-cinzel text-sm sm:text-base md:text-lg font-black text-white truncate" id="ctrlCarreraNombre">Clásico Estelar de Apertura</h2>
             <span class="text-[11px] text-slate-400 hidden xs:inline">
               <span class="text-amber-400 font-bold" id="ctrlDistancia">250 VARAS</span> · 
               <span class="text-slate-300" id="ctrlVentaja">Ventaja: Parejo</span> · 
@@ -300,7 +297,7 @@
             </span>
             <div class="bg-slate-950 border border-amber-500/50 rounded-xl px-2 sm:px-2.5 py-0.5 sm:py-1 flex items-center gap-1.5 shadow-lg">
               <i class="fa-solid fa-stopwatch text-amber-400 text-xs sm:text-sm"></i>
-              <span id="ctrlCronometro" class="font-mono text-amber-400 font-black text-sm sm:text-base leading-none">00:00.00</span>
+              <span id="ctrlCronometro" class="race-clock">00:00.00</span>
             </div>
           </div>
         </div>
@@ -323,16 +320,12 @@
               </button>
             </div>
 
-            <!-- Estatus Señal Badge -->
-            <span id="judgeLiveBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-400 text-[10px] font-extrabold shrink-0">
-              <span class="w-1.5 h-1.5 rounded-full bg-slate-500" id="judgeLiveDot"></span>
-              <span id="judgeLiveText">SIN SEÑAL</span>
-            </span>
-            <span class="text-[10.5px] font-mono text-slate-400 font-bold hidden md:inline shrink-0" id="judgeLatencyText">⏱️ ~120ms</span>
+            <span class="monitor-latency" id="judgeLatencyText">⏱️ ~120ms</span>
           </div>
 
           <!-- Controles Auxiliares del Monitor -->
           <div class="flex items-center gap-1 shrink-0">
+            <button type="button" class="monitor-toggle" onclick="toggleMonitorCollapseCarril()" aria-controls="judgeVideoWrap" aria-expanded="true">↕ Video</button>
             <button type="button" onclick="toggleJudgeAudio()" id="btnJudgeAudio" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white text-xs font-bold transition flex items-center gap-1" title="Activar/Silenciar Audio">
               <i class="fa-solid fa-volume-xmark text-slate-400 text-xs" id="judgeAudioIcon"></i>
               <span class="hidden sm:inline">Audio</span>
@@ -387,10 +380,10 @@
 
       <!-- MATCHUP VISUAL: CABALLO 1 (ORO) VS CABALLO 2 (AZUL) -->
       <div class="glass-panel rounded-2xl p-2.5 sm:p-3 border border-amber-500/30 shadow-lg shrink-0">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 relative">
+        <div class="grid grid-cols-2 gap-2 relative matchup-grid">
           
           <!-- VS Central Badge -->
-          <div class="hidden sm:flex absolute inset-y-0 left-1/2 -translate-x-1/2 items-center justify-center pointer-events-none z-10">
+          <div class="flex absolute inset-y-0 left-1/2 -translate-x-1/2 items-center justify-center pointer-events-none z-10">
             <span class="w-6 h-6 rounded-full bg-slate-950 border-2 border-amber-500 flex items-center justify-center font-cinzel font-black text-amber-400 text-[9px] shadow-2xl">VS</span>
           </div>
 
@@ -446,7 +439,7 @@
         </div>
 
         <!-- Fila 2: BOTÓN 3: ¡ARRANCAN! -->
-        <button type="button" onclick="ejecutarArrancan()" class="btn-touch-lg w-full bg-gradient-to-r from-red-600 via-red-500 to-red-600 hover:from-red-500 hover:to-red-700 text-white font-black rounded-xl p-2.5 flex flex-col items-center justify-center transition active:scale-95 shadow-2xl shadow-red-600/40 border-2 border-red-400 animate-pulse">
+        <button type="button" onclick="ejecutarArrancan()" class="btn-touch-lg w-full bg-gradient-to-r from-red-600 via-red-500 to-red-600 hover:from-red-500 hover:to-red-700 text-white font-black rounded-xl p-2.5 flex flex-col items-center justify-center transition active:scale-95 shadow-2xl shadow-red-600/40 border-2 border-red-400 start-pulse">
           <div class="flex items-center gap-2 text-base sm:text-lg tracking-wider uppercase leading-none">
             <i class="fa-solid fa-flag-checkered text-base sm:text-lg"></i>
             <span>3. ¡ARRANCAN!</span>
@@ -1045,6 +1038,12 @@
        LÓGICA JAVASCRIPT DE LA MESA DE CONTROL
        ════════════════════════════════════════════════════════════════════════ -->
   <script>
+    function toggleMonitorCollapseCarril() {
+      const wrap = document.getElementById('judgeVideoWrap');
+      const collapsed = wrap.classList.toggle('monitor-collapsed');
+      document.querySelector('.monitor-toggle').setAttribute('aria-expanded', String(!collapsed));
+    }
+
     // State
     let currentOperator = null;
     let currentRace = null;
