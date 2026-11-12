@@ -8,6 +8,9 @@
   <link rel="icon" type="image/png" href="/palenque/logo.png?v=2">
   <link rel="shortcut icon" href="/palenque/favicon.ico?v=2">
   <link rel="apple-touch-icon" href="/palenque/logo.png?v=2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800;900&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg: #070a12;
@@ -1844,20 +1847,61 @@
         font-size: 13px;
       }
     }
+
+    /* Mesa ejecutiva: shared styles also apply to dynamically rendered Anillo 2. */
+    body { background:#060913; }
+    .executive-header { background:#0f1626; border-bottom:1px solid rgba(255,255,255,.08); gap:12px; }
+    .executive-brand { display:flex; align-items:center; gap:10px; min-width:0; }
+    .executive-brand img { height:40px; width:auto; }
+    .executive-brand .brand { font-size:15px; white-space:nowrap; }
+    .executive-header #headerDerbyBadgeWrap { margin-top:2px !important; }
+    .executive-header #headerDerbyBadgeWrap > span { display:none; }
+    .executive-header #headerDerbyBadgeWrap button { font-size:0 !important; min-height:30px; }
+    .executive-header #headerDerbyBadgeWrap button::after { content:'⚙️'; font-size:14px; }
+    .executive-header .header-actions { display:flex; width:auto; margin:0; flex-wrap:nowrap; }
+    .executive-header .header-actions .btn { min-height:42px; white-space:nowrap; }
+    .executive-header .compact-toggle-actions { display:none !important; }
+    #ruedoCabinasWrap .judge-return-monitor-card, #ruedoCabinasWrap .ring-banner { background:#0f1626 !important; border:1px solid rgba(255,255,255,.08) !important; box-shadow:0 8px 24px rgba(0,0,0,.2); }
+    #ruedoCabinasWrap .judge-monitor-wrap { aspect-ratio:16/9; }
+    body:not(.device-mobile) #ruedoCabinasWrap .judge-return-monitor-card.monitor-collapsed { flex:0 0 auto !important; min-height:0 !important; }
+    body:not(.device-mobile) #ruedoCabinasWrap .winner-buttons-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+    #ruedoCabinasWrap .judge-monitor-wrap[hidden] { display:none !important; }
+    #ruedoCabinasWrap .ring-chrono { background:#090f1c !important; border:1px solid rgba(255,255,255,.08) !important; }
+    #chronoTime1, #chronoTime2 { font-family:'JetBrains Mono',Consolas,monospace !important; font-size:30px !important; color:#67e8f9 !important; }
+    #ruedoCabinasWrap .ring-chrono button { min-height:42px; }
+    #ruedoCabinasWrap .ring-chrono button:nth-child(1) { background:#047857; color:white; }
+    #ruedoCabinasWrap .ring-chrono button:nth-child(2) { background:#714416; color:#fff0ca; border-color:#b7791f; }
+    #ruedoCabinasWrap .ring-chrono button:nth-child(3) { background:#4c202b; color:#fecaca !important; border-color:#9f3546; }
+    #ruedoCabinasWrap .ring-corner.rojo { background:#28121c; border:1px solid #a42e49; }
+    #ruedoCabinasWrap .ring-corner.verde { background:#0c2923; border:1px solid #138861; }
+    #ruedoCabinasWrap .open-bets { background:#047857; color:white; }
+    #ruedoCabinasWrap .close-bets { background:#ad570c; color:white; }
+    #ruedoCabinasWrap .winner-buttons-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    #ruedoCabinasWrap .winner-buttons-grid .btn-win-rojo { grid-area:auto; background:#b91c35; color:white; }
+    #ruedoCabinasWrap .winner-buttons-grid .btn-win-verde { grid-area:auto; background:#047857; color:white; }
+    #ruedoCabinasWrap .winner-buttons-grid .btn-win-tabla { grid-area:auto; grid-column:1 / -1; grid-row:2; background:linear-gradient(135deg,#74551e,#c29a4b); color:#fff; }
+    #ruedoCabinasWrap .judge-controls-grid button, #ruedoCabinasWrap .winner-buttons-grid button { min-height:48px; }
+    @media (max-width:640px) {
+      .executive-header { display:flex; flex-wrap:wrap; padding:8px; gap:6px; }
+      .executive-brand { flex:1 1 100%; }
+      .executive-brand img { height:32px; }
+      .executive-header .header-live-ticker { display:none; }
+      body:not(.compact-actions-open) .executive-header .header-actions, .executive-header .header-actions { display:flex; width:100%; gap:5px; }
+      .executive-header .header-actions .btn { flex:1; justify-content:center; padding:6px 4px; font-size:11px; }
+      #ruedoCabinasWrap .judge-monitor-header { flex-wrap:wrap; gap:5px; }
+      #ruedoCabinasWrap .judge-monitor-header > div { flex-wrap:wrap !important; min-width:0; max-width:100%; }
+      #ruedoCabinasWrap .judge-monitor-header button { min-height:42px; }
+      #ruedoCabinasWrap .ring-chrono > div:last-child { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    }
   </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
 
-  <header>
-    <div style="display:flex; align-items:center; gap:12px;">
-      <button class="btn gold" id="btnDrawerTrigger" onclick="openLateralDrawer()" style="padding:8px 12px; font-size:14px; cursor:pointer;" title="Abrir Menú de Gestión y Privacidad">
-        ☰ <span style="font-size:12px; font-weight:900;">Menú</span>
-      </button>
-      <img src="/palenque/logo.png" alt="GenesisPro" style="height:52px; width:auto; object-fit:contain; filter:drop-shadow(0 0 12px rgba(245,158,11,0.55));">
-      <div>
-        <div class="brand">GENESIS<span>PRO</span> · MESA DE CONTROL Y CAJA</div>
-        <div style="font-size:11px; color:var(--muted);">Control en tiempo real de Apuestas (Forma A), Hoja de Cotejo, Puntos Derby y Folios</div>
+  <header class="executive-header">
+    <div class="executive-brand">
+      <img src="/palenque/logo.png" alt="GenesisPro">
+      <div><div class="brand">GENESIS<span>PRO</span> CONTROL</div>
         <div id="headerDerbyBadgeWrap" style="display:inline-flex; align-items:center; gap:8px; margin-top:5px; flex-wrap:wrap;">
           <span style="font-size:11px; color:var(--gold); font-weight:900; letter-spacing:0.5px;">🎪 DERBY ACTIVO:</span>
           <select id="headerDerbySelector" class="input" style="background:#090d16; color:#f8fafc; font-weight:800; border:1.5px solid rgba(245,158,11,0.6); border-radius:7px; padding:2px 8px; font-size:11.5px; height:26px; cursor:pointer;" onchange="onHeaderDerbySelectorChange(this.value)">
@@ -1869,20 +1913,14 @@
         </div>
       </div>
     </div>
-    <!-- LIVE BROADCAST HUD TICKER (SIN CIFRAS DE DINERO PARA PRIVACIDAD ANTE PÚBLICO) -->
-    <div class="header-live-ticker" id="headerLiveTicker">
-      <div class="ticker-chip live-pulse" title="Transmisión Oficial en Vivo">
-        <span class="live-dot-pulse"></span>
-        <span>GENESISPRO LIVE</span>
-      </div>
-      <div class="ticker-separator"></div>
-      <div class="ticker-chip" title="Retorno de video en ultra baja latencia">
-        <span>⚡</span>
-        <span class="ticker-val blue">WebRTC ~140ms</span>
-      </div>
-    </div>
-    <button type="button" class="compact-toggle-actions" aria-expanded="false" aria-controls="headerActions" onclick="toggleCompactPanel(this, 'compact-actions-open')">⚙️ Acciones rápidas <span aria-hidden="true">▾</span></button>
+    <div class="header-live-ticker" id="headerLiveTicker"><div class="ticker-chip live-pulse"><span class="live-dot-pulse"></span> LIVE</div><div class="ticker-chip">WebRTC ~140ms</div><div class="ticker-chip">👁 <span id="headerViewerCount">—</span></div></div>
+    <button type="button" class="compact-toggle-actions" aria-expanded="false" aria-controls="headerActions" onclick="toggleCompactPanel(this, 'compact-actions-open')">Acciones</button>
     <div class="header-actions" id="headerActions">
+      <a class="btn outline" href="/palenque/live" target="_blank" rel="noopener">📺 <span>Ver /live</span></a>
+      <button type="button" class="btn outline" onclick="loadDashboard()">🔄 <span>Sincronizar</span></button>
+      <button type="button" class="btn outline" id="btnDrawerTrigger" onclick="openLateralDrawer()" aria-label="Ajustes y herramientas">⚙️ <span>Ajustes</span></button>
+    </div>
+    <div style="display:none;" aria-hidden="true">
       <button type="button" class="btn outline" style="border-color:var(--gold); color:var(--gold); font-weight:900;" onclick="abrirModalBalancesPrivados()" title="Ver Balances Confidenciales (se oculta dando clic fuera)">
         🔒 Balances
       </button>
@@ -1900,8 +1938,6 @@
         🎪 Derbis
       </button>
       <button class="btn gold" onclick="abrirModalCartelQR()">📲 Cartel QR</button>
-      <a class="btn outline" href="/palenque/live" target="_blank">📺 Ver /live</a>
-      <button class="btn outline" onclick="loadDashboard()">🔄</button>
     </div>
   </header>
 
@@ -1913,44 +1949,52 @@
       <button class="btn-xs cancel" style="font-size:14px; padding:4px 8px; cursor:pointer;" onclick="closeLateralDrawer()">✕</button>
     </div>
     <div class="drawer-body">
-      <button type="button" class="drawer-nav-item" onclick="abrirModalBalancesPrivados(); closeLateralDrawer();">
+      <div class="drawer-nav-group">
+        <div class="drawer-group-label">FINANZAS Y CAJA</div>
+        <button type="button" class="drawer-nav-item" onclick="abrirModalBalancesPrivados(); closeLateralDrawer();">
         <span class="item-icon">🔒</span>
         <div class="item-info">
           <div class="item-name">Balances Financieros Confidenciales</div>
           <div class="item-desc">Volumen cazado, comisión 10% y saldos (Clic fuera para ocultar)</div>
         </div>
       </button>
-      <button type="button" class="drawer-nav-item" onclick="abrirModalRedVip(); closeLateralDrawer();">
+        <button type="button" class="drawer-nav-item" onclick="abrirModalRedVip(); closeLateralDrawer();">
         <span class="item-icon">👑</span>
         <div class="item-info">
           <div class="item-name">Red VIP, Avales 1-Uso y Custodia</div>
           <div class="item-desc">VIP Primarios, links nominales por celular y saldo en custodia</div>
         </div>
       </button>
-      <a class="drawer-nav-item" href="/palenque/caja"><span class="item-icon">💳</span><div class="item-info"><div class="item-name">Caja y monederos</div><div class="item-desc">Comprobantes, efectivo, saldos y estados de cuenta PDF</div></div></a>
-      <div class="drawer-nav-group drawer-compact-access">
-        <div class="drawer-group-label">ACCESOS RÁPIDOS</div>
-        <button type="button" class="drawer-nav-item" onclick="openCompactFromDrawer('actions')">
-          <span class="item-icon">⚙️</span><span class="item-info"><span class="item-name">Acciones rápidas</span></span>
+        <a class="drawer-nav-item" href="/palenque/caja"><span class="item-icon">💳</span><div class="item-info"><div class="item-name">Caja y monederos</div><div class="item-desc">Comprobantes, efectivo, saldos y estados de cuenta PDF</div></div></a>
+        <button type="button" class="drawer-nav-item" onclick="abrirModalCaja(); closeLateralDrawer();">
+          <span class="item-icon">💰</span>
+          <div class="item-info">
+            <div class="item-name">Supervisión de Depósitos BBVA y Folios</div>
+            <div class="item-desc">Aprobar comprobantes, abono manual y saldos</div>
+          </div>
         </button>
-        <button type="button" class="drawer-nav-item" onclick="abrirModalBalancesPrivados(); closeLateralDrawer();">
-          <span class="item-icon">🔒</span><span class="item-info"><span class="item-name">Balances confidenciales</span></span>
+        <button type="button" class="drawer-nav-item" onclick="abrirModalContabilidad(); closeLateralDrawer();">
+          <span class="item-icon">🔒</span>
+          <div class="item-info">
+            <div class="item-name">Registro Contable y Cuadre de Caja</div>
+            <div class="item-desc">Comisión 10% casa, kardex y balance confidencial</div>
+          </div>
+        </button>
+        <button type="button" class="drawer-nav-item" onclick="descargarCorteCajaCSV(); closeLateralDrawer();">
+          <span class="item-icon">📥</span>
+          <div class="item-info">
+            <div class="item-name">Exportar Corte de Caja (CSV)</div>
+            <div class="item-desc">Descarga el reporte contable a Excel</div>
+          </div>
         </button>
       </div>
       <div class="drawer-nav-group">
-        <div class="drawer-group-label">PREVIA DEL EVENTO Y CONFIGURACIÓN</div>
+        <div class="drawer-group-label">DERBY Y OPERACIÓN</div>
         <button type="button" class="drawer-nav-item" onclick="abrirModalGestionEventos(); closeLateralDrawer();">
           <span class="item-icon">🎪</span>
           <div class="item-info">
             <div class="item-name">Gestión de Derbis y Eventos</div>
             <div class="item-desc">Crear nuevos derbis, iniciar transmisión, finalizar y ver historial</div>
-          </div>
-        </button>
-        <button type="button" class="drawer-nav-item" onclick="abrirModalLarix(); closeLateralDrawer();">
-          <span class="item-icon">📡</span>
-          <div class="item-info">
-            <div class="item-name">Conexión de Cámaras y Larix Broadcaster</div>
-            <div class="item-desc">Datos SRT y RTMP para Anillo 1 y Anillo 2 en iOS/Android</div>
           </div>
         </button>
         <button type="button" class="drawer-nav-item" onclick="abrirModalConfig(); closeLateralDrawer();">
@@ -1967,11 +2011,14 @@
             <div class="item-desc">Descarga póster PNG y comparte en WhatsApp</div>
           </div>
         </button>
-        <button type="button" class="drawer-nav-item" onclick="abrirModalAccesoSSH(); closeLateralDrawer();">
-          <span class="item-icon">🖥️</span>
+      </div>
+      <div class="drawer-nav-group">
+        <div class="drawer-group-label">STREAMING Y SERVIDOR</div>
+        <button type="button" class="drawer-nav-item" onclick="abrirModalLarix(); closeLateralDrawer();">
+          <span class="item-icon">📡</span>
           <div class="item-info">
-            <div class="item-name">Acceso SSH al Servidor VPS y Codex</div>
-            <div class="item-desc">Instrucciones para Termux, Laptop y sesiones TMUX</div>
+            <div class="item-name">Conexión de Cámaras y Larix Broadcaster</div>
+            <div class="item-desc">Datos SRT y RTMP para Anillo 1 y Anillo 2 en iOS/Android</div>
           </div>
         </button>
         <button type="button" class="drawer-nav-item" onclick="abrirModalWhatsAppBot(); closeLateralDrawer();">
@@ -1981,39 +2028,13 @@
             <div class="item-desc">Vincular chip, ver código QR y estado del bot</div>
           </div>
         </button>
-      </div>
-
-      <div class="drawer-nav-group">
-        <div class="drawer-group-label">TAQUILLA Y CAJA PRIVADA</div>
-        <button type="button" class="drawer-nav-item" onclick="abrirModalCaja(); closeLateralDrawer();">
-          <span class="item-icon">💰</span>
+        <button type="button" class="drawer-nav-item" onclick="abrirModalAccesoSSH(); closeLateralDrawer();">
+          <span class="item-icon">🖥️</span>
           <div class="item-info">
-            <div class="item-name">Supervisión de Depósitos BBVA y Folios</div>
-            <div class="item-desc">Aprobar comprobantes, abono manual y saldos</div>
+            <div class="item-name">Acceso SSH al Servidor VPS y Codex</div>
+            <div class="item-desc">Instrucciones para Termux, Laptop y sesiones TMUX</div>
           </div>
         </button>
-      </div>
-
-      <div class="drawer-nav-group">
-        <div class="drawer-group-label">CONFIDENCIALIDAD Y CIERRE</div>
-        <button type="button" class="drawer-nav-item" onclick="abrirModalContabilidad(); closeLateralDrawer();">
-          <span class="item-icon">🔒</span>
-          <div class="item-info">
-            <div class="item-name">Registro Contable y Cuadre de Caja</div>
-            <div class="item-desc">Comisión 10% casa, kardex y balance confidencial</div>
-          </div>
-        </button>
-        <button type="button" class="drawer-nav-item" onclick="descargarCorteCajaCSV(); closeLateralDrawer();">
-          <span class="item-icon">📥</span>
-          <div class="item-info">
-            <div class="item-name">Exportar Corte de Caja (CSV)</div>
-            <div class="item-desc">Descarga el reporte contable a Excel</div>
-          </div>
-        </button>
-      </div>
-
-      <div class="drawer-nav-group">
-        <div class="drawer-group-label">TRANSMISIÓN AL PÚBLICO</div>
         <a class="drawer-nav-item" href="/palenque/live" target="_blank" onclick="closeLateralDrawer();">
           <span class="item-icon">📺</span>
           <div class="item-info">
@@ -2022,6 +2043,7 @@
           </div>
         </a>
       </div>
+
     </div>
   </aside>
 
@@ -2390,11 +2412,12 @@
                   </div>
                   <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
                     <button type="button" class="btn outline" style="padding:4px 8px; font-size:11.5px; border-color:#38bdf8; color:#38bdf8;" onclick="abrirModalLarix()" title="Ver datos de conexión Larix">📡 Larix</button>
+                    <button type="button" class="btn outline monitor-collapse" aria-expanded="true" aria-controls="judgeMonitorVideo1" onclick="toggleMonitorCollapse(1)">↕ Video</button>
                     <button type="button" class="btn outline" id="btnJudgeAudioMute" style="padding:4px 8px; font-size:11.5px;" onclick="toggleJudgeAudio(1)">🔇 Audio</button>
                     <button type="button" class="btn outline" style="padding:4px 8px; font-size:11.5px;" onclick="connectJudgeStream(1)">🔄 Reconectar</button>
                   </div>
                 </div>
-                <div class="judge-monitor-wrap">
+                <div class="judge-monitor-wrap" id="judgeMonitorVideo1">
                   <video id="judgePlayer" autoplay playsinline muted></video>
                   <div class="judge-placeholder" id="judgeVideoPlaceholder">
                     <span style="font-size:24px;">📡</span>
@@ -2524,11 +2547,12 @@
                   </div>
                   <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
                     <button type="button" class="btn outline" style="padding:4px 8px; font-size:11.5px; border-color:#8b5cf6; color:#c4b5fd;" onclick="abrirModalLarix()" title="Ver datos de conexión Larix">📡 Larix</button>
+                    <button type="button" class="btn outline monitor-collapse" aria-expanded="true" aria-controls="judgeMonitorVideo2" onclick="toggleMonitorCollapse(2)">↕ Video</button>
                     <button type="button" class="btn outline" id="btnJudgeAudioMute2" style="padding:4px 8px; font-size:11.5px;" onclick="toggleJudgeAudio(2)">🔇 Audio</button>
                     <button type="button" class="btn outline" style="padding:4px 8px; font-size:11.5px;" onclick="connectJudgeStream(2)">🔄 Reconectar</button>
                   </div>
                 </div>
-                <div class="judge-monitor-wrap">
+                <div class="judge-monitor-wrap" id="judgeMonitorVideo2">
                   <video id="judgePlayer2" autoplay playsinline muted></video>
                   <div class="judge-placeholder" id="judgeVideoPlaceholder2">
                     <span style="font-size:24px;">📡</span>
@@ -4104,6 +4128,23 @@ tmux a</pre>
   <div id="toastBox"></div>
 
   <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const source = document.getElementById('kpiViewers');
+      const target = document.getElementById('headerViewerCount');
+      if (source && target) {
+        const update = () => { target.textContent = source.textContent; };
+        update();
+        new MutationObserver(update).observe(source, { childList:true, characterData:true, subtree:true });
+      }
+    });
+    function toggleMonitorCollapse(ring) {
+      const videoFrame = document.getElementById('judgeMonitorVideo' + ring);
+      const button = document.querySelector('#ruedoCabina' + ring + ' .monitor-collapse');
+      if (!videoFrame || !button) return;
+      videoFrame.hidden = !videoFrame.hidden;
+      button.setAttribute('aria-expanded', String(!videoFrame.hidden));
+      videoFrame.closest('.judge-return-monitor-card').classList.toggle('monitor-collapsed', videoFrame.hidden);
+    }
 
     // El selector solo cambia la cabina visible en este dispositivo.
     function selectMobileRing(ring) {
