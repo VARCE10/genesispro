@@ -5,6 +5,17 @@
 
 ---
 
+> ### 🛑 PROTOCOLO OBLIGATORIO DE CONTENCIÓN Y SUPERVISIÓN PARA CODEX
+>
+> 1. **Cero Cambios Radicales sin Autorización**: Queda estrictamente prohibido refactorizar arquitecturas, renombrar rutas core o alterar flujos consolidados sin presentar un plan previo y recibir aprobación explícita del usuario o de Antigravity.
+> 2. **Candado de Dinero y Finanzas (Regla de Oro #1)**: Prohibido modificar cualquier código de retención de saldos, liquidación de apuestas, comisiones Forma A (10% sobre ganancia neta) o esquemas de base de datos financiera sin revisión y validación previa.
+> 3. **Aislamiento en Ramas Git**: NUNCA trabajes directamente en la rama `main`. Toda modificación experimental o correctiva debe iniciarse en una rama separada (`git checkout -b codex/<nombre-tarea>`).
+> 4. **No Destructividad**: Prohibido borrar archivos, tablas ni endpoints existentes sin confirmación expresa.
+> 5. **Consultas SQL Nativas**: Prohibido introducir ORMs (Prisma, Sequelize, etc.). Mantener consultas SQL directas y parametrizadas (`$1, $2`) con `pg`.
+> 6. **Supervisión**: Antes de aplicar cambios a producción o reiniciar servicios, el plan y el diff deben ser revisados y aprobados por el usuario o Antigravity.
+
+---
+
 ## 1. Resumen Ejecutivo del Proyecto
 
 * **Nombre**: GenesisPro Palenque Live & P2P Betting System.
