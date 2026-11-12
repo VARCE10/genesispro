@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#070a13">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="icon" type="image/png" href="/carreras/logo-carreras.png">
+  <link rel="icon" type="image/png" href="/carril/logo-carreras.png">
 
   <!-- Tailwind CSS & FontAwesome -->
   <script src="/palenque/tailwind.js"></script>
@@ -304,7 +304,7 @@
 
           <!-- Poster Standby / Sin Señal Heroico con el Caballo de Oro -->
           <div id="videoPoster" class="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-b from-slate-950/85 via-slate-900/95 to-slate-950 p-3 sm:p-4 text-center z-10">
-            <img src="/carreras/logo-carreras.png" alt="GenesisPro Carriles" class="w-16 h-16 sm:w-28 sm:h-28 object-contain mb-1.5 drop-shadow-[0_0_25px_rgba(245,158,11,0.5)] transition transform hover:scale-105 duration-300">
+            <img src="/carril/logo-carreras.png" alt="GenesisPro Carriles" class="w-16 h-16 sm:w-28 sm:h-28 object-contain mb-1.5 drop-shadow-[0_0_25px_rgba(245,158,11,0.5)] transition transform hover:scale-105 duration-300">
             <h3 class="font-cinzel text-base sm:text-2xl font-black text-amber-300 tracking-wide" id="posterEventoNombre">GRAN DERBY DE CARRILES 2026</h3>
             <p class="text-[11px] sm:text-sm text-slate-400 mt-0.5 sm:mt-1" id="posterEventoSub">Carrera Parejera Estelar · 250 Varas</p>
             <div class="mt-2 sm:mt-3 flex items-center gap-1.5 sm:gap-2 bg-slate-900/90 border border-slate-700/80 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs text-amber-400 font-bold shadow-lg">
@@ -723,7 +723,7 @@
       </button>
 
       <div class="text-center mb-4">
-        <img src="/carreras/logo-carreras.png" alt="GenesisPro Carriles" class="w-20 h-20 object-contain mx-auto mb-2 drop-shadow-[0_0_15px_rgba(245,158,11,0.45)]">
+        <img src="/carril/logo-carreras.png" alt="GenesisPro Carriles" class="w-20 h-20 object-contain mx-auto mb-2 drop-shadow-[0_0_15px_rgba(245,158,11,0.45)]">
         <h3 class="font-cinzel text-lg font-bold text-amber-400">Acceso a GenesisPro</h3>
         <p class="text-xs text-slate-400">Tu Folio y Saldo de Palenque son los mismos aquí.</p>
       </div>
@@ -890,7 +890,7 @@
     // ─── 3. LOAD RACE STATE & SYNC HUD ───
     async function loadRaceState() {
       try {
-        const resp = await fetch('/api/v1/carreras/estado');
+        const resp = await fetch('/api/v1/carril/estado');
         const json = await resp.json();
         if (!json.success || !json.data) return;
 
@@ -1085,7 +1085,7 @@
 
       try {
         const token = localStorage.getItem('lb_token') || localStorage.getItem('lb_session_token');
-        const resp = await fetch('/api/v1/carreras/ordenes', {
+        const resp = await fetch('/api/v1/carril/ordenes', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -1130,7 +1130,7 @@
       }
 
       try {
-        const resp = await fetch('/api/v1/carreras/mis-ordenes', {
+        const resp = await fetch('/api/v1/carril/mis-ordenes', {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         const json = await resp.json();
@@ -1222,7 +1222,7 @@
       const token = localStorage.getItem('lb_token') || localStorage.getItem('lb_session_token');
 
       try {
-        const resp = await fetch(`/api/v1/carreras/ordenes/${id}/cancelar`, {
+        const resp = await fetch(`/api/v1/carril/ordenes/${id}/cancelar`, {
           method: 'POST',
           headers: { 'Authorization': `Bearer ${token}` }
         });
