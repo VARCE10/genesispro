@@ -407,22 +407,10 @@ async function notifyAdminDeposit({ folio, nombre, monto, banco, referencia, com
     const montoFmt = Number(monto || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const solIdText = solicitudId ? `#${solicitudId}` : '--';
 
-    let actionBlock = '';
-    if (solicitudId) {
-      const token = generateQuickActionToken(solicitudId);
-      const approveUrl = `https://genesispro.vip/api/whatsapp/quick-approve?id=${solicitudId}&token=${token}`;
-      const rejectUrl = `https://genesispro.vip/api/whatsapp/quick-reject?id=${solicitudId}&token=${token}`;
-
-      actionBlock =
-        `━━━━━━━━━━━━━━━━━━━━\n` +
-        `⚡ *GESTIÓN CON 1 SOLO CLIC:*\n\n` +
-        `✅ *Toca aquí para APROBAR:* 👇\n` +
-        `👉 ${approveUrl}\n\n` +
-        `❌ *Toca aquí para RECHAZAR:* 👇\n` +
-        `👉 ${rejectUrl}\n` +
-        `━━━━━━━━━━━━━━━━━━━━\n` +
-        `💡 *(O responde a este chat con:* *1* o *APROBAR ${solicitudId}*)`;
-    }
+    const actionBlock =
+      `━━━━━━━━━━━━━━━━━━━━\n` +
+      `🔒 *Gestiona esta solicitud en la consola autenticada de Caja:*\n` +
+      `👉 https://genesispro.vip/palenque/caja`;
 
     const caption = `🔔 *¡NUEVO DEPÓSITO REPORTADO EN CAJA!* 💸\n\n` +
       `📌 *ID Solicitud:* *${solIdText}*\n` +
