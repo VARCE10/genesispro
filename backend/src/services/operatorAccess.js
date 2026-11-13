@@ -34,7 +34,10 @@ function assertOrigin(req, Errors) {
   if (['GET','HEAD','OPTIONS'].includes(req.method)) return;
   const origin = req.headers.origin || req.headers.referer || '';
   if (!origin) return; // Same-origin request without explicit Origin header
-  const isAllowed = origin.startsWith('https://genesispro.vip') ||
+  const isAllowed = /^https:\/\/([a-z0-9-]+\.)?genesispro\.vip(:[0-9]+)?(\/|$)/i.test(origin) ||
+                    origin.startsWith('https://genesispro.vip') ||
+                    origin.startsWith('https://saldos.genesispro.vip') ||
+                    origin.startsWith('https://caja.genesispro.vip') ||
                     origin.startsWith('https://www.genesispro.vip') ||
                     origin.includes('localhost') ||
                     origin.includes('127.0.0.1');
@@ -54,6 +57,6 @@ async function issueSession(client, userId) {
   await client.query("INSERT INTO lb_operator_sessions (token_hash,usuario_id,expires_at) VALUES ($1,$2,NOW()+INTERVAL '8 hours')", [digest(token), userId]);
   return token;
 }
-function setCookie(res, token) { res.cookie(cookieName, token, { httpOnly:true, secure:true, sameSite:'strict', maxAge:lifetime, path:'/api/v1/live-betting' }); }
-function clearCookie(res) { res.clearCookie(cookieName, { httpOnly:true,secure:true,sameSite:'strict',path:'/api/v1/live-betting' }); }
+function setCookie(res, token) { res.cookie(cookieName, token, { httpOnly:true, secure:true, sameSite:'lax', domain:'.genesispro.vip', maxAge:lifetime, path:'/api/v1/live-betting' }); }
+function clearCookie(res) { res.clearCookie(cookieName, { httpOnly:true, secure:true, sameSite:'lax', domain:'.genesispro.vip', path:'/api/v1/live-betting' }); }
 module.exports = { schemaSQL, cookieName, digest, readCookie, assertOrigin, findSession, issueSession, setCookie, clearCookie };
