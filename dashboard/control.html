@@ -1983,95 +1983,12 @@
     #ruedoCabinasWrap button { box-shadow:none !important; text-shadow:none !important; }
     @media(min-width:1024px) {
       body:not(.device-mobile) #ruedoCabinasWrap .judge-return-monitor-card { flex:0 0 auto !important; height:auto !important; min-height:0 !important; }
-      body:not(.device-mobile) #ruedoCabinasWrap .judge-monitor-wrap { aspect-ratio:16/9; min-height:220px; }
+      body:not(.device-mobile) #ruedoCabinasWrap .judge-monitor-wrap { height:190px !important; min-height:0 !important; flex:none !important; }
       .tactical-matchup-dock { flex-wrap:wrap; }
       .tactical-slots-pair { flex:1 1 320px; }
     }
     @media(prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; } }
   </style>
-
-<style id="control-clarity-theme">
-  .header-live-ticker { gap:14px; font-size:12px; border:0; border-radius:8px; background:transparent; color:#aebac2; }
-  #controlSignalStatus { padding-left:14px; border-left:1px solid #445058; }
-  .signal-received { color:#9bd0ba !important; }
-  #headerDerbyBadgeWrap { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-  .executive-header .header-actions { flex-wrap:wrap; }
-  .card-title { font-weight:650; text-transform:none; }
-  .nav-tab, .btn { font-weight:600; }
-  #sec-ruedo .card-title { gap:10px; }
-  #ruedoCabinasWrap .ring-banner, #ruedoCabinasWrap #anillo2Container { display:flex; flex-direction:column; padding:14px !important; }
-  #ruedoCabinasWrap .control-fight-status { order:-2; font-size:14px; font-weight:650; padding:10px 12px; margin-bottom:12px; border-radius:7px; background:#28332f; color:#b9d9ca; border:1px solid #415e50; }
-  #ruedoCabinasWrap .control-fight-status[data-state="abierta"] { color:#f0dfb6; background:#373226; border-color:#7c6b46; }
-  #ruedoCabinasWrap .control-fight-status[data-state="finalizada"], #ruedoCabinasWrap .control-fight-status[data-state="empty"] { color:#b5c0c8; background:#232b30; border-color:#3c464e; }
-  #ruedoCabinasWrap .ring-identity { order:-3; margin-bottom:10px !important; padding-bottom:10px !important; }
-  #ruedoCabinasWrap .ring-fight-summary > div:first-child, #activeFightTitle { font-size:16px !important; color:#e4e9ec !important; font-weight:650 !important; }
-  #ruedoCabinasWrap .ring-corner { min-height:100px !important; padding:12px !important; border-radius:9px; }
-  #ruedoCabinasWrap .ring-corner-name { font-size:19px !important; line-height:1.3; }
-  body:not(.device-mobile) #ruedoCabinasWrap #chronoTime1, body:not(.device-mobile) #ruedoCabinasWrap #chronoTime2 { font-size:32px !important; }
-  #ruedoCabinasWrap .judge-controls-grid button { min-height:58px !important; border-radius:8px; }
-  #ruedoCabinasWrap .judge-btn-title { font-size:15px !important; }
-  #ruedoCabinasWrap .ring-result-label { color:#aebbc4 !important; font-size:12px !important; text-transform:none !important; letter-spacing:.03em; padding-top:10px; }
-  #ruedoCabinasWrap .winner-buttons-grid { grid-template-columns:repeat(3,minmax(0,1fr)) !important; }
-  #ruedoCabinasWrap .winner-buttons-grid .btn-win-rojo { grid-column:1 !important; grid-row:1 !important; }
-  #ruedoCabinasWrap .winner-buttons-grid .btn-win-tabla { grid-column:2 !important; grid-row:1 !important; }
-  #ruedoCabinasWrap .winner-buttons-grid .btn-win-verde { grid-column:3 !important; grid-row:1 !important; }
-  #ruedoCabinasWrap .winner-buttons-grid button { min-height:56px !important; width:100%; border-radius:8px; }
-  #ruedoCabinasWrap .win-title { font-size:13px !important; }
-  #ruedoCabinasWrap .ring-banner .btn, #ruedoCabinasWrap #anillo2Body .btn { background:#283239 !important; color:#d5e0e7 !important; border:1px solid #46535e !important; box-shadow:none !important; }
-  #ruedoCabinasWrap .ring-chrono .btn { min-height:40px !important; }
-  #ruedoCabinasWrap button:disabled { opacity:.4 !important; }
-  .ring-unassigned #anillo2Body, .ring-unassigned .control-fight-status { display:none !important; }
-  .control-empty-ring { padding:24px 12px 28px; text-align:center; }
-  .control-empty-ring[hidden] { display:none; }
-  .empty-ring-number { display:block; font-size:40px; font-weight:300; color:#6b7c86; margin-bottom:10px; }
-  .control-empty-ring h3 { font-size:19px; font-weight:600; }
-  .control-empty-ring p { max-width:300px; margin:12px auto 20px; line-height:1.6; color:#aab8c2; font-size:14px; }
-  .control-empty-ring button { min-height:44px; }
-  .judge-monitor-header .badge { background:#2a3941 !important; color:#c1d5df !important; }
-  #anillo2StateBadge { background:#283239 !important; color:#c4d1d9 !important; }
-  table { font-size:13px; }
-  #sec-cotejo td { padding:14px 10px !important; }
-  #sec-cotejo td .btn { min-height:30px; }
-  #sec-cotejo td .btn.red { background:transparent !important; border-color:#5a4348 !important; color:#cfa9b0 !important; }
-  @media(min-width:1024px) {
-    body:not(.device-mobile) #ruedoCabinasWrap { align-items:start !important; }
-    body:not(.device-mobile) #ruedoCabinasWrap .ring-cabin { min-height:0 !important; overflow:visible !important; }
-    body:not(.device-mobile) .main-grid { grid-template-columns:minmax(0,1.5fr) minmax(420px,1fr) !important; }
-  }
-  @media(max-width:1023px) {
-    .executive-header .header-actions { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; }
-    .executive-header .header-actions .btn { min-height:44px; }
-    #ruedoCabinasWrap .ring-corner-name { font-size:17px !important; }
-    #ruedoCabinasWrap .winner-buttons-grid { gap:5px; }
-    #ruedoCabinasWrap .win-title { font-size:12px !important; }
-    #ruedoCabinasWrap .ring-chrono .btn { min-height:44px !important; }
-  }
-  .executive-brand { flex:0 1 440px; }
-  .executive-brand > div { min-width:0; flex:1; }
-  .executive-header #headerDerbyBadgeWrap { display:flex !important; flex-wrap:nowrap !important; width:100%; }
-  #headerDerbySelector { width:100%; min-width:0; flex:1; }
-  #btnModo1Anillo, #btnModo2Anillos, #btnPrincipal2Cam { box-shadow:none !important; background:#253039 !important; color:#c5d3dc !important; border:1px solid #52606a !important; }
-  #btnModo1Anillo.active, #btnModo2Anillos.active, #btnPrincipal2Cam.active { background:#41534b !important; color:#e6f3ec !important; }
-  .tactical-matchup-dock { display:flex !important; flex-wrap:wrap !important; }
-  .tactical-slots-pair { width:100%; flex:1 1 100% !important; }
-  .tactical-ring-dispatch { width:100%; }
-  @media(min-width:1024px) {
-    body:not(.device-mobile) #ruedoCabinasWrap .judge-monitor-wrap { aspect-ratio:16/9; min-height:220px; max-height:360px; }
-    body:not(.device-mobile) #ruedoCabinasWrap .ring-identity { margin-bottom:6px !important; padding-bottom:6px !important; }
-    body:not(.device-mobile) #ruedoCabinasWrap .ring-corner { min-height:82px !important; padding:10px !important; }
-  }
-  @media(max-width:1023px) {
-    .executive-brand { width:100%; flex-basis:100%; }
-    .cockpit-nav-inner, .device-pill-wrap { min-width:0; flex-wrap:wrap; }
-    #ruedoCabinasWrap .ring-cabin { min-width:0; }
-  }
-  @media(max-width:1023px) {
-    .device-pill-wrap { width:100%; max-width:100%; flex-wrap:wrap !important; }
-    .device-pill-wrap > * { max-width:100%; }
-    .cockpit-nav-inner { min-width:0; width:100%; }
-    #ruedoCabinasWrap .ring-identity { gap:8px; }
-  }
-</style>
 </head>
 <body>
 
@@ -6140,48 +6057,14 @@
     }
 
 
-    // Presentation only: these helpers do not change event, fight or stream routing state.
-    function controlStateLabel(state) {
-      return ({abierta:'Apuestas abiertas',cerrada:'Apuestas cerradas',en_combate:'En combate',preparada:'Lista para comenzar',programada:'Programada',finalizada:'Finalizada'})[state] || 'Sin pelea asignada';
-    }
     function setControlSignal(ring, received) {
       const video = document.getElementById(ring === 1 ? 'judgePlayer' : 'judgePlayer2');
       if (video) video.dataset.signalReceived = received ? 'true' : 'false';
       const badge = document.getElementById(ring === 1 ? 'judgeStreamLatencyBadge' : 'judgeStreamLatencyBadge2');
       if (badge) { badge.textContent = received ? 'Imagen recibida' : 'Sin señal'; badge.classList.toggle('signal-received', received); }
-      const online = [1,2].filter(r => document.getElementById(r === 1 ? 'judgePlayer' : 'judgePlayer2')?.dataset.signalReceived === 'true');
-      const status = document.getElementById('controlSignalStatus');
-      if (status) { status.textContent = online.length ? 'Imagen en monitor: A' + online.join(' · A') : 'Monitores: sin señal'; status.classList.toggle('signal-received', online.length > 0); }
-    }
-    function refreshControlClarity() {
-      const eventLabel = {programado:'Programado',en_curso:'En curso',finalizado:'Finalizado'};
-      const eventState = dashData?.evento?.estado;
-      document.getElementById('controlEventStatus').textContent = 'Evento: ' + (eventLabel[eventState] || eventState || 'Sin evento');
-      document.getElementById('headerViewerCount').textContent = String(dashData?.viewers ?? 0);
-      for (const ring of [1,2]) {
-        const fight = ring === 1 ? dashData?.peleaActiva : dashData?.peleaAnillo2;
-        const panel = document.getElementById(ring === 1 ? 'anillo1Banner' : 'anillo2Container');
-        if (!panel) continue;
-        let summary = document.getElementById('controlFightSummary' + ring);
-        if (!summary) { summary = document.createElement('div'); summary.id = 'controlFightSummary' + ring; summary.className='control-fight-status'; panel.append(summary); }
-        summary.textContent = controlStateLabel(fight?.estado);
-        summary.dataset.state = fight?.estado || 'empty';
-        // Keep original controls mounted, including their IDs and keyboard bindings.
-        if (ring === 2) {
-          panel.classList.toggle('ring-unassigned', !fight);
-          let empty = document.getElementById('controlEmptyRing2');
-          if (!empty) {
-            empty = document.createElement('div'); empty.id='controlEmptyRing2'; empty.className='control-empty-ring';
-            empty.innerHTML='<span class="empty-ring-number">02</span><h3>Anillo disponible</h3><p>Prepara una pelea en el emparejador o carga la siguiente del cotejo.</p><button type="button" class="btn outline" onclick="subirSiguientePelea(2)">Cargar siguiente pelea</button>';
-            panel.append(empty);
-          }
-          empty.hidden = Boolean(fight);
-        }
-      }
     }
 
     function alignControlCabins() {
-      refreshControlClarity();
       const first = document.getElementById('anillo1Banner');
       const second = document.getElementById('anillo2Container');
       first?.children[0]?.classList.add('ring-identity');
@@ -6393,7 +6276,7 @@
             const ringBadge = c.anillo === 'anillo2' ? '⚡ A2' : '🏟️ A1';
             const isOnline = Array.isArray(dashData?.activeOmeStreams) && dashData.activeOmeStreams.includes(c.stream_key);
             const signalDot = isOnline ? '🟢' : '⚪';
-            return `<button type="button" class="btn ${isLive ? 'gold' : 'outline'}" style="padding:7px 14px; font-size:13px; font-weight:900; cursor:pointer;" onclick="cambiarCamaraPrincipal('${c.stream_key}')">📹 ${escapeHtml(c.nombre || c.stream_key)} (${ringBadge}) ${signalDot}${isLive ? ' • SELECCIONADA' : ''}</button>`;
+            return `<button type="button" class="btn ${isLive ? 'gold' : 'outline'}" style="padding:7px 14px; font-size:13px; font-weight:900; cursor:pointer;" onclick="cambiarCamaraPrincipal('${c.stream_key}')">📹 ${escapeHtml(c.nombre || c.stream_key)} (${ringBadge}) ${signalDot}${isLive ? ' • AL AIRE' : ''}</button>`;
           }).join('');
         } else {
           // Default 2 rings fallback buttons
@@ -6401,8 +6284,8 @@
           const a1Online = Array.isArray(dashData?.activeOmeStreams) && dashData.activeOmeStreams.some(k => k === 'anillo1' || String(k).endsWith('_anillo1'));
           const a2Online = Array.isArray(dashData?.activeOmeStreams) && dashData.activeOmeStreams.some(k => k === 'anillo2' || String(k).endsWith('_anillo2'));
           camSwitcherButtons.innerHTML = `
-            <button type="button" class="btn ${!isA2 ? 'gold' : 'outline'}" style="padding:7px 14px; font-size:13px; font-weight:900; cursor:pointer;" onclick="cambiarCamaraPrincipal('anillo1')">📹 Cámara 1 · Anillo 1 (Principal) ${a1Online ? '🟢' : '⚪'}${!isA2 ? ' • SELECCIONADA' : ''}</button>
-            <button type="button" class="btn ${isA2 ? 'gold' : 'outline'}" style="padding:7px 14px; font-size:13px; font-weight:900; cursor:pointer;" onclick="cambiarCamaraPrincipal('anillo2')">📹 Cámara 2 · Anillo 2 (Alargue) ${a2Online ? '🟢' : '⚪'}${isA2 ? ' • SELECCIONADA' : ''}</button>
+            <button type="button" class="btn ${!isA2 ? 'gold' : 'outline'}" style="padding:7px 14px; font-size:13px; font-weight:900; cursor:pointer;" onclick="cambiarCamaraPrincipal('anillo1')">📹 Cámara 1 · Anillo 1 (Principal) ${a1Online ? '🟢' : '⚪'}${!isA2 ? ' • AL AIRE' : ''}</button>
+            <button type="button" class="btn ${isA2 ? 'gold' : 'outline'}" style="padding:7px 14px; font-size:13px; font-weight:900; cursor:pointer;" onclick="cambiarCamaraPrincipal('anillo2')">📹 Cámara 2 · Anillo 2 (Alargue) ${a2Online ? '🟢' : '⚪'}${isA2 ? ' • AL AIRE' : ''}</button>
           `;
         }
       }
@@ -6669,7 +6552,7 @@
           <!-- BOTONES DE ABRIR Y CERRAR APUESTAS ANILLO 2 -->
           <div class="judge-controls-grid">
             <button type="button" class="btn-judge-big open-bets" id="btnJudgeOpen2" onclick="abrirApuestasAnillo2()" ${p2CanOpen ? '' : 'disabled'}>
-              <span class="judge-btn-title">🟢 ABRIR APUESTAS</span>
+              <span class="judge-btn-title">🟢 ABRIR APUESTAS Y MOSTRAR CINTILLO</span>
               <span class="judge-btn-sub">Mostrar cintillo en vivo y recibir posturas</span>
             </button>
             <button type="button" class="btn-judge-big close-bets" id="btnJudgeClose2" onclick="cerrarApuestasAnillo2()" ${p2CanClose ? '' : 'disabled'}>
@@ -6680,7 +6563,7 @@
 
           <!-- BOTONES DE DECLARAR GANADOR ANILLO 2 -->
           <div class="ring-result-label" style="font-size:12.5px; font-weight:900; color:#c4b5fd; text-transform:uppercase; margin-top:10px; letter-spacing:0.4px;">
-            Resultado · Anillo 2
+            ⚖️ Declarar Ganador en Anillo 2 (Paga Apuestas + Suma Puntos):
           </div>
           <div class="winner-buttons-grid">
             <button type="button" class="btn-win-rojo" ${p2CanWin ? '' : 'disabled'} onclick="declararGanadorAnillo2('rojo')">
