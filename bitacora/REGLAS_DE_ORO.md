@@ -63,18 +63,23 @@ Este documento es la **ley suprema del proyecto**. Define con claridad quirúrgi
   *Ejemplo:* `process.env.OME_API_SECRET || 'genesispro_ome_api_2024'`  
   Eliminar fallbacks sin verificar provoca errores fatales tipo `TypeError: Cannot read properties of undefined` que tumban el contenedor `genesispro-api`.
 
-### 2. Estabilidad de Señal WebRTC (Tolerancia a Jitter)
+### 2. Nginx (`nginx/active.conf`) — RELOAD NO BASTA, SE NECESITA RECREAR
+- `./nginx/active.conf` se monta como **archivo único** (`:/etc/nginx/conf.d/default.conf`), no como carpeta. Docker enlaza por *inode*, no por ruta. Si una herramienta reemplaza el archivo del host (escribir nuevo + renombrar, en vez de editar verdaderamente en el lugar), el contenedor queda sirviendo una copia huérfana vieja — `nginx -t` y `nginx -s reload` prueban/recargan esa copia vieja sin avisar ningún error, dando una falsa sensación de que el cambio surtió efecto.
+- **Tras CUALQUIER edición a `active.conf`, verifica que realmente se aplicó**: `docker compose exec nginx grep -n "<algo de tu cambio>" /etc/nginx/conf.d/default.conf`. Si no aparece, usa `docker compose up -d --force-recreate nginx` (no solo reload) — y antes de eso, avisa al usuario si hay un evento en curso, porque recrear sí corta brevemente conexiones activas de señalización (el video WebRTC ya conectado no se corta, solo nuevas conexiones).
+- **Cuidado con `location /palenque { alias /var/www/dashboard; ... }`**: es una regla genérica que expone CUALQUIER archivo que exista dentro de `dashboard/` vía `/palenque/<misma-ruta>`, sin pasar por ninguna protección (`auth_basic`, etc.) que hayas puesto en una ruta exacta distinta para ese mismo archivo. Si agregas una carpeta protegida nueva dentro de `dashboard/` (ej. un staging), agrega también su patrón al bloqueo regex ya existente en la línea ~130/503 (`location ~* "...|/_staging(?:/|$)"`) para que `/palenque/<esa-carpeta>/...` no la exponga sin querer. Ya ocurrió una vez hoy (2026-11-14) con un staging de prueba — ver bitácora de esa fecha.
+
+### 3. Estabilidad de Señal WebRTC (Tolerancia a Jitter)
 - En enlaces celulares de transmisión en vivo (como celulares Samsung S24 por 4G/5G con Larix Broadcaster), es normal que existan micro-fluctuaciones de paquetes.
 - NUNCA programes listeners de video (`waiting`, `stalled`, `emptied`) que apaguen la señal o muestren errores alarmistas por un retraso de 200 milisegundos.
 
-### 3. Modelo de Doble Anillo Físico Compartido
+### 4. Modelo de Doble Anillo Físico Compartido
 - Anillo 1 (Principal) y Anillo 2 (Alterno / Alargue) comparten el mismo redondel físico pero tienen:
   - Cámaras de origen independientes (`anillo1` y `anillo2`).
   - Hojas de conteo y cronómetros de combate independientes.
   - Estados independientes (`preparada`, `abierta`, `cerrada`, `en_combate`, `finalizada`).
   - Botones tácticos específicos: `Cambio de Navajas (120s)` y `Levantada (60s)`.
 
-### 4. Respeto al Léxico Tradicional Mexicano
+### 5. Respeto al Léxico Tradicional Mexicano
 - El software está adaptado para criadores, partidistas y jueces de gallos en México. Conservar los términos técnicos:
   - *Derby, Partido, Hoja de Cotejo, Puntos, Anillo, Ruedo, Gallera, Comodín, Tabla (empate), Parejo, Doy, Agarro, Navaja, Levantada, Solicitud de Retiro, Ficha Oficial*.
 
