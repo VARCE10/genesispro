@@ -54,6 +54,12 @@ Este documento es la **ley suprema del proyecto**. Define con claridad quirúrgi
 - **NUNCA hacer cambios en caliente sin validar sintaxis:**
   - Siempre ejecutar `node --check <archivo>` antes de reiniciar contenedores.
 
+### 6. 🚧 Infraestructura compartida — SOLO Claude la toca (Antigravity y Codex: PROHIBIDO)
+- **Antigravity y Codex NO deben modificar directamente**: `nginx/active.conf`, `nginx/production.conf`, `docker-compose.yml`, ningún archivo `.env`/`.env.*`, ningún `Dockerfile`, ni ejecutar `docker compose restart/up/recreate` sobre ningún contenedor.
+- **Motivo:** el 2026-11-14 estos archivos causaron horas de retraso por problemas no obvios (un bind-mount de archivo único desincronizado que hacía que los cambios NO tomaran efecto real aunque `nginx -t` los validara; un bypass de autenticación por el alias genérico de `/palenque`). Que varios agentes editen esta capa de forma independiente, sin el contexto de esos hallazgos, multiplica el riesgo de repetir el mismo tipo de retraso o de pisarse el trabajo entre sí.
+- **Si Antigravity o Codex identifican una necesidad real de cambiar infraestructura** (ej. una ruta nueva de Nginx, una variable de entorno nueva, un volumen nuevo): documéntalo en un archivo de bitácora describiendo QUÉ se necesita y POR QUÉ, y déjaselo a Claude para ejecutarlo. No lo implementes tú mismo aunque sepas cómo.
+- Esta regla no aplica a archivos de aplicación normales (`dashboard/*.html`, `backend/src/**/*.js` que no sean config de infraestructura) — ahí Antigravity y Codex siguen operando con la autonomía que ya tienen.
+
 ---
 
 ## 🟡 NIVEL 2: REGLAS DE ALTO CUIDADO (LO QUE REQUIERE ATENCIÓN ESPECIAL)
