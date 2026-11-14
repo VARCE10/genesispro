@@ -5,6 +5,16 @@
 
 ---
 
+> ### 👑 PROTOCOLO DE BITÁCORA Y REGLAS DE ORO (OBLIGATORIO PARA TODA IA)
+>
+> 1. **Lectura obligatoria previa:** Consulta y memoriza `/opt/genesispro/bitacora/REGLAS_DE_ORO.md`.
+> 2. **Revisión de bitácora:** Lee las últimas entradas en `/opt/genesispro/bitacora/` para conocer el estado y no revertir ajustes de otros agentes.
+> 3. **Registro obligatorio al finalizar:** Al terminar cualquier tarea, debes crear un archivo:
+>    `/opt/genesispro/bitacora/YYYY-MM-DD_<agente>_<tema>.md`
+>    siguiendo la plantilla de `/opt/genesispro/bitacora/README.md`.
+
+---
+
 > ### 🛑 PROTOCOLO OBLIGATORIO DE CONTENCIÓN Y SUPERVISIÓN PARA CODEX
 >
 > 1. **Cero Cambios Radicales sin Autorización**: Queda estrictamente prohibido refactorizar arquitecturas, renombrar rutas core o alterar flujos consolidados sin presentar un plan previo y recibir aprobación explícita del usuario o de Antigravity.

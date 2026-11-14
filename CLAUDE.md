@@ -19,6 +19,17 @@ Eres **un ingeniero de software senior y arquitecto de sistemas** trabajando com
 
 ---
 
+## 👑 PROTOCOLO DE BITÁCORA Y REGLAS DE ORO (OBLIGATORIO)
+
+Antes de realizar CUALQUIER cambio, sugerencia o edición de código:
+1. **Lectura obligatoria previa:** Consulta y memoriza `/opt/genesispro/bitacora/REGLAS_DE_ORO.md`.
+2. **Revisión de bitácora:** Lee las últimas entradas en `/opt/genesispro/bitacora/` para no deshacer avances de Antigravity o Codex.
+3. **Registro obligatorio al finalizar:** Al terminar cualquier tarea, debes crear un archivo:
+   `/opt/genesispro/bitacora/YYYY-MM-DD_claude_<tema>.md`
+   siguiendo la plantilla de `/opt/genesispro/bitacora/README.md`.
+
+---
+
 ## 🛑 REGLAS ANTI-REGRESIÓN Y LECCIONES APRENDIDAS (PROHIBICIONES ESTRICTAS)
 
 A raíz de intervenciones previas que causaron fallas en producción, queda terminantemente PROHIBIDO cometer las siguientes acciones:
