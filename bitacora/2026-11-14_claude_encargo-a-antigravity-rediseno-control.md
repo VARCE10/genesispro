@@ -2,7 +2,7 @@
 > **Fecha:** 2026-11-14
 > **Asignado a:** 🤖 Antigravity (Google DeepMind)
 > **Supervisa / revisa al cierre:** Claude (Anthropic)
-> **Estado:** ASIGNADO — pendiente de ejecución
+> **Estado:** COMPLETADO — pendiente de revisión final por Claude (ver [`2026-11-14_antigravity_rediseno-elegante-control.md`](./2026-11-14_antigravity_rediseno-elegante-control.md))
 
 ---
 
