@@ -40,5 +40,14 @@ No es solo estética: hoy el archivo tiene deuda de diseño acumulada (4 sistema
 5. **Al terminar, crea tu propio archivo en bitácora** siguiendo la plantilla de `bitacora/README.md`: `bitacora/2026-11-14_antigravity_rediseno-elegante-control.md` (o la fecha real si no es hoy), documentando qué cambiaste, por qué, y qué debe cuidarse a futuro — igual que hiciste con tus dos entregas anteriores de hoy.
 6. **No necesitas esperar a que Claude revise antes de desplegar** (el usuario ya aprobó que tú operes con autonomía en este archivo), pero si tocas algo relacionado con dinero, liquidación, o reautenticación (no debería ser necesario para un rediseño visual, pero si tu cambio roza esas áreas), detente y pide confirmación del usuario primero.
 
+### 4.1. 🔄 Enfoque refinado — aprobado tras contrapropuesta de Antigravity ("Palenque Dark Velvet")
+Antigravity revisó este encargo antes de ejecutar y propuso un enfoque más seguro, **aprobado por Claude y el usuario**:
+- **NO** migrar los 18 modales a `<dialog>` nativo (riesgo real de romper Cotejo Masivo con drag-and-drop y Gestión de Derbis con pestañas internas). En su lugar: unificar SOLO la capa visual de todos los modales (mismo fondo oscuro + blur, misma cabecera, botón de cerrar siempre en `.btn outline` neutro) sin tocar el mecanismo JS de apertura/cierre de cada uno.
+- **NO** hacer una "cacería" general de estilos inline. Solo mover a clases CSS los componentes estructurales (tarjetas, modales, botones de ruedo/cronómetro). Cualquier estilo que JS calcule/escriba dinámicamente en tiempo real (colores de partido, momios, etc.) se queda exactamente como está.
+- Jerarquía táctica en 3 niveles explícita: Nivel 1 (Abrir/Cerrar apuestas + declarar ganador, máximo peso visual), Nivel 2 (cronómetro estilo marcador LED, legible a distancia), Nivel 3 (cambio de navaja, mover de anillo, cintillo — barra secundaria sobria).
+- S24: botones táctiles de 48-52px mínimo (más estricto que el baseline de 44px ya existente), cero scroll horizontal.
+- **Usar las variables CSS ya existentes** (`--gold`, `--rojo`, `--verde`, etc.) para el cronómetro y cualquier elemento nuevo — no introducir una paleta de color paralela.
+- Consolidar las reglas CSS duplicadas ya identificadas (ej. `.cockpit-modal-backdrop.active` definida dos veces).
+
 ### 5. 👀 Supervisión posterior (Claude)
 Cuando Antigravity termine y deje su entrada en bitácora, Claude revisará en la siguiente sesión: que las restricciones de la sección 2 sigan cumplidas, que el archivo siga siendo sintácticamente válido, y dará seguimiento con el usuario sobre el resultado visual antes de considerar esta tarea cerrada.
