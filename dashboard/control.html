@@ -437,7 +437,7 @@
         overflow-y: auto !important;
       }
 
-      /* 4. Vista Triple Apilada (view-all): Emparejador + Cotejo + Derby con scroll interno en columna derecha */
+      /* 4. Vista completa Apilada (view-all): Emparejador + Cotejo + Derby con scroll interno en columna derecha */
       body:not(.device-mobile).view-all #col-cotejo {
         overflow-y: auto !important;
         padding-right: 4px !important;
@@ -1112,6 +1112,14 @@
       box-shadow: 0 16px 45px rgba(0,0,0,0.7), 0 0 18px rgba(245,158,11,0.18);
       border: 1px solid rgba(255, 255, 255, 0.16);
       pointer-events: auto;
+    }
+    .toast-error {
+      border-left: 5px solid var(--rojo);
+      box-shadow: 0 16px 45px rgba(0,0,0,0.7), 0 0 18px rgba(239,68,68,0.22);
+    }
+    .toast-success {
+      border-left: 5px solid var(--verde);
+      box-shadow: 0 16px 45px rgba(0,0,0,0.7), 0 0 18px rgba(16,185,129,0.18);
       text-align: center;
       animation: toastDropIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
     }
@@ -1894,7 +1902,176 @@
       #ruedoCabinasWrap .ring-chrono > div:last-child { grid-template-columns:repeat(2,minmax(0,1fr)); }
     }
   </style>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+  <style id="control-refined-theme">
+    /* Refined control desk: presentation only; operational IDs and handlers preserved. */
+    :root { --bg:#111417; --card:#191e23; --card2:#20272d; --border:#343d45; --text:#edf0f2; --muted:#a5afb8; --gold:#ccb98f; --blue:#9cb9c9; --rojo:#dc7882; --verde:#71b49b; }
+    body { background:var(--bg); font-size:14px; }
+    .executive-header { background:#171c20; border-color:var(--border); box-shadow:none; }
+    .brand { letter-spacing:.035em; }
+    .brand span { color:var(--gold); }
+    .header-live-ticker { background:#20272d; border-color:var(--border); box-shadow:none; }
+    .live-pulse, .live-dot-pulse { animation:none !important; }
+    .cockpit-nav-bar { background:#14191d; border-color:var(--border); }
+    .nav-tab { background:transparent; border-color:transparent; color:var(--muted); border-radius:8px; font-weight:600; }
+    .nav-tab.active { background:#303632; border-color:#706a56; color:#ede3cc; box-shadow:none; }
+    .tab-icon { display:none; }
+    .card, .kpi-card { background:var(--card); border-color:var(--border); box-shadow:none; border-radius:12px; }
+    .card-title { color:#d7dfe5; letter-spacing:.025em; }
+    button { transition:background-color .15s,border-color .15s; }
+    button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline:2px solid #d7c398 !important; outline-offset:3px; }
+    .btn, .btn-xs, .nav-tab { box-shadow:none !important; }
+    .btn, .btn-xs { border-radius:7px; }
+    .btn.gold, .btn-xs.gold { background:#c9b78f; border-color:#c9b78f; color:#1a211f; }
+    .btn.outline, .btn-xs.outline { background:#232a30; border-color:#3e4851; color:#dbe2e7; }
+    .btn.red, .btn-xs.cancel { background:#38262b; border-color:#73434d; color:#f0b5bd; }
+    .input, select, textarea { background:#12171b; border-color:#424d56; color:var(--text); border-radius:7px; }
+    .input::placeholder { color:#98a3ad; }
+    .badge { box-shadow:none !important; border-radius:5px; }
+    .viewer-mini-pill, .device-indicator, .btn-broadcast-tabla { background:#202b2c !important; border-color:#415859 !important; color:#b8ceca !important; box-shadow:none !important; }
+    #ruedoCabinasWrap .judge-return-monitor-card, #ruedoCabinasWrap .ring-banner { background:#191e23 !important; border:1px solid #343d45 !important; box-shadow:none !important; border-radius:10px; }
+    .judge-monitor-header { background:#20272d; padding:10px; }
+    .judge-monitor-wrap { background:#101417; }
+    .judge-placeholder { background:#101417; color:#a5afb8; }
+    #camSwitcherBar { background:#1c282c; border-color:#3c545d; border-radius:8px; }
+    #btnCamAnillo1.gold, #btnCamAnillo2.gold { background:#b9c9c6; border-color:#b9c9c6; color:#132925; }
+    #ruedoCabinasWrap .ring-identity > span { color:#d0d9df !important; font-size:13px !important; letter-spacing:.04em; }
+    #ruedoCabinasWrap .ring-chrono { background:#12171b !important; border-color:#36424b !important; border-radius:8px; }
+    body:not(.device-mobile) #ruedoCabinasWrap #chronoTime1, body:not(.device-mobile) #ruedoCabinasWrap #chronoTime2, #chronoTime1, #chronoTime2 { font-size:28px !important; color:#e8e4d9 !important; letter-spacing:.06em; }
+    #ruedoCabinasWrap .ring-corner.rojo { background:#2b2025; border-color:#70414c; border-left:3px solid #c16a79; }
+    #ruedoCabinasWrap .ring-corner.verde { background:#1c2b27; border-color:#3c6859; border-left:3px solid #68aa92; }
+    #ruedoCabinasWrap .ring-corner-name { font-weight:650; text-transform:none; }
+    #ruedoCabinasWrap .open-bets { background:#2e6150; border:1px solid #538c75; color:#effaf4; }
+    #ruedoCabinasWrap .close-bets { background:#655638; border:1px solid #99825a; color:#faf1de; }
+    #ruedoCabinasWrap .winner-buttons-grid .btn-win-rojo { background:#542d38; border:1px solid #9b5a6a; color:#ffe1e7; }
+    #ruedoCabinasWrap .winner-buttons-grid .btn-win-verde { background:#294b40; border:1px solid #578e77; color:#d7f4e6; }
+    #ruedoCabinasWrap .winner-buttons-grid .btn-win-tabla { background:#39372e; border:1px solid #77705a; color:#eee5cf; }
+    #ruedoCabinasWrap button:disabled { opacity:.5; box-shadow:none; cursor:not-allowed; }
+    .judge-btn-title, .win-title { font-weight:650 !important; letter-spacing:.02em; }
+    .tactical-palenque-station { border-color:#3c4a51 !important; background:#191e23 !important; box-shadow:none !important; }
+    .tactical-station-header > div > span:first-child { color:#c6d4dc !important; text-transform:none !important; }
+    .tactical-drop-slot.rojo { background:#291f24; border-color:#85505c; }
+    .tactical-drop-slot.verde { background:#1b2a25; border-color:#4f7e6b; }
+    .btn-dispatch-ring.ring1, .btn-dispatch-ring.ring2 { background:#2b414b; border-color:#587481; box-shadow:none; color:#e4edf1; }
+    .btn-dispatch-ring.ring2 { background:#383247; border-color:#706381; }
+    table { font-size:13px; }
+    th { font-size:11px; letter-spacing:.045em; padding:12px 9px; background:#20272d; }
+    td { padding:12px 9px; border-color:#303940; }
+    tbody tr:hover { background:#232c32; }
+    #tacticalPartySearch, #slotRojoPeso, #slotVerdePeso { min-height:40px; font-size:13px !important; }
+    .table-wrap { scrollbar-width:thin; scrollbar-color:#52616b #171c20; }
+    @media(min-width:1024px) {
+      body:not(.device-mobile) header { padding:12px 20px !important; }
+      body:not(.device-mobile) .cockpit-nav-bar { padding:8px 20px !important; }
+      body:not(.device-mobile) .wrap { padding:14px !important; }
+      body:not(.device-mobile) #ruedoCabinasWrap .ring-chrono { flex-wrap:wrap !important; padding:10px !important; gap:10px !important; }
+      body:not(.device-mobile) #ruedoCabinasWrap .ring-chrono button { min-height:36px !important; }
+      body:not(.device-mobile) #sec-ruedo, body:not(.device-mobile) #col-cotejo { overflow-y:auto !important; }
+      body:not(.device-mobile) #ruedoCabinasWrap { overflow-y:auto !important; }
+    }
+    @media(max-width:1023px) {
+      .executive-header { position:relative; }
+      .nav-tab { min-height:44px; }
+      .mobile-ring-selector { background:#1b2228; border-color:#3b464e; }
+      .mobile-ring-selector button[aria-pressed="true"] { background:#394b48; color:#e6f0ec; box-shadow:none; }
+      #ruedoCabinasWrap .judge-monitor-header button { min-height:44px; }
+      #ruedoCabinasWrap .ring-chrono button { min-height:44px !important; }
+    }
+    #ruedoCabinasWrap .judge-monitor-header { flex-wrap:wrap !important; gap:8px; }
+    #ruedoCabinasWrap .judge-monitor-header > div { flex-wrap:wrap !important; max-width:100%; }
+    #ruedoCabinasWrap button { box-shadow:none !important; text-shadow:none !important; }
+    @media(min-width:1024px) {
+      body:not(.device-mobile) #ruedoCabinasWrap .judge-return-monitor-card { flex:0 0 auto !important; height:auto !important; min-height:0 !important; }
+      body:not(.device-mobile) #ruedoCabinasWrap .judge-monitor-wrap { aspect-ratio:16/9; min-height:220px; }
+      .tactical-matchup-dock { flex-wrap:wrap; }
+      .tactical-slots-pair { flex:1 1 320px; }
+    }
+    @media(prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; } }
+  </style>
+
+<style id="control-clarity-theme">
+  .header-live-ticker { gap:14px; font-size:12px; border:0; border-radius:8px; background:transparent; color:#aebac2; }
+  #controlSignalStatus { padding-left:14px; border-left:1px solid #445058; }
+  .signal-received { color:#9bd0ba !important; }
+  #headerDerbyBadgeWrap { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .executive-header .header-actions { flex-wrap:wrap; }
+  .card-title { font-weight:650; text-transform:none; }
+  .nav-tab, .btn { font-weight:600; }
+  #sec-ruedo .card-title { gap:10px; }
+  #ruedoCabinasWrap .ring-banner, #ruedoCabinasWrap #anillo2Container { display:flex; flex-direction:column; padding:14px !important; }
+  #ruedoCabinasWrap .control-fight-status { order:-2; font-size:14px; font-weight:650; padding:10px 12px; margin-bottom:12px; border-radius:7px; background:#28332f; color:#b9d9ca; border:1px solid #415e50; }
+  #ruedoCabinasWrap .control-fight-status[data-state="abierta"] { color:#f0dfb6; background:#373226; border-color:#7c6b46; }
+  #ruedoCabinasWrap .control-fight-status[data-state="finalizada"], #ruedoCabinasWrap .control-fight-status[data-state="empty"] { color:#b5c0c8; background:#232b30; border-color:#3c464e; }
+  #ruedoCabinasWrap .ring-identity { order:-3; margin-bottom:10px !important; padding-bottom:10px !important; }
+  #ruedoCabinasWrap .ring-fight-summary > div:first-child, #activeFightTitle { font-size:16px !important; color:#e4e9ec !important; font-weight:650 !important; }
+  #ruedoCabinasWrap .ring-corner { min-height:100px !important; padding:12px !important; border-radius:9px; }
+  #ruedoCabinasWrap .ring-corner-name { font-size:19px !important; line-height:1.3; }
+  body:not(.device-mobile) #ruedoCabinasWrap #chronoTime1, body:not(.device-mobile) #ruedoCabinasWrap #chronoTime2 { font-size:32px !important; }
+  #ruedoCabinasWrap .judge-controls-grid button { min-height:58px !important; border-radius:8px; }
+  #ruedoCabinasWrap .judge-btn-title { font-size:15px !important; }
+  #ruedoCabinasWrap .ring-result-label { color:#aebbc4 !important; font-size:12px !important; text-transform:none !important; letter-spacing:.03em; padding-top:10px; }
+  #ruedoCabinasWrap .winner-buttons-grid { grid-template-columns:repeat(3,minmax(0,1fr)) !important; }
+  #ruedoCabinasWrap .winner-buttons-grid .btn-win-rojo { grid-column:1 !important; grid-row:1 !important; }
+  #ruedoCabinasWrap .winner-buttons-grid .btn-win-tabla { grid-column:2 !important; grid-row:1 !important; }
+  #ruedoCabinasWrap .winner-buttons-grid .btn-win-verde { grid-column:3 !important; grid-row:1 !important; }
+  #ruedoCabinasWrap .winner-buttons-grid button { min-height:56px !important; width:100%; border-radius:8px; }
+  #ruedoCabinasWrap .win-title { font-size:13px !important; }
+  #ruedoCabinasWrap .ring-banner .btn, #ruedoCabinasWrap #anillo2Body .btn { background:#283239 !important; color:#d5e0e7 !important; border:1px solid #46535e !important; box-shadow:none !important; }
+  #ruedoCabinasWrap .ring-chrono .btn { min-height:40px !important; }
+  #ruedoCabinasWrap button:disabled { opacity:.4 !important; }
+  .ring-unassigned #anillo2Body, .ring-unassigned .control-fight-status { display:none !important; }
+  .control-empty-ring { padding:24px 12px 28px; text-align:center; }
+  .control-empty-ring[hidden] { display:none; }
+  .empty-ring-number { display:block; font-size:40px; font-weight:300; color:#6b7c86; margin-bottom:10px; }
+  .control-empty-ring h3 { font-size:19px; font-weight:600; }
+  .control-empty-ring p { max-width:300px; margin:12px auto 20px; line-height:1.6; color:#aab8c2; font-size:14px; }
+  .control-empty-ring button { min-height:44px; }
+  .judge-monitor-header .badge { background:#2a3941 !important; color:#c1d5df !important; }
+  #anillo2StateBadge { background:#283239 !important; color:#c4d1d9 !important; }
+  table { font-size:13px; }
+  #sec-cotejo td { padding:14px 10px !important; }
+  #sec-cotejo td .btn { min-height:30px; }
+  #sec-cotejo td .btn.red { background:transparent !important; border-color:#5a4348 !important; color:#cfa9b0 !important; }
+  @media(min-width:1024px) {
+    body:not(.device-mobile) #ruedoCabinasWrap { align-items:start !important; }
+    body:not(.device-mobile) #ruedoCabinasWrap .ring-cabin { min-height:0 !important; overflow:visible !important; }
+    body:not(.device-mobile) .main-grid { grid-template-columns:minmax(0,1.5fr) minmax(420px,1fr) !important; }
+  }
+  @media(max-width:1023px) {
+    .executive-header .header-actions { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; }
+    .executive-header .header-actions .btn { min-height:44px; }
+    #ruedoCabinasWrap .ring-corner-name { font-size:17px !important; }
+    #ruedoCabinasWrap .winner-buttons-grid { gap:5px; }
+    #ruedoCabinasWrap .win-title { font-size:12px !important; }
+    #ruedoCabinasWrap .ring-chrono .btn { min-height:44px !important; }
+  }
+  .executive-brand { flex:0 1 440px; }
+  .executive-brand > div { min-width:0; flex:1; }
+  .executive-header #headerDerbyBadgeWrap { display:flex !important; flex-wrap:nowrap !important; width:100%; }
+  #headerDerbySelector { width:100%; min-width:0; flex:1; }
+  #btnModo1Anillo, #btnModo2Anillos, #btnPrincipal2Cam { box-shadow:none !important; background:#253039 !important; color:#c5d3dc !important; border:1px solid #52606a !important; }
+  #btnModo1Anillo.active, #btnModo2Anillos.active, #btnPrincipal2Cam.active { background:#41534b !important; color:#e6f3ec !important; }
+  .tactical-matchup-dock { display:flex !important; flex-wrap:wrap !important; }
+  .tactical-slots-pair { width:100%; flex:1 1 100% !important; }
+  .tactical-ring-dispatch { width:100%; }
+  @media(min-width:1024px) {
+    body:not(.device-mobile) #ruedoCabinasWrap .judge-monitor-wrap { aspect-ratio:16/9; min-height:220px; max-height:360px; }
+    body:not(.device-mobile) #ruedoCabinasWrap .ring-identity { margin-bottom:6px !important; padding-bottom:6px !important; }
+    body:not(.device-mobile) #ruedoCabinasWrap .ring-corner { min-height:82px !important; padding:10px !important; }
+  }
+  @media(max-width:1023px) {
+    .executive-brand { width:100%; flex-basis:100%; }
+    .cockpit-nav-inner, .device-pill-wrap { min-width:0; flex-wrap:wrap; }
+    #ruedoCabinasWrap .ring-cabin { min-width:0; }
+  }
+  @media(max-width:1023px) {
+    .device-pill-wrap { width:100%; max-width:100%; flex-wrap:wrap !important; }
+    .device-pill-wrap > * { max-width:100%; }
+    .cockpit-nav-inner { min-width:0; width:100%; }
+    #ruedoCabinasWrap .ring-identity { gap:8px; }
+  }
+</style>
 </head>
 <body>
 
@@ -1913,11 +2090,12 @@
         </div>
       </div>
     </div>
-    <div class="header-live-ticker" id="headerLiveTicker"><div class="ticker-chip live-pulse"><span class="live-dot-pulse"></span> LIVE</div><div class="ticker-chip">WebRTC ~140ms</div><div class="ticker-chip">👁 <span id="headerViewerCount">—</span></div></div>
+    <div class="header-live-ticker" id="headerLiveTicker"><span id="controlEventStatus">Evento: cargando</span><span id="controlSignalStatus" role="status">Monitores: sin señal</span><span><span id="headerViewerCount">0</span> espectadores</span></div>
     <button type="button" class="compact-toggle-actions" aria-expanded="false" aria-controls="headerActions" onclick="toggleCompactPanel(this, 'compact-actions-open')">Acciones</button>
     <div class="header-actions" id="headerActions">
       <a class="btn outline" href="/palenque/live" target="_blank" rel="noopener">📺 <span>Ver /live</span></a>
       <button type="button" class="btn outline" onclick="loadDashboard()">🔄 <span>Sincronizar</span></button>
+      <button type="button" class="btn outline" onclick="openPrivatePreview()">Prueba privada</button>
       <button type="button" class="btn outline" id="btnDrawerTrigger" onclick="openLateralDrawer()" aria-label="Ajustes y herramientas">⚙️ <span>Ajustes</span></button>
     </div>
     <div style="display:none;" aria-hidden="true">
@@ -2028,13 +2206,6 @@
             <div class="item-desc">Vincular chip, ver código QR y estado del bot</div>
           </div>
         </button>
-        <button type="button" class="drawer-nav-item" onclick="abrirModalAccesoSSH(); closeLateralDrawer();">
-          <span class="item-icon">🖥️</span>
-          <div class="item-info">
-            <div class="item-name">Acceso SSH al Servidor VPS y Codex</div>
-            <div class="item-desc">Instrucciones para Termux, Laptop y sesiones TMUX</div>
-          </div>
-        </button>
         <a class="drawer-nav-item" href="/palenque/live" target="_blank" onclick="closeLateralDrawer();">
           <span class="item-icon">📺</span>
           <div class="item-info">
@@ -2052,23 +2223,23 @@
     <div class="cockpit-nav-inner">
       <div class="cockpit-tabs">
         <button type="button" class="nav-tab active" data-view="ruedo" onclick="setCockpitView('ruedo')" title="Vista Principal: Ruedo a la izquierda + Emparejador y Hoja de Cotejo a la derecha">
-          <span class="tab-icon">🥊</span>
-          <span class="tab-text">Mesa del Juez (Ruedo + Cotejo)</span>
+          <span class="tab-icon"></span>
+          <span class="tab-text">Mesa de control</span>
           <span class="tab-short">Ruedo</span>
         </button>
         <button type="button" class="nav-tab" data-view="cotejo" onclick="setCockpitView('cotejo')" title="Expandir Hoja de Cotejo al 100% de altura en columna derecha">
           <span class="tab-icon">📋</span>
-          <span class="tab-text">Rol de Cotejo (100%)</span>
+          <span class="tab-text">Cotejo</span>
           <span class="tab-short">Cotejo</span>
         </button>
         <button type="button" class="nav-tab" data-view="derby" onclick="setCockpitView('derby')" title="Expandir Tabla de Posiciones y Partidos del Derby al 100% en columna derecha">
           <span class="tab-icon">🏆</span>
-          <span class="tab-text">Tabla Derby (100%)</span>
+          <span class="tab-text">Posiciones</span>
           <span class="tab-short">Derby</span>
         </button>
         <button type="button" class="nav-tab" data-view="all" onclick="setCockpitView('all')" title="Mostrar Emparejador, Cotejo y Tabla Derby apilados con scroll interno">
           <span class="tab-icon">📑</span>
-          <span class="tab-text">Vista Triple</span>
+          <span class="tab-text">Vista completa</span>
           <span class="tab-short">Todo</span>
         </button>
       </div>
@@ -2376,7 +2547,7 @@
           <!-- 1️⃣ BARRA COMPACTA DE CÁMARA PRINCIPAL TRANSMITIDA AL PÚBLICO + CONTADOR DE ESPECTADORES -->
           <div id="camSwitcherBar" style="display:flex; background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.32); border-radius:9px; padding:5px 10px; margin-bottom:6px; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <div style="font-size:12px; font-weight:900; color:#38bdf8; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <span>📹 SEÑAL PÚBLICA EN VIVO:</span>
+              <span>📹 CÁMARA PARA EL PÚBLICO:</span>
               <span class="viewer-mini-pill" style="padding:2px 8px; font-size:11px;" title="Espectadores mirando en vivo">
                 <span>👁️</span>
                 <span id="kpiViewers">1</span>
@@ -2407,7 +2578,7 @@
                       <span>🤝</span>
                       <span id="badgeMonitorCountA1">0</span>
                     </button>
-                    <span id="judgeStreamLatencyBadge" style="color:#94a3b8; font-family:monospace; font-size:11.5px; font-weight:800; white-space:nowrap;">⏱️ ~140ms</span>
+                    <span id="judgeStreamLatencyBadge" style="color:#94a3b8; font-family:monospace; font-size:11.5px; font-weight:800; white-space:nowrap;">Sin señal</span>
                     <div id="cabina1CamAngleSelector" style="display:inline-flex; gap:4px;"></div>
                   </div>
                   <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
@@ -2483,7 +2654,7 @@
                 <!-- BOTONES DE ABRIR Y CERRAR APUESTAS ANILLO 1 -->
                 <div class="judge-controls-grid">
                   <button type="button" class="btn-judge-big open-bets" id="btnJudgeOpen" onclick="abrirApuestasActiva()">
-                    <span class="judge-btn-title">🟢 ABRIR APUESTAS Y MOSTRAR CINTILLO <kbd class="hotkey-badge">A</kbd></span>
+                    <span class="judge-btn-title">🟢 ABRIR APUESTAS <kbd class="hotkey-badge">A</kbd></span>
                     <span class="judge-btn-sub">Mostrar cintillo en vivo y recibir posturas</span>
                   </button>
                   <button type="button" class="btn-judge-big close-bets" id="btnJudgeClose" onclick="cerrarApuestasActiva()">
@@ -2494,7 +2665,7 @@
 
                 <!-- BOTONES DE DECLARAR GANADOR ANILLO 1 -->
                 <div class="ring-result-label" style="font-size:12.5px; font-weight:900; color:#fde68a; text-transform:uppercase; margin-top:10px; letter-spacing:0.4px;">
-                  ⚖️ Declarar Ganador en Anillo 1 (Paga Apuestas + Suma Puntos):
+                  Resultado · Anillo 1
                 </div>
                 <div class="winner-buttons-grid">
                   <button type="button" class="btn-win-rojo" id="btnWinRojo" onclick="declararGanador('rojo')">
@@ -2542,7 +2713,7 @@
                       <span>🤝</span>
                       <span id="badgeMonitorCountA2">0</span>
                     </button>
-                    <span id="judgeStreamLatencyBadge2" style="color:#94a3b8; font-family:monospace; font-size:11.5px; font-weight:800; white-space:nowrap;">⏱️ ~140ms</span>
+                    <span id="judgeStreamLatencyBadge2" style="color:#94a3b8; font-family:monospace; font-size:11.5px; font-weight:800; white-space:nowrap;">Sin señal</span>
                     <div id="cabina2CamAngleSelector" style="display:inline-flex; gap:4px;"></div>
                   </div>
                   <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
@@ -2591,7 +2762,7 @@
         <div class="card tactical-palenque-station" id="tacticalPalenqueStation">
           <div class="tactical-station-header">
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-              <span style="font-size:14px; font-weight:900; color:#38bdf8; text-transform:uppercase; letter-spacing:0.3px;">🐓 Bandeja de Partidos y Emparejador</span>
+              <span style="font-size:14px; font-weight:900; color:#38bdf8; text-transform:uppercase; letter-spacing:0.3px;">Preparar siguiente pelea</span>
               <span id="tacticalPartyCountHint" style="font-size:11.5px; color:#94a3b8; font-weight:700;">(Mostrando 10)</span>
             </div>
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
@@ -2678,7 +2849,7 @@
         <!-- 2. HOJA DE COTEJO (PRECARGA, CAMBIO DE ORDEN Y EDICIÓN DE PELEAS) -->
         <div class="card" id="sec-cotejo">
           <div class="card-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-            <span>📋 2. Hoja de Cotejo (Rol de Peleas y Estados)</span>
+            <span>Cotejo · Peleas y resultados</span>
             <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
               <button type="button" class="btn gold" style="padding:6px 14px; font-size:12px; font-weight:800; box-shadow:0 2px 10px rgba(245,158,11,0.25);" onclick="abrirModalCotejoMasivo()">
                 ⚡ 📥 Cargar Cotejo Masivo (Foto IA / Excel)
@@ -3136,7 +3307,7 @@
             Extrae 20, 30 o más peleas desde una foto física, Excel o WhatsApp. Revisa, edita e invierte esquinas antes de confirmar.
           </div>
         </div>
-        <button class="btn red" style="padding:5px 12px; font-size:12px;" onclick="cerrarModalCotejoMasivo()">✕ Cerrar</button>
+        <button class="btn outline" style="padding:5px 12px; font-size:12px;" onclick="cerrarModalCotejoMasivo()">✕ Cerrar</button>
       </div>
 
       <!-- TABS -->
@@ -3250,7 +3421,7 @@
     <div style="background:var(--card); border:1px solid var(--border); border-radius:14px; width:100%; max-width:520px; padding:18px; box-shadow:0 10px 30px rgba(0,0,0,0.85); max-height:92vh; overflow-y:auto;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
         <div style="font-size:15px; font-weight:900; color:var(--gold);" id="editPeleaModalTitle">✏️ Editar Pelea</div>
-        <button class="btn red" style="padding:4px 8px; font-size:11px;" onclick="cerrarModalEditarPelea()">✕</button>
+        <button class="btn outline" style="padding:4px 8px; font-size:11px;" onclick="cerrarModalEditarPelea()">✕</button>
       </div>
       <input type="hidden" id="editPeleaId">
       <div style="display:flex; flex-direction:column; gap:10px;">
@@ -3322,7 +3493,7 @@
         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; flex-wrap:wrap; gap:8px;">
           <div style="display:flex; gap:6px;">
             <button class="btn red" onclick="eliminarPeleaDesdeEdicion()">🗑️ Eliminar</button>
-            <button id="btnRevertirSentenciaModal" class="btn red" style="display:none;" onclick="revertirSentenciaDesdeModal()">⚠️ Revertir Fallo</button>
+            <button id="btnRevertirSentenciaModal" class="btn red" style="display:none;" onclick="corregirSentenciaDesdeModal()">⚠️ Corregir Sentencia</button>
           </div>
           <button class="btn gold" onclick="guardarEdicionPelea()">💾 Guardar Cambios</button>
         </div>
@@ -3339,7 +3510,7 @@
         <div style="font-size:16px; font-weight:900; color:var(--gold); display:flex; align-items:center; gap:8px;">
           📲 Cartel Oficial del Derby y Código QR en Vivo
         </div>
-        <button class="btn red" style="padding:4px 10px; font-size:12px;" onclick="cerrarModalCartelQR()">✕ Cerrar</button>
+        <button class="btn outline" style="padding:4px 10px; font-size:12px;" onclick="cerrarModalCartelQR()">✕ Cerrar</button>
       </div>
 
       <!-- BODY -->
@@ -3556,101 +3727,7 @@
     </div>
   </div>
 
-  <!-- MODAL: ACCESO SSH Y CODEX AL SERVIDOR VPS MASTER -->
-  <div class="cockpit-modal-backdrop" id="modalAccesoSSH" onclick="if(event.target===this) cerrarModalAccesoSSH()">
-    <div class="cockpit-modal-container" style="max-width: 780px;">
-      <div class="cockpit-modal-header">
-        <div class="cockpit-modal-title">🖥️ Acceso SSH al Servidor VPS Master y Codex</div>
-        <button type="button" class="btn-xs cancel" style="font-size:14px; padding:4px 10px; cursor:pointer;" onclick="cerrarModalAccesoSSH()">✕ Cerrar</button>
-      </div>
-      <div class="cockpit-modal-body" style="padding:16px;">
-        
-        <!-- INFO BOX: DATOS DEL VPS -->
-        <div style="background:rgba(99,102,241,0.1); border:1px solid rgba(99,102,241,0.35); border-radius:12px; padding:12px 14px; margin-bottom:14px; font-size:12.5px; color:#e0e7ff; line-height:1.5;">
-          <b style="color:#818cf8;">🖥️ Datos del Servidor VPS:</b><br>
-          Host: <b>vmi3124246 (genesispro.vip)</b> · IP Pública: <b style="color:var(--gold);">147.93.181.75</b> · Usuario: <b>genesispro</b> · Puertos: <b>22</b> / <b>2222</b>
-        </div>
-
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:14px; margin-bottom:14px;">
-          
-          <!-- CARD TERMUX -->
-          <div style="background:rgba(15,23,42,0.85); border:1.5px solid #10b981; border-radius:14px; padding:14px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <span class="badge" style="background:#065f46; color:#a7f3d0; font-size:11px; font-weight:900;">📱 1. TERMUX (CELULAR ANDROID)</span>
-              <button type="button" class="btn-xs" style="background:#10b981; color:#064e3b; border:none; padding:3px 9px; border-radius:5px; font-size:10.5px; font-weight:800; cursor:pointer;" onclick="copyTextToClipboard('mkdir -p ~/.ssh\ncat &lt;&lt; \'EOF\' &gt;&gt; ~/.ssh/config\n\nHost genesispro\n    HostName 147.93.181.75\n    User genesispro\n    Port 22\n    ServerAliveInterval 60\nEOF\nchmod 600 ~/.ssh/config', 'Script Termux')">📋 Copiar Script</button>
-            </div>
-            <div style="font-size:11px; color:#94a3b8; margin-bottom:6px;">Pega este bloque en Termux para guardar el alias <code>genesispro</code>:</div>
-            <pre style="background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:10px; font-size:11px; font-family:monospace; color:#6ee7b7; overflow-x:auto; user-select:all; margin:0;">mkdir -p ~/.ssh
-cat &lt;&lt; 'EOF' &gt;&gt; ~/.ssh/config
-
-Host genesispro
-    HostName 147.93.181.75
-    User genesispro
-    Port 22
-    ServerAliveInterval 60
-EOF
-chmod 600 ~/.ssh/config</pre>
-          </div>
-
-          <!-- CARD LAPTOP WINDOWS -->
-          <div style="background:rgba(15,23,42,0.85); border:1.5px solid #38bdf8; border-radius:14px; padding:14px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <span class="badge" style="background:#075985; color:#e0f2fe; font-size:11px; font-weight:900;">💻 2. LAPTOP (WINDOWS POWERSHELL)</span>
-              <button type="button" class="btn-xs" style="background:#0284c7; color:#fff; border:none; padding:3px 9px; border-radius:5px; font-size:10.5px; font-weight:800; cursor:pointer;" onclick="copyTextToClipboard('if (!(Test-Path ~/.ssh)) { New-Item -ItemType Directory -Path ~/.ssh }\n@&quot;\nHost genesispro\n    HostName 147.93.181.75\n    User genesispro\n    Port 22\n    ServerAliveInterval 60\n&quot;@ | Out-File -Append -Encoding utf8 ~/.ssh/config', 'Script PowerShell')">📋 Copiar Script</button>
-            </div>
-            <div style="font-size:11px; color:#94a3b8; margin-bottom:6px;">Pega en PowerShell de tu laptop para guardar el alias:</div>
-            <pre style="background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:10px; font-size:11px; font-family:monospace; color:#38bdf8; overflow-x:auto; user-select:all; margin:0;">if (!(Test-Path ~/.ssh)) { New-Item -ItemType Directory -Path ~/.ssh }
-@"
-Host genesispro
-    HostName 147.93.181.75
-    User genesispro
-    Port 22
-    ServerAliveInterval 60
-"@ | Out-File -Append -Encoding utf8 ~/.ssh/config</pre>
-          </div>
-
-          <!-- CARD CONEXIÓN DIRECTA -->
-          <div style="background:rgba(15,23,42,0.85); border:1.5px solid var(--gold); border-radius:14px; padding:14px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <span class="badge" style="background:#78350f; color:#fde68a; font-size:11px; font-weight:900;">⚡ 3. CONECTARSE CON 1 SOLO COMANDO</span>
-              <button type="button" class="btn-xs" style="background:var(--gold); color:#172131; border:none; padding:3px 9px; border-radius:5px; font-size:10.5px; font-weight:800; cursor:pointer;" onclick="copyTextToClipboard('ssh genesispro', 'Comando SSH')">📋 Copiar</button>
-            </div>
-            <div style="font-size:11px; color:#94a3b8; margin-bottom:6px;">Tanto en Termux como en tu Laptop, solo tecleas:</div>
-            <div style="background:rgba(0,0,0,0.5); border:1px solid rgba(245,158,11,0.3); border-radius:8px; padding:10px; font-size:15px; font-weight:900; font-family:monospace; color:var(--gold); user-select:all;">
-              ssh genesispro
-            </div>
-            <div style="font-size:10.5px; color:#94a3b8; margin-top:6px;">Para entrar sin contraseña cada vez: <code>ssh-copy-id genesispro</code></div>
-          </div>
-
-          <!-- CARD TMUX + CODEX -->
-          <div style="background:rgba(15,23,42,0.85); border:1.5px solid #a855f7; border-radius:14px; padding:14px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <span class="badge" style="background:#581c87; color:#f3e8ff; font-size:11px; font-weight:900;">🛡️ 4. TMUX + CODEX (SESIÓN PROTEGIDA)</span>
-              <button type="button" class="btn-xs" style="background:#9333ea; color:#fff; border:none; padding:3px 9px; border-radius:5px; font-size:10.5px; font-weight:800; cursor:pointer;" onclick="copyTextToClipboard('cd /opt/genesispro\ntmux new -s sesion\ncodex\n# Si se desconecta: tmux a', 'Comandos TMUX + Codex')">📋 Copiar</button>
-            </div>
-            <div style="font-size:11px; color:#94a3b8; margin-bottom:6px;">No pierdas lo que hace Codex si se apaga la pantalla o cae el WiFi:</div>
-            <pre style="background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:10px; font-size:11px; font-family:monospace; color:#c084fc; overflow-x:auto; user-select:all; margin:0;">cd /opt/genesispro
-tmux new -s sesion
-codex
-
-# Para reconectar en cualquier momento:
-tmux a</pre>
-          </div>
-
-        </div>
-
-        <!-- CLOUD WEB IDE BUTTON -->
-        <div style="background:linear-gradient(145deg, rgba(99,102,241,0.15), rgba(15,23,42,0.8)); border:1px solid rgba(99,102,241,0.4); border-radius:12px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <div>
-            <div style="font-size:13px; font-weight:800; color:#fff;">🌐 Cloud Web IDE (VS Code en el Navegador)</div>
-            <div style="font-size:11.5px; color:#94a3b8;">Acceso directo al editor de código y terminales web en puerto 8443 (Clave: <code>Varce*101089</code>).</div>
-          </div>
-          <a href="https://genesispro.vip:8443" target="_blank" class="btn gold" style="font-size:12px; padding:6px 14px; text-decoration:none;">Abrir Web IDE</a>
-        </div>
-
-      </div>
-    </div>
-  </div>
+  <!-- Modal de acceso SSH/Web IDE removido por auditoría de seguridad: esta información (IP, usuario, puertos SSH, clave de code-server) ahora vive únicamente en ACCESO_SSH.md en el VPS, nunca en una página servida al navegador. -->
 
   <!-- MODAL: WHATSAPP ASISTENTE CON GEMINI IA -->
   <div class="cockpit-modal-backdrop" id="modalWhatsAppBot" onclick="if(event.target===this) cerrarModalWhatsAppBot()">
@@ -3916,7 +3993,7 @@ tmux a</pre>
                 <input type="text" id="nuevoDerbyHoraPesaje" class="input" value="15:00 hrs (3:00 PM)" placeholder="Ej. 15:00 hrs / 3:00 PM">
               </div>
               <div>
-                <label>🥊 Hora Inicio Peleas / Transmisión</label>
+                <label> Hora Inicio Peleas / Transmisión</label>
                 <input type="text" id="nuevoDerbyHoraInicio" class="input" value="17:00 hrs (5:00 PM)" placeholder="Ej. 17:00 hrs / 5:00 PM">
               </div>
             </div>
@@ -4204,10 +4281,10 @@ tmux a</pre>
       return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
     }
 
-    function toast(msg) {
+    function toast(msg, type) {
       const box = document.getElementById('toastBox');
       const d = document.createElement('div');
-      d.className = 'toast';
+      d.className = type === 'error' ? 'toast toast-error' : type === 'success' ? 'toast toast-success' : 'toast';
       d.textContent = msg;
       box.appendChild(d);
       setTimeout(() => d.remove(), 4200);
@@ -4622,15 +4699,6 @@ tmux a</pre>
       if (m) m.classList.remove('active');
     }
 
-    function abrirModalAccesoSSH() {
-      const m = document.getElementById('modalAccesoSSH');
-      if (m) m.classList.add('active');
-    }
-    function cerrarModalAccesoSSH() {
-      const m = document.getElementById('modalAccesoSSH');
-      if (m) m.classList.remove('active');
-    }
-
     let waPollTimer = null;
 
     function abrirModalWhatsAppBot() {
@@ -4696,7 +4764,7 @@ tmux a</pre>
     }
 
     async function logoutWhatsApp() {
-      if (!confirm('¿Deseas desvincular el WhatsApp actual? Se cerrará la sesión y se generará un nuevo código QR.')) return;
+      if (!(await confirmAction('Desvincular WhatsApp', '¿Deseas desvincular el WhatsApp actual? Se cerrará la sesión y se generará un nuevo código QR.'))) return;
       try {
         const res = await fetch('/api/v1/whatsapp/logout', { method: 'POST' });
         const json = await res.json();
@@ -4857,7 +4925,7 @@ tmux a</pre>
             <b style="font-size:13px; color:#fde047;">${evt.hora_pesaje || '15:00 hrs'}</b>
           </div>
           <div style="background:rgba(15,23,42,0.6); padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.06);">
-            <div style="font-size:11px; color:#94a3b8;">🥊 Inicio de Peleas</div>
+            <div style="font-size:11px; color:#94a3b8;"> Inicio de Peleas</div>
             <b style="font-size:13px; color:#86efac;">${evt.hora_inicio || '17:00 hrs'}</b>
           </div>
           <div style="background:rgba(15,23,42,0.6); padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.06);">
@@ -5092,14 +5160,18 @@ tmux a</pre>
     async function eliminarEvento(id, nombre) {
       const evtId = id || dashData?.evento?.id;
       const evtNom = nombre || dashData?.evento?.nombre || 'Derby';
-      if (!confirm(`⚠️ ¿Deseas ELIMINAR definitivamente el Derby "${evtNom}" (#${evtId})?\n\n- Se borrarán permanentemente sus peleas, cotejo y partidos asociados.\n- Las órdenes pendientes no cazadas se reembolsarán de inmediato a las billeteras.\n- Esta acción es permanente e irreversible.`)) return;
+      if (!(await confirmAction(
+        '⚠️ Eliminar Derby definitivamente',
+        `¿Deseas ELIMINAR definitivamente el Derby "${evtNom}" (#${evtId})?\n\n- Se borrarán permanentemente sus peleas, cotejo y partidos asociados.\n- Las órdenes pendientes no cazadas se reembolsarán de inmediato a las billeteras.\n- Esta acción es permanente e irreversible.`
+      ))) return;
       try {
+        await confirmOperatorIdentity();
         const res = await apiAdmin(`/admin/eventos/${evtId}`, 'DELETE');
-        toast(res.message || 'Derby eliminado exitosamente.');
+        toast(res.message || 'Derby eliminado exitosamente.', 'success');
         await loadDashboard();
         await cargarDatosGestionEventos();
       } catch (e) {
-        toast('Error al eliminar derby: ' + e.message);
+        toast('Error al eliminar derby: ' + e.message, 'error');
       }
     }
 
@@ -5632,6 +5704,7 @@ tmux a</pre>
     };
 
     function cleanupJudgeVideo(ring = 1) {
+      setControlSignal(ring, false);
       const st = judgeStreams[ring];
       if (!st) return;
       if (st.retryTimer) {
@@ -5680,6 +5753,7 @@ tmux a</pre>
     }
 
     function markJudgeVideoLive(ring = 1) {
+      setControlSignal(ring, true);
       const st = judgeStreams[ring];
       if (!st) return;
       const phId = ring === 1 ? 'judgeVideoPlaceholder' : 'judgeVideoPlaceholder2';
@@ -5687,10 +5761,15 @@ tmux a</pre>
       if (placeholder && placeholder.style.display !== 'none') {
         placeholder.style.display = 'none';
       }
+      const videoId = ring === 1 ? 'judgePlayer' : 'judgePlayer2';
+      const video = document.getElementById(videoId);
+      if (video && video.paused) {
+        video.play().catch(() => {});
+      }
       st.hadActiveVideo = true;
       const latId = ring === 1 ? 'judgeStreamLatencyBadge' : 'judgeStreamLatencyBadge2';
       const latBadge = document.getElementById(latId);
-      if (latBadge) latBadge.textContent = '⏱️ WebRTC ~140ms';
+      if (latBadge) latBadge.textContent = 'En vivo';
     }
 
     function initJudgeVideoEvents(ring = 1) {
@@ -5700,12 +5779,10 @@ tmux a</pre>
       const video = document.getElementById(videoId);
       if (!video) return;
       st.eventsBound = true;
-      video.addEventListener('loadeddata', () => {
-        if (video.videoWidth > 0) markJudgeVideoLive(ring);
-      });
-      video.addEventListener('playing', () => {
-        if (video.videoWidth > 0) markJudgeVideoLive(ring);
-      });
+      video.addEventListener('ended', () => setControlSignal(ring, false));
+      video.addEventListener('loadeddata', () => markJudgeVideoLive(ring));
+      video.addEventListener('playing', () => markJudgeVideoLive(ring));
+      video.addEventListener('canplay', () => markJudgeVideoLive(ring));
     }
 
     async function connectJudgeStream(ring = 1, customKey = null) {
@@ -5793,11 +5870,10 @@ tmux a</pre>
               mediaStream.addTrack(e.track);
               if (e.track.kind === 'video') {
                 video.play().catch(() => {});
+                markJudgeVideoLive(ring);
                 e.track.onunmute = () => {
                   if (mySeq !== st.connectSeq) return;
-                  if (video.videoWidth > 0) {
-                    markJudgeVideoLive(ring);
-                  }
+                  markJudgeVideoLive(ring);
                 };
               }
             };
@@ -6059,11 +6135,53 @@ tmux a</pre>
         `;
         document.getElementById('kardexModal').style.display = 'flex';
       } catch (e) {
-        toast(e.message);
+        toast(e.message, 'error');
+      }
+    }
+
+
+    // Presentation only: these helpers do not change event, fight or stream routing state.
+    function controlStateLabel(state) {
+      return ({abierta:'Apuestas abiertas',cerrada:'Apuestas cerradas',en_combate:'En combate',preparada:'Lista para comenzar',programada:'Programada',finalizada:'Finalizada'})[state] || 'Sin pelea asignada';
+    }
+    function setControlSignal(ring, received) {
+      const video = document.getElementById(ring === 1 ? 'judgePlayer' : 'judgePlayer2');
+      if (video) video.dataset.signalReceived = received ? 'true' : 'false';
+      const badge = document.getElementById(ring === 1 ? 'judgeStreamLatencyBadge' : 'judgeStreamLatencyBadge2');
+      if (badge) { badge.textContent = received ? 'Imagen recibida' : 'Sin señal'; badge.classList.toggle('signal-received', received); }
+      const online = [1,2].filter(r => document.getElementById(r === 1 ? 'judgePlayer' : 'judgePlayer2')?.dataset.signalReceived === 'true');
+      const status = document.getElementById('controlSignalStatus');
+      if (status) { status.textContent = online.length ? 'Imagen en monitor: A' + online.join(' · A') : 'Monitores: sin señal'; status.classList.toggle('signal-received', online.length > 0); }
+    }
+    function refreshControlClarity() {
+      const eventLabel = {programado:'Programado',en_curso:'En curso',finalizado:'Finalizado'};
+      const eventState = dashData?.evento?.estado;
+      document.getElementById('controlEventStatus').textContent = 'Evento: ' + (eventLabel[eventState] || eventState || 'Sin evento');
+      document.getElementById('headerViewerCount').textContent = String(dashData?.viewers ?? 0);
+      for (const ring of [1,2]) {
+        const fight = ring === 1 ? dashData?.peleaActiva : dashData?.peleaAnillo2;
+        const panel = document.getElementById(ring === 1 ? 'anillo1Banner' : 'anillo2Container');
+        if (!panel) continue;
+        let summary = document.getElementById('controlFightSummary' + ring);
+        if (!summary) { summary = document.createElement('div'); summary.id = 'controlFightSummary' + ring; summary.className='control-fight-status'; panel.append(summary); }
+        summary.textContent = controlStateLabel(fight?.estado);
+        summary.dataset.state = fight?.estado || 'empty';
+        // Keep original controls mounted, including their IDs and keyboard bindings.
+        if (ring === 2) {
+          panel.classList.toggle('ring-unassigned', !fight);
+          let empty = document.getElementById('controlEmptyRing2');
+          if (!empty) {
+            empty = document.createElement('div'); empty.id='controlEmptyRing2'; empty.className='control-empty-ring';
+            empty.innerHTML='<span class="empty-ring-number">02</span><h3>Anillo disponible</h3><p>Prepara una pelea en el emparejador o carga la siguiente del cotejo.</p><button type="button" class="btn outline" onclick="subirSiguientePelea(2)">Cargar siguiente pelea</button>';
+            panel.append(empty);
+          }
+          empty.hidden = Boolean(fight);
+        }
       }
     }
 
     function alignControlCabins() {
+      refreshControlClarity();
       const first = document.getElementById('anillo1Banner');
       const second = document.getElementById('anillo2Container');
       first?.children[0]?.classList.add('ring-identity');
@@ -6275,7 +6393,7 @@ tmux a</pre>
             const ringBadge = c.anillo === 'anillo2' ? '⚡ A2' : '🏟️ A1';
             const isOnline = Array.isArray(dashData?.activeOmeStreams) && dashData.activeOmeStreams.includes(c.stream_key);
             const signalDot = isOnline ? '🟢' : '⚪';
-            return `<button type="button" class="btn ${isLive ? 'gold' : 'outline'}" style="padding:7px 14px; font-size:13px; font-weight:900; cursor:pointer;" onclick="cambiarCamaraPrincipal('${c.stream_key}')">📹 ${escapeHtml(c.nombre || c.stream_key)} (${ringBadge}) ${signalDot}${isLive ? ' • AL AIRE' : ''}</button>`;
+            return `<button type="button" class="btn ${isLive ? 'gold' : 'outline'}" style="padding:7px 14px; font-size:13px; font-weight:900; cursor:pointer;" onclick="cambiarCamaraPrincipal('${c.stream_key}')">📹 ${escapeHtml(c.nombre || c.stream_key)} (${ringBadge}) ${signalDot}${isLive ? ' • SELECCIONADA' : ''}</button>`;
           }).join('');
         } else {
           // Default 2 rings fallback buttons
@@ -6283,8 +6401,8 @@ tmux a</pre>
           const a1Online = Array.isArray(dashData?.activeOmeStreams) && dashData.activeOmeStreams.some(k => k === 'anillo1' || String(k).endsWith('_anillo1'));
           const a2Online = Array.isArray(dashData?.activeOmeStreams) && dashData.activeOmeStreams.some(k => k === 'anillo2' || String(k).endsWith('_anillo2'));
           camSwitcherButtons.innerHTML = `
-            <button type="button" class="btn ${!isA2 ? 'gold' : 'outline'}" style="padding:7px 14px; font-size:13px; font-weight:900; cursor:pointer;" onclick="cambiarCamaraPrincipal('anillo1')">📹 Cámara 1 · Anillo 1 (Principal) ${a1Online ? '🟢' : '⚪'}${!isA2 ? ' • AL AIRE' : ''}</button>
-            <button type="button" class="btn ${isA2 ? 'gold' : 'outline'}" style="padding:7px 14px; font-size:13px; font-weight:900; cursor:pointer;" onclick="cambiarCamaraPrincipal('anillo2')">📹 Cámara 2 · Anillo 2 (Alargue) ${a2Online ? '🟢' : '⚪'}${isA2 ? ' • AL AIRE' : ''}</button>
+            <button type="button" class="btn ${!isA2 ? 'gold' : 'outline'}" style="padding:7px 14px; font-size:13px; font-weight:900; cursor:pointer;" onclick="cambiarCamaraPrincipal('anillo1')">📹 Cámara 1 · Anillo 1 (Principal) ${a1Online ? '🟢' : '⚪'}${!isA2 ? ' • SELECCIONADA' : ''}</button>
+            <button type="button" class="btn ${isA2 ? 'gold' : 'outline'}" style="padding:7px 14px; font-size:13px; font-weight:900; cursor:pointer;" onclick="cambiarCamaraPrincipal('anillo2')">📹 Cámara 2 · Anillo 2 (Alargue) ${a2Online ? '🟢' : '⚪'}${isA2 ? ' • SELECCIONADA' : ''}</button>
           `;
         }
       }
@@ -6551,7 +6669,7 @@ tmux a</pre>
           <!-- BOTONES DE ABRIR Y CERRAR APUESTAS ANILLO 2 -->
           <div class="judge-controls-grid">
             <button type="button" class="btn-judge-big open-bets" id="btnJudgeOpen2" onclick="abrirApuestasAnillo2()" ${p2CanOpen ? '' : 'disabled'}>
-              <span class="judge-btn-title">🟢 ABRIR APUESTAS Y MOSTRAR CINTILLO</span>
+              <span class="judge-btn-title">🟢 ABRIR APUESTAS</span>
               <span class="judge-btn-sub">Mostrar cintillo en vivo y recibir posturas</span>
             </button>
             <button type="button" class="btn-judge-big close-bets" id="btnJudgeClose2" onclick="cerrarApuestasAnillo2()" ${p2CanClose ? '' : 'disabled'}>
@@ -6562,7 +6680,7 @@ tmux a</pre>
 
           <!-- BOTONES DE DECLARAR GANADOR ANILLO 2 -->
           <div class="ring-result-label" style="font-size:12.5px; font-weight:900; color:#c4b5fd; text-transform:uppercase; margin-top:10px; letter-spacing:0.4px;">
-            ⚖️ Declarar Ganador en Anillo 2 (Paga Apuestas + Suma Puntos):
+            Resultado · Anillo 2
           </div>
           <div class="winner-buttons-grid">
             <button type="button" class="btn-win-rojo" ${p2CanWin ? '' : 'disabled'} onclick="declararGanadorAnillo2('rojo')">
@@ -6648,7 +6766,7 @@ tmux a</pre>
                 <div style="display:flex; gap:5px; flex-wrap:wrap;">
                   <button class="btn outline" style="padding:5px 10px; font-size:12px;" onclick="abrirModalEditarPelea(${f.id})">✏️ Editar</button>
                   <button class="btn red" style="padding:5px 8px; font-size:12px;" onclick="eliminarPeleaDirecta(${f.id}, ${f.numero_pelea})" title="Eliminar Pelea #${f.numero_pelea}">🗑️</button>
-                  ${f.estado === 'finalizada' ? `<button class="btn red" style="padding:5px 10px; font-size:12px;" onclick="revertirSentenciaPelea(${f.id}, ${f.numero_pelea})" title="Revierte pagos y devuelve la pelea a estado CERRADA para corregir sentencia">⚠️ Corregir Sentencia</button>` : ''}
+                  ${f.estado === 'finalizada' ? `<button class="btn red" style="padding:5px 10px; font-size:12px;" onclick="abrirModalCorregirSentencia(${f.id}, ${f.numero_pelea})" title="Corrige el fallo: revierte el pago anterior y liquida con el resultado correcto, solo si no se han abierto apuestas de otra pelea">⚠️ Corregir Sentencia</button>` : ''}
                   ${f.video_url ? `<a href="${f.video_url}" target="_blank" download class="btn gold" style="padding:5px 10px; font-size:12px; text-decoration:none; display:inline-flex; align-items:center; gap:4px;" title="Descargar Grabación Oficial en Cloudflare R2">🎬 Video</a>` : ''}
                 </div>
               </td>
@@ -6880,9 +6998,9 @@ tmux a</pre>
           cazTbody.innerHTML = cazadas.map(c => `
             <tr>
               <td style="font-weight:800;">${c.tipo_momio === 'parejo' ? 'PAREJO' : '80'}</td>
-              <td style="color:#fca5a5;">#${c.folio_rojo} (${c.modalidad_rojo}: <b>${fmtMoney(c.monto_rojo)}</b>)</td>
-              <td style="color:#6ee7b7;">#${c.folio_verde} (${c.modalidad_verde}: <b>${fmtMoney(c.monto_verde)}</b>)</td>
-              <td>${c.estado.toUpperCase()}</td>
+              <td style="color:#fca5a5;">#${escapeHtml(c.folio_rojo)} (${escapeHtml(c.modalidad_rojo)}: <b>${fmtMoney(c.monto_rojo)}</b>)</td>
+              <td style="color:#6ee7b7;">#${escapeHtml(c.folio_verde)} (${escapeHtml(c.modalidad_verde)}: <b>${fmtMoney(c.monto_verde)}</b>)</td>
+              <td>${escapeHtml(String(c.estado || '').toUpperCase())}</td>
             </tr>
           `).join('');
         }
@@ -6949,7 +7067,7 @@ tmux a</pre>
         cerrarModalRegistroPartidos();
         await loadDashboard();
       } catch (e) {
-        toast(e.message);
+        toast(e.message, 'error');
       }
     }
 
@@ -7158,24 +7276,24 @@ tmux a</pre>
           anillo_ruedo: anillo,
           abrir_apuestas: abrirApuestas
         });
-        toast(res.mensaje);
+        toast(res.mensaje, 'success');
         tacticalSlotRojo = null;
         tacticalSlotVerde = null;
         if (document.getElementById('slotRojoPeso')) document.getElementById('slotRojoPeso').value = '';
         if (document.getElementById('slotVerdePeso')) document.getElementById('slotVerdePeso').value = '';
         await loadDashboard();
       } catch (e) {
-        toast(e.message);
+        toast(e.message, 'error');
       }
     }
 
     async function toggleTransmitirTablaPublico() {
       try {
         const res = await apiAdmin('/admin/evento/tabla-publico', 'POST', {});
-        toast(res.mensaje);
+        toast(res.mensaje, 'success');
         await loadDashboard();
       } catch (e) {
-        toast(e.message);
+        toast(e.message, 'error');
       }
     }
 
@@ -7287,12 +7405,12 @@ tmux a</pre>
           monto_asignar,
           liquidar_custodia_monto
         });
-        toast(res.mensaje);
+        toast(res.mensaje, 'success');
         if (document.getElementById('vipMontoDirectoInput')) document.getElementById('vipMontoDirectoInput').value = '';
         if (document.getElementById('vipLiquidarCustodiaInput')) document.getElementById('vipLiquidarCustodiaInput').value = '';
         await loadDashboard();
       } catch (e) {
-        toast(e.message);
+        toast(e.message, 'error');
       }
     }
 
@@ -7310,7 +7428,7 @@ tmux a</pre>
           nombre_invitado,
           telefono_autorizado
         });
-        toast(res.mensaje);
+        toast(res.mensaje, 'success');
         const box = document.getElementById('vipInviteResultBox');
         if (box && res.data?.waLink) {
           box.style.display = 'block';
@@ -7324,7 +7442,7 @@ tmux a</pre>
         if (document.getElementById('vipInviteTelefonoInput')) document.getElementById('vipInviteTelefonoInput').value = '';
         await loadDashboard();
       } catch (e) {
-        toast(e.message);
+        toast(e.message, 'error');
       }
     }
 
@@ -7344,11 +7462,11 @@ tmux a</pre>
           monto,
           confirmar_directo
         });
-        toast(res.mensaje);
+        toast(res.mensaje, 'success');
         if (document.getElementById('vipCustodiaMontoInput')) document.getElementById('vipCustodiaMontoInput').value = '';
         await loadDashboard();
       } catch (e) {
-        toast(e.message);
+        toast(e.message, 'error');
       }
     }
 
@@ -7369,7 +7487,7 @@ tmux a</pre>
         const res = await apiAdmin(`/admin/peleas/${dashData.peleaActiva.id}/abrir`, 'POST', { anillo: 1 });
         toast(`🟢 Anillo 1: ${res.mensaje}`);
         loadDashboard();
-      } catch (e) { toast(e.message); }
+      } catch (e) { toast(e.message, 'error'); }
     }
 
     async function cerrarApuestasActiva() {
@@ -7378,7 +7496,7 @@ tmux a</pre>
         const res = await apiAdmin(`/admin/peleas/${dashData.peleaActiva.id}/cerrar`, 'POST');
         toast(`🔴 Anillo 1: ${res.mensaje}`);
         loadDashboard();
-      } catch (e) { toast(e.message); }
+      } catch (e) { toast(e.message, 'error'); }
     }
 
     async function abrirApuestasAnillo2() {
@@ -7387,7 +7505,7 @@ tmux a</pre>
         const res = await apiAdmin(`/admin/peleas/${dashData.peleaAnillo2.id}/abrir`, 'POST', { anillo: 2 });
         toast(`🟢 Anillo 2: ${res.mensaje}`);
         loadDashboard();
-      } catch (e) { toast(e.message); }
+      } catch (e) { toast(e.message, 'error'); }
     }
 
     async function cerrarApuestasAnillo2() {
@@ -7396,16 +7514,16 @@ tmux a</pre>
         const res = await apiAdmin(`/admin/peleas/${dashData.peleaAnillo2.id}/cerrar`, 'POST');
         toast(`🔴 Anillo 2: ${res.mensaje}`);
         loadDashboard();
-      } catch (e) { toast(e.message); }
+      } catch (e) { toast(e.message, 'error'); }
     }
 
     async function toggleCintilloPelea(peleaId) {
       if (!peleaId) return toast('No hay pelea seleccionada');
       try {
         const res = await apiAdmin(`/admin/peleas/${peleaId}/cintillo`, 'POST');
-        toast(res.mensaje);
+        toast(res.mensaje, 'success');
         loadDashboard();
-      } catch (e) { toast(e.message); }
+      } catch (e) { toast(e.message, 'error'); }
     }
 
     async function declararGanador(ganador) {
@@ -7421,16 +7539,17 @@ tmux a</pre>
         return;
       }
       try {
+        await confirmOperatorIdentity();
         const res = await apiAdmin(`/admin/peleas/${p.id}/liquidar`, 'POST', { ganador });
-        toast(res.mensaje);
+        toast(res.mensaje, 'success');
         loadDashboard();
-      } catch (e) { toast(e.message); }
+      } catch (e) { toast(e.message, 'error'); }
     }
 
     async function enviarAvisoCambioNavaja(anillo = 1) {
       const p = anillo === 2 ? dashData?.peleaAnillo2 : dashData?.peleaActiva;
       const num = p?.numero_pelea || '--';
-      if (!confirm(`¿Emitir aviso oficial de CAMBIO DE NAVAJA en vivo para la Pelea #${num} (Anillo ${anillo})?`)) {
+      if (!(await confirmAction('Cambio de Navaja', `¿Emitir aviso oficial de CAMBIO DE NAVAJA en vivo para la Pelea #${num} (Anillo ${anillo})?`))) {
         return;
       }
       try {
@@ -7438,7 +7557,7 @@ tmux a</pre>
         const res = await apiAdmin(url, 'POST', { anillo });
         toast(res.mensaje || '🔪 Aviso de Cambio de Navaja transmitido en vivo');
       } catch (e) {
-        toast(e.message);
+        toast(e.message, 'error');
       }
     }
 
@@ -7493,17 +7612,17 @@ tmux a</pre>
     async function subirSiguientePelea(anillo = 1) {
       try {
         const res = await apiAdmin('/admin/peleas/siguiente', 'POST', { anillo });
-        toast(res.mensaje);
+        toast(res.mensaje, 'success');
         loadDashboard();
-      } catch (e) { toast(e.message); }
+      } catch (e) { toast(e.message, 'error'); }
     }
 
     async function subirPeleaEspecifica(id, anillo = 1) {
       try {
         const res = await apiAdmin(`/admin/peleas/${id}/subir-anillo`, 'POST', { anillo });
-        toast(res.mensaje);
+        toast(res.mensaje, 'success');
         loadDashboard();
-      } catch (e) { toast(e.message); }
+      } catch (e) { toast(e.message, 'error'); }
     }
 
     async function cambiarModoAnillos(activo) {
@@ -7524,7 +7643,7 @@ tmux a</pre>
         renderDashboard();
         connectJudgeStream(2);
       } catch (e) {
-        toast(e.message);
+        toast(e.message, 'error');
       }
     }
 
@@ -7545,7 +7664,7 @@ tmux a</pre>
         toast('Pelea agregada a la Hoja de Cotejo');
         document.getElementById('newPeleaNum').value = '';
         loadDashboard();
-      } catch (e) { toast(e.message); }
+      } catch (e) { toast(e.message, 'error'); }
     }
 
     // ════════════════════════════════════════════════════════════════════════
@@ -7946,7 +8065,7 @@ tmux a</pre>
     async function eliminarPeleaDesdeEdicion() {
       const peleaId = document.getElementById('editPeleaId').value;
       const num = document.getElementById('editPeleaNum').value;
-      if (!confirm(`¿Seguro que deseas eliminar la Pelea #${num} de la Hoja de Cotejo?\n\nSi tiene apuestas abiertas o cazadas se reembolsarán automáticamente al 100%.`)) return;
+      if (!(await confirmAction('Eliminar Pelea', `¿Seguro que deseas eliminar la Pelea #${num} de la Hoja de Cotejo?\n\nSi tiene apuestas abiertas o cazadas se reembolsarán automáticamente al 100%.`))) return;
 
       try {
         const res = await apiAdmin(`/admin/peleas/${peleaId}`, 'DELETE');
@@ -7959,7 +8078,7 @@ tmux a</pre>
     }
 
     async function eliminarPeleaDirecta(peleaId, num) {
-      if (!confirm(`¿Seguro que deseas eliminar la Pelea #${num} de la Hoja de Cotejo?\n\nSi tiene apuestas abiertas o cazadas se reembolsarán automáticamente al 100%.`)) return;
+      if (!(await confirmAction('Eliminar Pelea', `¿Seguro que deseas eliminar la Pelea #${num} de la Hoja de Cotejo?\n\nSi tiene apuestas abiertas o cazadas se reembolsarán automáticamente al 100%.`))) return;
 
       try {
         const res = await apiAdmin(`/admin/peleas/${peleaId}`, 'DELETE');
@@ -7984,7 +8103,7 @@ tmux a</pre>
         document.getElementById('newPeleaRojoId').innerHTML = '';
         toast(`Partido "${nombre}" registrado`);
         loadDashboard();
-      } catch (e) { toast(e.message); }
+      } catch (e) { toast(e.message, 'error'); }
     }
 
     async function renombrarPartido(id, actual) {
@@ -7995,7 +8114,7 @@ tmux a</pre>
         document.getElementById('newPeleaRojoId').innerHTML = '';
         toast('Nombre del Partido actualizado');
         loadDashboard();
-      } catch (e) { toast(e.message); }
+      } catch (e) { toast(e.message, 'error'); }
     }
 
     async function toggleComodin(id, es_comodin) {
@@ -8003,7 +8122,7 @@ tmux a</pre>
         await apiAdmin(`/admin/partidos/${id}`, 'PUT', { es_comodin });
         toast(es_comodin ? 'Marcado como 🃏 Comodín' : 'Comodín desactivado');
         loadDashboard();
-      } catch (e) { toast(e.message); }
+      } catch (e) { toast(e.message, 'error'); }
     }
 
     async function toggleRetirado(id, estado) {
@@ -8011,46 +8130,46 @@ tmux a</pre>
         await apiAdmin(`/admin/partidos/${id}`, 'PUT', { estado });
         toast(`Estado del Partido cambiado a ${estado.toUpperCase()}`);
         loadDashboard();
-      } catch (e) { toast(e.message); }
+      } catch (e) { toast(e.message, 'error'); }
     }
 
     async function eliminarPartido(id, nombre) {
-      if (!confirm(`¿Estás seguro de ELIMINAR el Partido "${nombre}" del Derby?\n\nEsta acción quitará el partido de la tabla de posiciones y lo desvinculará de las peleas donde participe.`)) {
+      if (!(await confirmAction('Eliminar Partido', `¿Estás seguro de ELIMINAR el Partido "${nombre}" del Derby?\n\nEsta acción quitará el partido de la tabla de posiciones y lo desvinculará de las peleas donde participe.`))) {
         return;
       }
       try {
         const res = await apiAdmin(`/admin/partidos/${id}`, 'DELETE');
-        toast(res.mensaje || `🗑️ Partido "${nombre}" eliminado del Derby`);
+        toast(res.mensaje || `🗑️ Partido "${nombre}" eliminado del Derby`, 'success');
         loadDashboard();
       } catch (e) {
         if (e.message && e.message.includes('apuestas cazadas activas')) {
-          if (confirm(`${e.message}\n\n¿Deseas FORZAR la eliminación de todos modos?`)) {
+          if (await confirmAction('Forzar eliminación', `${e.message}\n\n¿Deseas FORZAR la eliminación de todos modos?`)) {
             try {
               const res2 = await apiAdmin(`/admin/partidos/${id}?forzar=true`, 'DELETE');
-              toast(res2.mensaje || `🗑️ Partido "${nombre}" eliminado`);
+              toast(res2.mensaje || `🗑️ Partido "${nombre}" eliminado`, 'success');
               loadDashboard();
             } catch (e2) {
-              toast(e2.message || 'No se pudo forzar la eliminación');
+              toast(e2.message || 'No se pudo forzar la eliminación', 'error');
             }
           }
           return;
         }
-        toast(e.message || 'No se pudo eliminar el partido');
+        toast(e.message || 'No se pudo eliminar el partido', 'error');
       }
     }
 
     // ─── CASHIER & DEPOSIT WINDOW ACTIONS ───
     async function cambiarVentanaCaja(accion) {
       if (accion === 'cerrar_transmision_abrir_retiros') {
-        if (!confirm('¿Confirmas CERRAR LA TRANSMISIÓN del evento y HABILITAR LA SOLICITUD DE RETIROS (envío en máx. 24 hrs) para todos los apostadores?')) {
+        if (!(await confirmAction('Cerrar Transmisión y Habilitar Retiros', '¿Confirmas CERRAR LA TRANSMISIÓN del evento y HABILITAR LA SOLICITUD DE RETIROS (envío en máx. 24 hrs) para todos los apostadores?'))) {
           return;
         }
       }
       try {
         const res = await apiAdmin('/admin/evento/ventana-caja', 'POST', { accion });
-        toast(res.mensaje);
+        toast(res.mensaje, 'success');
         loadDashboard();
-      } catch (e) { toast(e.message); }
+      } catch (e) { toast(e.message, 'error'); }
     }
 
     async function fijarHoraLimiteDepositos() {
@@ -8061,9 +8180,9 @@ tmux a</pre>
           accion: 'fijar_hora_limite',
           hora_limite_depositos: iso
         });
-        toast(res.mensaje);
+        toast(res.mensaje, 'success');
         loadDashboard();
-      } catch (e) { toast(e.message); }
+      } catch (e) { toast(e.message, 'error'); }
     }
 
     function seleccionarFolioCaja(folio) {
@@ -8091,11 +8210,11 @@ tmux a</pre>
         const res = await apiAdmin('/admin/usuarios', 'POST', {
           nombre, username: telefono || undefined, telefono, password, saldoInicial
         });
-        toast(res.mensaje);
+        toast(res.mensaje, 'success');
         document.getElementById('fastUserNombre').value = '';
         document.getElementById('fastUserTel').value = '';
         loadDashboard();
-      } catch (e) { toast(e.message); }
+      } catch (e) { toast(e.message, 'error'); }
     }
 
     async function toggleActivoUsuario(id, activo) {
@@ -8114,9 +8233,9 @@ tmux a</pre>
       try {
         await confirmOperatorIdentity();
         const res = await apiAdmin(`/admin/usuarios/${id}/reset-password`, 'POST', { newPassword: pw });
-        toast(res.mensaje);
+        toast(res.mensaje, 'success');
       } catch (e) {
-        toast(e.message);
+        toast(e.message, 'error');
       }
     }
 
@@ -8153,7 +8272,7 @@ tmux a</pre>
         judgeStreams[1].selectedKey = camara;
         connectJudgeStream(1, camara);
         loadDashboard();
-      } catch (e) { toast(e.message); }
+      } catch (e) { toast(e.message, 'error'); }
     }
 
     async function controlarCronometro(anillo, accion, segundos) {
@@ -8166,7 +8285,7 @@ tmux a</pre>
         const res = await apiAdmin(`/admin/peleas/${pelea.id}/cronometro`, 'POST', { accion, segundos });
         toast(`⏱️ Anillo ${anillo}: ${res.mensaje}`);
         loadDashboard();
-      } catch (e) { toast(e.message); }
+      } catch (e) { toast(e.message, 'error'); }
     }
 
     // ─── PASAR A ALTERNO (Cambio de navaja / Levantada) ───
@@ -8230,7 +8349,7 @@ tmux a</pre>
         const res = await apiAdmin(`/admin/peleas/${pelea.id}/cronometro`, 'POST', { accion, segundos });
         toast(`➡️ ${res.mensaje}`);
         loadDashboard();
-      } catch (e) { toast(e.message); }
+      } catch (e) { toast(e.message, 'error'); }
     }
 
     async function togglePrincipalDosCamaras() {
@@ -8246,7 +8365,7 @@ tmux a</pre>
         }
         toast(activo ? '🎥 Principal con 2 cámaras (Rojo / Verde) activado' : '🎥 Principal con 1 cámara');
         renderDashboard();
-      } catch (e) { toast(e.message); }
+      } catch (e) { toast(e.message, 'error'); }
     }
 
     async function moverPeleaActivaAAnillo2() {
@@ -8256,7 +8375,7 @@ tmux a</pre>
         const res = await apiAdmin(`/admin/peleas/${p.id}/mover-anillo`, 'POST', { anillo_ruedo: 2 });
         toast(`⚡ Pelea #${p.numero_pelea} movida al Anillo 2`);
         loadDashboard();
-      } catch (e) { toast(e.message); }
+      } catch (e) { toast(e.message, 'error'); }
     }
 
     async function moverPeleaAnillo2AAnillo1() {
@@ -8266,7 +8385,7 @@ tmux a</pre>
         const res = await apiAdmin(`/admin/peleas/${p.id}/mover-anillo`, 'POST', { anillo_ruedo: 1 });
         toast(`🏛️ Pelea #${p.numero_pelea} pasada al Anillo 1`);
         loadDashboard();
-      } catch (e) { toast(e.message); }
+      } catch (e) { toast(e.message, 'error'); }
     }
 
     async function declararGanadorAnillo2(ganador) {
@@ -8280,34 +8399,87 @@ tmux a</pre>
       const detalle = ganador === 'cancelada' ? 'Se reembolsarán las apuestas sin comisión ni puntos.' : ganador === 'tabla' ? 'Se reembolsarán las apuestas y se sumarán los puntos correspondientes.' : 'Se liquidarán las apuestas y se sumarán los puntos correspondientes.';
       if (!confirm(`¿Confirmas declarar: ${label} en la Pelea #${p.numero_pelea} (Anillo 2)?\n\n${detalle}`)) return;
       try {
+        await confirmOperatorIdentity();
         const res = await apiAdmin(`/admin/peleas/${p.id}/liquidar`, 'POST', { ganador });
-        toast(res.mensaje);
+        toast(res.mensaje, 'success');
         loadDashboard();
-      } catch (e) { toast(e.message); }
+      } catch (e) { toast(e.message, 'error'); }
     }
 
-    async function revertirSentenciaPelea(peleaId, numPelea) {
-      if (!confirm(`⚠️ ATENCIÓN: ¿Seguro que deseas REVERTIR el fallo oficial de la Pelea #${numPelea}?\n\n• Deshace el pago de premios a los ganadores (restituyendo sus saldos a como estaban antes de cobrar)\n• Reintegra el saldo retenido de todos los apostadores\n• Quita los puntos del Derby sumados a los partidos\n• Regresa la pelea a estado CERRADA para que el juez vuelva a dictar el fallo correcto o anularla.`)) return;
-      try {
-        const res = await apiAdmin(`/admin/peleas/${peleaId}/revertir-sentencia`, 'POST');
-        alert(`✅ ${res.mensaje}\n\nLa pelea ahora está CERRADA en el ruedo. Puedes volver a dictar el fallo correcto.`);
-        loadDashboard();
-      } catch (e) {
-        alert(`Error al revertir: ${e.message}`);
-      }
+    let corregirSentenciaPeleaId = null;
+    function abrirModalCorregirSentencia(peleaId, numPelea) {
+      corregirSentenciaPeleaId = peleaId;
+      document.getElementById('corregirSentenciaNumPelea').textContent = numPelea;
+      document.getElementById('corregirSentenciaResultado').value = 'rojo';
+      document.getElementById('corregirSentenciaMotivo').value = '';
+      document.getElementById('corregirSentenciaError').textContent = '';
+      document.getElementById('corregirSentenciaDialog').showModal();
     }
-
-    function revertirSentenciaDesdeModal() {
+    function corregirSentenciaDesdeModal() {
       const peleaId = document.getElementById('editPeleaId').value;
       const num = document.getElementById('editPeleaNum').value;
       cerrarModalEditarPelea();
-      revertirSentenciaPelea(peleaId, num);
+      abrirModalCorregirSentencia(peleaId, num);
+    }
+    async function confirmarCorreccionSentencia() {
+      const peleaId = corregirSentenciaPeleaId;
+      const nuevo_resultado = document.getElementById('corregirSentenciaResultado').value;
+      const motivo = document.getElementById('corregirSentenciaMotivo').value.trim();
+      const error = document.getElementById('corregirSentenciaError');
+      const submit = document.getElementById('corregirSentenciaSubmit');
+      error.textContent = '';
+      if (motivo.length < 10) {
+        error.textContent = 'Describe el motivo de la corrección (mínimo 10 caracteres).';
+        return;
+      }
+      submit.disabled = true;
+      try {
+        await confirmOperatorIdentity();
+        const res = await apiAdmin(`/admin/peleas/${peleaId}/corregir-sentencia`, 'POST', { nuevo_resultado, motivo });
+        document.getElementById('corregirSentenciaDialog').close();
+        toast(res.mensaje, 'success');
+        loadDashboard();
+      } catch (e) {
+        error.textContent = e.message;
+      } finally {
+        submit.disabled = false;
+      }
     }
 
     function receiptAdminUrl(value){const name=String(value||'').split('/').pop();return /^[a-zA-Z0-9_-]{1,160}\.(png|jpg|jpeg|webp)$/.test(name)?'/api/v1/live-betting/admin/cajero/archivo/'+encodeURIComponent(name):'';}
+
+    // Reemplaza confirm() nativo del navegador para acciones críticas/irreversibles, con un
+    // <dialog> estilizado consistente con el resto de la consola. Devuelve true/false.
+    function confirmAction(title, message) {
+      const dialog = document.getElementById('actionConfirmDialog');
+      document.getElementById('actionConfirmTitle').textContent = title;
+      document.getElementById('actionConfirmMessage').textContent = message;
+      const okBtn = document.getElementById('actionConfirmOkBtn');
+      const cancelBtn = document.getElementById('actionConfirmCancelBtn');
+      return new Promise((resolve) => {
+        let decided = false;
+        const finish = (value) => {
+          if (decided) return;
+          decided = true;
+          okBtn.removeEventListener('click', onOk);
+          cancelBtn.removeEventListener('click', onCancel);
+          dialog.removeEventListener('close', onClose);
+          dialog.close();
+          resolve(value);
+        };
+        const onOk = () => finish(true);
+        const onCancel = () => finish(false);
+        const onClose = () => resolve(decided ? undefined : false);
+        okBtn.addEventListener('click', onOk);
+        cancelBtn.addEventListener('click', onCancel);
+        dialog.addEventListener('close', onClose, { once: true });
+        dialog.showModal();
+      });
+    }
+
     let operatorVerifiedUntil=0;
     async function confirmOperatorIdentity(){
-      if(controlOperator?.rol!=='admin')throw Error('Esta operación requiere administración.');
+      if(!['admin','juez','cajero'].includes(controlOperator?.rol))throw Error('Inicia sesión de operador para continuar.');
       if(Date.now()<operatorVerifiedUntil)return;
       const dialog=document.getElementById('operatorReauthDialog'),form=document.getElementById('operatorReauthForm'),password=document.getElementById('operatorReauthPassword'),error=document.getElementById('operatorReauthError'),submit=document.getElementById('operatorReauthSubmit');
       password.value='';error.textContent='';submit.disabled=false;
@@ -8349,7 +8521,7 @@ tmux a</pre>
         });
         toast('Ficha técnica, reglas y configuración guardadas en vivo');
         loadDashboard();
-      } catch (e) { toast(e.message); }
+      } catch (e) { toast(e.message, 'error'); }
     }
 
     function abrirModalCartelQR() {
@@ -8613,10 +8785,10 @@ tmux a</pre>
               closedAny = true;
             }
           });
-          if (typeof cerrarDrawerLateral === 'function') {
+          {
             const drw = document.getElementById('lateralDrawer');
-            if (drw && drw.classList.contains('open')) {
-              cerrarDrawerLateral();
+            if (drw && drw.classList.contains('active')) {
+              closeLateralDrawer();
               closedAny = true;
             }
           }
@@ -8695,6 +8867,129 @@ tmux a</pre>
       connectAdminWs();
     });
   </script>
-<dialog id="operatorReauthDialog" style="position:fixed;inset:0;margin:auto;max-width:94vw;width:430px;background:#142136;color:#edf4ff;border:1px solid #56708a;border-radius:16px;padding:22px"><h3>Confirmar identidad</h3><p style="font-size:13px;margin:10px 0">Confirma tu contraseña de administrador para modificar datos sensibles.</p><form id="operatorReauthForm"><label for="operatorReauthPassword">Contraseña actual</label><input type="password" id="operatorReauthPassword" class="input" required maxlength="128" autocomplete="current-password"><div id="operatorReauthError" role="alert" style="color:#ffb4ac;font-size:13px;margin:10px 0"></div><div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" class="btn outline" onclick="document.getElementById('operatorReauthDialog').close()">Cancelar</button><button type="submit" class="btn green" id="operatorReauthSubmit">Confirmar</button></div></form></dialog>
+<dialog id="operatorReauthDialog" style="position:fixed;inset:0;margin:auto;max-width:94vw;width:430px;background:#142136;color:#edf4ff;border:1px solid #56708a;border-radius:16px;padding:22px"><h3>Confirmar identidad</h3><p style="font-size:13px;margin:10px 0">Confirma tu contraseña actual de operador para continuar con un cambio sensible.</p><form id="operatorReauthForm"><label for="operatorReauthPassword">Contraseña actual</label><input type="password" id="operatorReauthPassword" class="input" required maxlength="128" autocomplete="current-password"><div id="operatorReauthError" role="alert" style="color:#ffb4ac;font-size:13px;margin:10px 0"></div><div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" class="btn outline" onclick="document.getElementById('operatorReauthDialog').close()">Cancelar</button><button type="submit" class="btn green" id="operatorReauthSubmit">Confirmar</button></div></form></dialog>
+
+<dialog id="corregirSentenciaDialog" style="position:fixed;inset:0;margin:auto;max-width:94vw;width:460px;background:#142136;color:#edf4ff;border:1px solid #56708a;border-radius:16px;padding:22px">
+  <h3>⚠️ Corregir Sentencia — Pelea #<span id="corregirSentenciaNumPelea"></span></h3>
+  <p style="font-size:13px;margin:10px 0">Solo funciona mientras no se hayan abierto apuestas de otra pelea del evento. Revierte el pago/reembolso anterior y liquida de inmediato con el resultado correcto.</p>
+  <label for="corregirSentenciaResultado">Resultado correcto</label>
+  <select id="corregirSentenciaResultado" class="input" style="margin-bottom:10px;">
+    <option value="rojo">Ganó Rojo</option>
+    <option value="verde">Ganó Verde</option>
+    <option value="tabla">Tabla (empate)</option>
+    <option value="cancelada">Anular pelea (100% reembolso)</option>
+  </select>
+  <label for="corregirSentenciaMotivo">Motivo de la corrección (mínimo 10 caracteres)</label>
+  <textarea id="corregirSentenciaMotivo" class="input" rows="3" maxlength="500" style="margin-bottom:10px;" placeholder="Ej. El juez marcó el color equivocado por error de captura."></textarea>
+  <div id="corregirSentenciaError" role="alert" style="color:#ffb4ac;font-size:13px;margin:10px 0"></div>
+  <div style="display:flex;gap:10px;justify-content:flex-end">
+    <button type="button" class="btn outline" onclick="document.getElementById('corregirSentenciaDialog').close()">Cancelar</button>
+    <button type="button" class="btn red" id="corregirSentenciaSubmit" onclick="confirmarCorreccionSentencia()">Confirmar Corrección</button>
+  </div>
+</dialog>
+
+<dialog id="actionConfirmDialog" style="position:fixed;inset:0;margin:auto;max-width:94vw;width:440px;background:#142136;color:#edf4ff;border:1px solid #56708a;border-radius:16px;padding:22px">
+  <h3 id="actionConfirmTitle" style="margin:0 0 10px;"></h3>
+  <p id="actionConfirmMessage" style="font-size:13px;margin:0 0 16px;white-space:pre-line;line-height:1.5;"></p>
+  <div style="display:flex;gap:10px;justify-content:flex-end">
+    <button type="button" class="btn outline" id="actionConfirmCancelBtn">Cancelar</button>
+    <button type="button" class="btn red" id="actionConfirmOkBtn">Confirmar</button>
+  </div>
+</dialog>
+<dialog id="privatePreviewDialog" style="margin:auto;width:min(880px,94vw);max-height:92dvh;overflow:auto;padding:24px;background:#191e23;color:#edf0f2;border:1px solid #52616b;border-radius:14px;">
+  <h2 style="font-size:20px">Prueba privada de conexión</h2>
+  <p style="margin:12px 0;color:#bac6ce">Solo tu sesión · Sin anuncios · No inicia el evento · Duración máxima: 15 minutos</p>
+  <p>En Larix del S24 crea una conexión SRT llamada «Prueba privada». Usa únicamente esta dirección y desactiva las demás conexiones antes de transmitir.</p>
+  <label for="privatePreviewUrl" style="margin-top:14px">Dirección temporal para Larix</label>
+  <input id="privatePreviewUrl" readonly class="input" style="width:100%;min-height:44px" value="">
+  <button type="button" class="btn outline" onclick="copyPrivatePreviewUrl()" style="margin:8px 0;min-height:44px">Copiar dirección</button>
+  <p>SRT: Caller · Latencia: 200 ms · Sin contraseña. No uses Anillo 1 ni Anillo 2 para esta prueba.</p>
+  <video id="privatePreviewVideo" autoplay playsinline muted controls style="display:block;width:100%;aspect-ratio:16/9;background:#090d10;margin:16px 0;border-radius:8px"></video>
+  <p id="privatePreviewStatus" role="status" aria-live="polite">Preparando conexión privada…</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
+    <button type="button" class="btn outline" onclick="connectPrivatePreview()" style="min-height:44px">Conectar / Reconectar</button>
+    <button type="button" class="btn gold" onclick="endPrivatePreview()" style="min-height:44px">Terminar prueba</button>
+  </div>
+  <p style="margin-top:14px;color:#bac6ce">Para escuchar, activa el audio del reproductor. Al terminar, detén también la transmisión en Larix. Para emitir públicamente tendrás que seleccionar de nuevo tu conexión habitual.</p>
+</dialog>
+<script>
+let privatePreviewSession = null, privatePreviewWs = null, privatePreviewPc = null, privatePreviewTimer = null, privatePreviewSeq = 0;
+let privatePreviewBusy = false;
+function privatePreviewStatus(text) { document.getElementById('privatePreviewStatus').textContent = text; }
+function disconnectPrivatePreview() {
+  ++privatePreviewSeq;
+  if (privatePreviewWs) { privatePreviewWs.onclose = null; privatePreviewWs.close(); privatePreviewWs = null; }
+  if (privatePreviewPc) { privatePreviewPc.onconnectionstatechange = null; privatePreviewPc.close(); privatePreviewPc = null; }
+  const video = document.getElementById('privatePreviewVideo');
+  if (video.srcObject) video.srcObject.getTracks().forEach(track => track.stop());
+  video.srcObject = null;
+}
+async function openPrivatePreview() {
+  if (privatePreviewBusy || privatePreviewSession) return;
+  privatePreviewBusy = true;
+  try {
+    privatePreviewSession = (await apiAdmin('/admin/private-preview','POST',{})).data;
+    document.getElementById('privatePreviewUrl').value = privatePreviewSession.srtUrl;
+    document.getElementById('privatePreviewDialog').showModal();
+    privatePreviewStatus('Selecciona esta conexión en Larix, inicia la señal y pulsa Conectar.');
+    privatePreviewTimer = setTimeout(() => endPrivatePreview(), Math.max(0, privatePreviewSession.expiresAt - Date.now()));
+  } catch (e) { toast(e.message,'error'); }
+  finally { privatePreviewBusy = false; }
+}
+async function copyPrivatePreviewUrl() {
+  try { await navigator.clipboard.writeText(document.getElementById('privatePreviewUrl').value); privatePreviewStatus('Dirección copiada. Pégala en la conexión privada de Larix.'); }
+  catch (_) { document.getElementById('privatePreviewUrl').select(); privatePreviewStatus('Selecciona y copia la dirección manualmente.'); }
+}
+async function connectPrivatePreview() {
+  if (!privatePreviewSession) return;
+  disconnectPrivatePreview();
+  const seq = privatePreviewSeq;
+  privatePreviewStatus('Conectando a la señal privada…');
+  try {
+    const json = await apiAdmin('/admin/stream-token?key=' + encodeURIComponent(privatePreviewSession.key));
+    if (seq !== privatePreviewSeq) return;
+    const ws = new WebSocket(json.data.wsUrl); privatePreviewWs = ws;
+    ws.onopen = () => { if(seq === privatePreviewSeq) ws.send(JSON.stringify({command:'request_offer'})); };
+    ws.onclose = () => { if(seq === privatePreviewSeq) privatePreviewStatus('Conexión cerrada. Comprueba Larix y pulsa Reconectar.'); };
+    ws.onerror = () => { if(seq === privatePreviewSeq) privatePreviewStatus('No se pudo conectar. Comprueba la red y Larix.'); };
+    ws.onmessage = async event => {
+      if (seq !== privatePreviewSeq) return;
+      try {
+        const msg = JSON.parse(event.data);
+        if (msg.error || msg.code >= 400) { disconnectPrivatePreview(); privatePreviewStatus('Sin señal todavía. Inicia la conexión privada en Larix y pulsa Reconectar.'); return; }
+        if (msg.command !== 'offer' || privatePreviewPc) return;
+        const pc = new RTCPeerConnection({iceServers:msg.ice_servers || [{urls:'stun:stun.l.google.com:19302'}]}); privatePreviewPc = pc;
+        const video = document.getElementById('privatePreviewVideo'), media = new MediaStream(); video.srcObject = media;
+        pc.ontrack = e => { if(seq !== privatePreviewSeq)return; media.addTrack(e.track); video.play().catch(()=>{}); privatePreviewStatus('Señal recibida · Prueba privada · Sin anuncios'); };
+        pc.onicecandidate = e => { if(seq === privatePreviewSeq && e.candidate && ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({command:'candidate',id:msg.id,peer_id:msg.peer_id,candidates:[e.candidate]})); };
+        pc.onconnectionstatechange = () => { if(seq === privatePreviewSeq && ['failed','disconnected'].includes(pc.connectionState))privatePreviewStatus('Señal interrumpida. Comprueba Larix y pulsa Reconectar.'); };
+        await pc.setRemoteDescription(msg.sdp);
+        if(seq !== privatePreviewSeq)return;
+        for(const candidate of msg.candidates || []) { try { await pc.addIceCandidate(candidate); } catch(_){} }
+        const answer = await pc.createAnswer();
+        if(seq !== privatePreviewSeq)return;
+        await pc.setLocalDescription(answer);
+        if(seq === privatePreviewSeq && ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({command:'answer',id:msg.id,peer_id:msg.peer_id,sdp:pc.localDescription}));
+      } catch(e) { if(seq === privatePreviewSeq){disconnectPrivatePreview();privatePreviewStatus('No se pudo reproducir la señal. Pulsa Reconectar.');} }
+    };
+  } catch(e) { if(seq === privatePreviewSeq)privatePreviewStatus(e.message); }
+}
+async function endPrivatePreview() {
+  if(privatePreviewBusy)return;
+  privatePreviewBusy = true;
+  clearTimeout(privatePreviewTimer); disconnectPrivatePreview();
+  try {
+    await apiAdmin('/admin/private-preview','DELETE');
+    privatePreviewSession = null;
+    document.getElementById('privatePreviewUrl').value='';
+    document.getElementById('privatePreviewDialog').close();
+    toast('Prueba terminada. Detén también la señal en Larix.','success');
+  } catch(e) { privatePreviewStatus('Reproducción detenida. No se pudo revocar la sesión: pulsa Terminar prueba de nuevo. Caduca automáticamente en 15 minutos.'); }
+  finally {privatePreviewBusy=false;}
+}
+document.getElementById('privatePreviewDialog').addEventListener('cancel', e=>{e.preventDefault();endPrivatePreview();});
+window.addEventListener('pagehide',()=>{disconnectPrivatePreview();if(privatePreviewSession)fetch(API_BASE+'/admin/private-preview',{method:'DELETE',credentials:'same-origin',keepalive:true}).catch(()=>{});});
+</script>
+
 </body>
 </html>

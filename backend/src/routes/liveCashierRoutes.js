@@ -6,28 +6,29 @@ const {createCashier}=require('../services/liveCashier');
 const {loadStatement,writePdf}=require('../services/walletStatement');
 const {saveReceipt}=require('../services/receiptStore');
 const tickets=require('../services/paymentTickets');
+const cashierLimits=require('../services/cashierLimits');
 module.exports=function install(router, deps){
  const {db,Errors,asyncHandler,authenticateOperator,ensureCashierSchema,hashPassword,verifyPassword,getClientIp,checkRateLimit,getActiveEvent,sendToUser,DEFAULT_EVENT_CODE}=deps;
  const service=createCashier({db,Errors,notify:tickets.recordNotice});
  const cashier=(req,res,next)=>['admin','cajero'].includes(req.lbOperator?.rol)?next():next(Errors.forbidden('Esta operación requiere acceso de administrador o cajero.'));
  router.post('/auth/operator/login',asyncHandler(async(req,res)=>{
   access.assertOrigin(req,Errors);await ensureCashierSchema();
-  const rate=checkRateLimit(getClientIp(req),'login');
+  const rate=checkRateLimit(getClientIp(req),'login_operador');
   const identifier=String(req.body.identificador||'').trim().replace(/^#/,'');const password=String(req.body.password||'');
   if(!identifier||identifier.length>120||!password||password.length>128)throw Errors.badRequest('Ingresa tu usuario o folio y contraseña.');
   const {rows:[user]}=await db.query('SELECT id,folio,username,nombre,rol,activo,password_hash FROM lb_usuarios WHERE LOWER(username)=LOWER($1) OR folio::text=$1 OR telefono=$1 LIMIT 1',[identifier]);
-  if(!user||!verifyPassword(password,user.password_hash)||!user.activo||!['admin','juez','cajero'].includes(user.rol)){rate.loginFails+=1;throw Errors.unauthorized('Acceso de operador incorrecto o suspendido.');}
-  rate.loginFails=0;
+  if(!user||!verifyPassword(password,user.password_hash)||!user.activo||!['admin','juez','cajero'].includes(user.rol)){rate.opLoginFails+=1;throw Errors.unauthorized('Acceso de operador incorrecto o suspendido.');}
+  rate.opLoginFails=0;
   const token=await db.transaction(client=>access.issueSession(client,user.id));access.setCookie(res,token);
   const {password_hash,activo,...operator}=user;res.json({success:true,data:operator});
  }));
  router.post('/auth/operator/setup',asyncHandler(async(req,res)=>{
-  access.assertOrigin(req,Errors);await ensureCashierSchema();const rate=checkRateLimit(getClientIp(req),'login');
+  access.assertOrigin(req,Errors);await ensureCashierSchema();const rate=checkRateLimit(getClientIp(req),'login_operador');
   const {token}=req.body;const name=String(req.body.nombre||'').trim();const username=String(req.body.username||'').trim();const password=String(req.body.password||'');
   if(!/^[a-f0-9]{64}$/.test(String(token||''))||name.length<2||name.length>100||!/^[a-zA-Z0-9._-]{3,40}$/.test(username)||password.length<10||password.length>128)throw Errors.badRequest('Revisa el enlace, nombre, usuario y contraseña (mínimo 10 caracteres).');
   const result=await db.transaction(async client=>{
    const {rows:[invite]}=await client.query('SELECT * FROM lb_operator_invites WHERE token_hash=$1 AND used_at IS NULL AND expires_at>NOW() FOR UPDATE',[access.digest(token)]);
-   if(!invite){rate.loginFails+=1;throw Errors.unauthorized('El enlace de alta ya se utilizó o expiró.');}
+   if(!invite){rate.opLoginFails+=1;throw Errors.unauthorized('El enlace de alta ya se utilizó o expiró.');}
    const {rows:existing}=await client.query('SELECT id FROM lb_usuarios WHERE LOWER(username)=LOWER($1)',[username]);
    if(existing.length)throw Errors.conflict('Ese usuario ya existe. Elige otro.');
    const {rows:[user]}=await client.query(`INSERT INTO lb_usuarios(username,nombre,password_hash,rol,saldo,session_token) VALUES($1,$2,$3,'admin',0,$4) RETURNING id,folio,username,nombre,rol`,[username,name,hashPassword(password),crypto.randomBytes(24).toString('hex')]);
@@ -43,7 +44,7 @@ module.exports=function install(router, deps){
   const {rows:[totals]}=await db.query(`SELECT COUNT(*)::int AS apostadores,COALESCE(SUM(saldo),0) AS disponible,COALESCE(SUM(saldo_retenido),0) AS retenido,COALESCE(SUM(saldo_retiro_pendiente),0) AS retiros FROM lb_usuarios WHERE rol='apostador'`);
   const {rows:pending}=await db.query(`SELECT s.*,u.folio,u.nombre AS usuario_nombre,u.saldo AS usuario_saldo FROM lb_solicitudes_pago s JOIN lb_usuarios u ON u.id=s.usuario_id WHERE s.estado='pendiente' ORDER BY s.created_at,s.id`);
   const {rows:recent}=await db.query(`SELECT t.*,u.folio,u.nombre AS usuario_nombre,op.nombre AS operador_nombre FROM lb_transacciones t JOIN lb_usuarios u ON u.id=t.usuario_id LEFT JOIN lb_usuarios op ON op.id=t.created_by WHERE t.tipo IN ('recarga','ajuste_admin','retiro','deposito_bbva_verificado','retiro_pagado','reembolso_retiro_rechazado') ORDER BY t.id DESC LIMIT 60`);
-  res.json({success:true,data:{evento:{id:event.id,nombre:event.nombre,depositos_abiertos:event.depositos_abiertos,hora_limite_depositos:event.hora_limite_depositos},totales:totals,pendientes:pending,recientes:recent,limites:{abono_cajero_mxn:20000}}});
+  res.json({success:true,data:{evento:{id:event.id,nombre:event.nombre,depositos_abiertos:event.depositos_abiertos,hora_limite_depositos:event.hora_limite_depositos},totales:totals,pendientes:pending,recientes:recent,limites:{abono_cajero_mxn:cashierLimits.maximumCents/100}}});
  }));
  router.get('/admin/cajero/usuarios',authenticateOperator,cashier,asyncHandler(async(req,res)=>{
   const search=String(req.query.buscar||'').trim().slice(0,100);const page=Math.max(1,Math.min(100000,parseInt(req.query.pagina,10)||1));const pattern='%'+search.replace(/[\\%_]/g,'\\$&')+'%';

@@ -12,7 +12,7 @@
  */
 
 const OME_API_BASE = 'http://genesispro-ome:8081/v1';
-const OME_ACCESS_TOKEN = 'genesispro_ome_api_2024';
+const OME_ACCESS_TOKEN = process.env.OME_API_SECRET || process.env.OME_API_TOKEN || 'genesispro_ome_api_2024';
 const VHOST = 'default';
 const APP = 'live';
 

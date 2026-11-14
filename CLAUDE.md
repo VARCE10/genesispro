@@ -19,6 +19,33 @@ Eres **un ingeniero de software senior y arquitecto de sistemas** trabajando com
 
 ---
 
+## 🛑 REGLAS ANTI-REGRESIÓN Y LECCIONES APRENDIDAS (PROHIBICIONES ESTRICTAS)
+
+A raíz de intervenciones previas que causaron fallas en producción, queda terminantemente PROHIBIDO cometer las siguientes acciones:
+
+1. **Visualización de Streaming (Monitor de Juez en `control.html`)**:
+   - **Prohibido encoger el monitor**: NUNCA aplicar alturas forzadas reducidas (`height: 110px`, `160px`, `190px`) a `.judge-monitor-wrap`. El juez de ruedo necesita un área amplia (aspect-ratio 16:9, min-height: 220px+) para vigilar navajas, gallo caído y tiempos de conteo.
+   - **Prohibido invertir orden en móvil**: NUNCA aplicar `order: 1` a `.judge-return-monitor-card` ni mandar el monitor abajo del panel de mandos en pantallas pequeñas. El video DEBE estar siempre en la parte superior.
+   - **Prohibido ocultar badges tácticos**: NUNCA ocultar `#activeStateBadge` ni `#anillo1FightBadge` con `display: none !important`. Los badges informan el estado de la pelea en curso directamente sobre la imagen.
+
+2. **Reproducción WebRTC y Señal en Vivo**:
+   - **Prohibido bloquear el ocultamiento del placeholder**: En `markJudgeVideoLive`, NUNCA abortar con `return` basándose en `videoWidth == 0` o `video.paused`. El placeholder negro DEBE ocultarse de inmediato (`display: 'none'`) en cuanto se reciba el track o se conecte la sesión WebRTC.
+   - **Prohibido listeners que maten la señal por micro-jitter**: NUNCA apagar la señal (`setControlSignal(false)`) ante eventos `waiting`, `stalled` o `emptied`. En conexiones celulares y enlaces de streaming en vivo de baja latencia, esos eventos son fluctuaciones normales de paquetes y no representan caída de la señal.
+
+3. **Aislamiento Estricto de Subdominios (Saldos vs Control)**:
+   - **Saldos es exclusivo de Caja**: `saldos.genesispro.vip` y `caja.genesispro.vip` son dominios dedicados a la consola de Caja y Monederos (`/saldos`).
+   - **Prohibido redirigir a `control.html` desde saldos**: En `acceso.html` y en Nginx, bajo los subdominios de saldos, TODO inicio de sesión o redirección DEBE ir a `/saldos`, sin importar si el usuario tiene rol `juez` o `admin`.
+   - Nginx debe mantener un redirect forzoso (`return 302 /saldos;`) si alguien intenta abrir `/palenque/control` desde el subdominio de saldos.
+
+4. **Resiliencia en Variables de Entorno y Fallbacks**:
+   - **Prohibido eliminar fallbacks funcionales**: Al sanear o mover credenciales a variables de entorno (como `OME_API_SECRET`), SIEMPRE conservar fallbacks seguros: `process.env.OME_API_SECRET || process.env.OME_API_TOKEN || 'genesispro_ome_api_2024'`. Eliminar fallbacks rompe servicios como `Buffer.from(undefined)` arrojando `TypeError` fatales en producción.
+   - Nunca asumir que todas las variables están presentes en `.env` sin validación previa.
+
+5. **Diseño Dark Executive Premium en Caja**:
+   - La interfaz de Caja y Monederos (`caja.html`) sigue el estándar Dark Executive (`#111c2e`, tipografía monoespaciada `JetBrains Mono` en montos y folios, badges con glifo `◈`, y monederos por color temático). Prohibido degradar a formularios genéricos.
+
+---
+
 ## El Proyecto
 
 **GenesisPro** — Sistema integral de gestión genealógica y estadística para criadores profesionales de aves de combate.

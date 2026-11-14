@@ -23,8 +23,9 @@ function sensitiveChanges(input,event){return [...bankFields,...numericFields].f
 function authorize(req,res,next){
  const role=req.lbOperator?.rol;let path=(req.originalUrl||req.path||'').split('?')[0].replace(/^\/api\/v1\/live-betting/,'');
  let roles=['admin'];
- if(/^\/admin\/(session|dashboard|stream-token|realtime-ticket)$/.test(path))roles=['admin','juez','cajero'];
+ if(/^\/admin\/(session|dashboard|stream-token|realtime-ticket|security\/reauth)$/.test(path))roles=['admin','juez','cajero'];
  else if(/^\/admin\/cajero\//.test(path)||/^\/admin\/contabilidad(?:\/|$)/.test(path)||path==='/admin/usuarios'||path==='/admin/evento/ventana-caja')roles=['admin','cajero'];
+ else if(path==='/admin/private-preview')roles=['admin','juez'];
  else if(/^\/admin\/(partidos|cotejo|peleas)(?:\/|$)/.test(path)||path==='/admin/evento/camara-principal')roles=['admin','juez'];
  if(roles.includes(role))return next();
  const e=Object.assign(Error('Tu rol no tiene permiso para esta operación.'),{statusCode:403,code:'FORBIDDEN',isOperational:true});return next(e);

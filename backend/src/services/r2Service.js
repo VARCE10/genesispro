@@ -16,7 +16,7 @@ const R2_S3_ENDPOINT = (process.env.R2_S3_ENDPOINT || `https://${R2_ACCOUNT_ID}.
 
 const OME_API_HOST = process.env.OME_API_HOST || 'genesispro-ome';
 const OME_API_PORT = process.env.OME_API_PORT || '8081';
-const OME_API_TOKEN = process.env.OME_API_TOKEN || 'genesispro_ome_api_2024';
+const OME_API_TOKEN = process.env.OME_API_SECRET || process.env.OME_API_TOKEN || 'genesispro_ome_api_2024';
 const RECORDINGS_DIR = process.env.RECORDINGS_DIR || '/recordings';
 
 // In-memory tracker for fights undergoing ring transfers (peleaId -> currentSegmentIndex)

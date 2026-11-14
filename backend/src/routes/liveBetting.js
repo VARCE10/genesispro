@@ -11,6 +11,7 @@
 
 const express = require('express');
 const router = express.Router();
+const privatePreview = require('../services/privateStreamPreview').createStore();
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -738,7 +739,7 @@ async function authenticateOperator(req, res, next) {
 
 // ─── Anti-Bot & Anti-Piracy Security Helpers ───
 const CHALLENGE_SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString('hex');
-const ipRateLimits = new Map(); // ip -> { regCount, regResetAt, loginFails, loginResetAt }
+const ipRateLimits = new Map(); // ip -> { regCount, regResetAt, loginFails, loginResetAt, opLoginFails, opLoginResetAt }
 
 function getClientIp(req) {return clientIp.address(req);}
 
@@ -746,19 +747,46 @@ function checkRateLimit(ip, kind) {
   const now = Date.now();
   let rec = ipRateLimits.get(ip);
   if (!rec) {
-    rec = { regCount: 0, regResetAt: now + 30 * 60 * 1000, loginFails: 0, loginResetAt: now + 10 * 60 * 1000 };
+    rec = { regCount: 0, regResetAt: now + 30 * 60 * 1000, loginFails: 0, loginResetAt: now + 10 * 60 * 1000, opLoginFails: 0, opLoginResetAt: now + 15 * 60 * 1000 };
     ipRateLimits.set(ip, rec);
   }
   if (now > rec.regResetAt) { rec.regCount = 0; rec.regResetAt = now + 30 * 60 * 1000; }
   if (now > rec.loginResetAt) { rec.loginFails = 0; rec.loginResetAt = now + 10 * 60 * 1000; }
+  if (now > rec.opLoginResetAt) { rec.opLoginFails = 0; rec.opLoginResetAt = now + 15 * 60 * 1000; }
 
   if (kind === 'register' && rec.regCount >= 6) {
     throw Errors.badRequest('Demasiados registros desde esta conexión. Espera unos minutos o contacta a Caja.');
   }
+  // 'login' = apostadores (umbral más alto, mayor volumen, menor privilegio).
   if (kind === 'login' && rec.loginFails >= 10) {
     throw Errors.badRequest('Demasiados intentos fallidos. Espera 10 minutos por seguridad anti-bots.');
   }
+  // 'login_operador' = operadores (admin/juez/cajero) y reauth — contador independiente del de
+  // apostadores para que, en la red compartida de un palenque, fallos de un apostador no agoten
+  // el cupo del operador. Umbral más bajo porque protege rutas de mayor privilegio sobre dinero.
+  if (kind === 'login_operador' && rec.opLoginFails >= 5) {
+    logger.warn(`[RateLimit] IP ${ip} bloqueada en login_operador tras ${rec.opLoginFails} fallos`);
+    throw Errors.badRequest('Demasiados intentos fallidos de operador. Espera 15 minutos por seguridad.');
+  }
   return rec;
+}
+
+// Rate limit de apuestas por usuario (no por IP: varios apostadores comparten red en el
+// palenque). Umbral generoso — protege contra scripts/bots automatizados, no contra el
+// apostador humano apostando rápido en vivo.
+const userOrderRateLimits = new Map(); // `${userId}:${kind}` -> { count, resetAt }
+function checkOrderRateLimit(userId, kind = 'crear') {
+  const key = `${userId}:${kind}`;
+  const now = Date.now();
+  let rec = userOrderRateLimits.get(key);
+  if (!rec || now > rec.resetAt) {
+    rec = { count: 0, resetAt: now + 60 * 1000 };
+    userOrderRateLimits.set(key, rec);
+  }
+  rec.count += 1;
+  if (rec.count > 30) {
+    throw Errors.badRequest('Demasiadas apuestas en poco tiempo. Espera un momento.');
+  }
 }
 
 function signHmac(payloadStr) {
@@ -1539,6 +1567,7 @@ router.get('/stream-token', authenticateBettor, asyncHandler(async (req, res) =>
 
   const rawKey = String(req.query.key || evento?.stream_key || 'anillo1');
   const cleanKey = await resolveActiveStreamKey(rawKey);
+  if (privatePreview.isPrivate(cleanKey)) throw Errors.forbidden('Cámara privada.');
 
   // Generate 1-time cryptographic nonce (valid for 25 seconds, consumed on WebSocket upgrade)
   const nonce = crypto.randomBytes(24).toString('base64url');
@@ -1629,6 +1658,7 @@ router.get('/internal/verify-stream', asyncHandler(async (req, res) => {
 
   const camera=origUri.slice(0,qIndex).match(/\/(?:ws|stream)\/live\/([a-zA-Z0-9_-]{1,64})$/)?.[1];
   if(camera!==entry.cleanKey||!await realtimeAccess.validate(db,entry.authRecord))return res.status(403).end();
+  if (privatePreview.isPrivate(camera) && !privatePreview.allowed(camera, entry.authRecord)) return res.status(403).end();
   return res.status(200).end();
 }));
 
@@ -1787,6 +1817,7 @@ router.get('/me', authenticateBettor, asyncHandler(async (req, res) => {
 router.post('/ordenes', authenticateBettor, asyncHandler(async (req, res) => {
   const { peleaId, color, modalidad, monto } = req.body;
   const userId = req.lbUser.id;
+  checkOrderRateLimit(userId);
 
   if (!['rojo', 'verde'].includes(color)) {
     throw Errors.badRequest('Color inválido. Elige rojo o verde.');
@@ -2022,6 +2053,7 @@ router.post('/ordenes', authenticateBettor, asyncHandler(async (req, res) => {
 router.post('/ordenes/:id/cancelar', authenticateBettor, asyncHandler(async (req, res) => {
   const ordenId = parseInt(req.params.id, 10);
   const userId = req.lbUser.id;
+  checkOrderRateLimit(userId, 'cancelar');
 
   const result = await db.transaction(async (client) => {
     const { rows: [orden] } = await client.query(
@@ -2217,11 +2249,22 @@ router.post('/cajero/solicitar', authenticateBettor, asyncHandler(async (req, re
 
 router.use('/admin',authenticateOperator,securityControls.authorize);
 
+// Private connection check: no event mutations, broadcasts, deposits or announcements.
+router.post('/admin/private-preview', authenticateOperator, asyncHandler(async (req, res) => {
+  const data = privatePreview.create({id:req.lbOperator.id,auth:req.lbAuthentication});
+  res.json({success:true,data});
+}));
+router.delete('/admin/private-preview', authenticateOperator, asyncHandler(async (req, res) => {
+  privatePreview.stop({id:req.lbOperator.id,auth:req.lbAuthentication});
+  res.json({success:true});
+}));
+
 // GET /api/v1/live-betting/admin/stream-token — WebRTC stream nonce for Judge Program Return Monitor
 router.get('/admin/stream-token', authenticateOperator, asyncHandler(async (req, res) => {
   const evento = await getActiveEvent();
   const rawKey = String(req.query.key || evento?.stream_key || 'anillo1');
   const cleanKey = await resolveActiveStreamKey(rawKey);
+  if (privatePreview.isPrivate(cleanKey) && !privatePreview.allowed(cleanKey, {id:req.lbOperator.id,auth:req.lbAuthentication})) throw Errors.forbidden('Prueba privada no disponible para esta sesión.');
   const nonce = crypto.randomBytes(24).toString('base64url');
   streamNonceStore.set(nonce, {
     userId: req.lbOperator.id,
@@ -2245,13 +2288,13 @@ async function getActiveOmeStreams() {
   try {
     const res = await fetch('http://genesispro-ome:8081/v1/vhosts/default/apps/live/streams', {
       headers: {
-        'Authorization': 'Basic ' + Buffer.from('genesispro_ome_api_2024').toString('base64')
+        'Authorization': 'Basic ' + Buffer.from(process.env.OME_API_SECRET).toString('base64')
       },
       signal: AbortSignal.timeout(1200)
     });
     if (!res.ok) return [];
     const json = await res.json();
-    return Array.isArray(json.response) ? json.response : [];
+    return Array.isArray(json.response) ? json.response.filter(key => !privatePreview.isPrivate(typeof key === 'string' ? key : key.name)) : [];
   } catch (_) {
     return [];
   }
@@ -3057,6 +3100,11 @@ router.delete('/admin/eventos/:id', authenticateOperator, asyncHandler(async (re
   const eventoId = parseInt(req.params.id, 10);
   const { rows: [evt] } = await db.query('SELECT * FROM lb_eventos WHERE id = $1', [eventoId]);
   if (!evt) throw Errors.notFound('Evento no encontrado');
+
+  // Acción permanente e irreversible: exige reautenticación reciente del operador, igual que
+  // los cambios bancarios — no solo un confirm() en el frontend.
+  await securityControls.requireRecent(db, req, Errors);
+  await securityControls.record(db, req.lbOperator, 'event_deleted', eventoId, { nombre: evt.nombre, codigo: evt.codigo });
 
   // Safety 1: Cannot delete while in progress
   if (evt.estado === 'en_curso') {
@@ -4234,6 +4282,11 @@ router.post('/admin/peleas/:id/abrir', authenticateOperator, asyncHandler(async 
       throw Errors.badRequest('No se pueden abrir apuestas en una pelea que ya inició combate.');
     }
 
+    // Mismo lock de fila de evento que usa /corregir-sentencia, para que abrir apuestas de
+    // cualquier pelea del evento se serialice correctamente contra una corrección de sentencia
+    // en curso de otra pelea del mismo evento.
+    await client.query(`SELECT id FROM lb_eventos WHERE id = $1 FOR UPDATE`, [target.evento_id]);
+
     const targetRing = req.body?.anillo
       ? (Number(req.body.anillo) === 2 ? 2 : 1)
       : (Number(target.anillo_ruedo) === 2 ? 2 : 1);
@@ -4460,190 +4513,185 @@ router.post('/admin/aviso-ronda', authenticateOperator, asyncHandler(async (req,
   });
 }));
 
-// POST /api/v1/live-betting/admin/peleas/:id/liquidar — 🏆 DECLARAR GANADOR & PAGAR FORMA A
-router.post('/admin/peleas/:id/liquidar', authenticateOperator, asyncHandler(async (req, res) => {
-  const peleaId = parseInt(req.params.id, 10);
-  const { ganador } = req.body; // 'rojo' | 'verde' | 'tabla' | 'cancelada'
+// Lógica compartida de liquidación: paga ganadores / reembolsa tabla-cancelada, marca cazadas y
+// órdenes, finaliza la pelea, recalcula la tabla de posiciones y libera los punteros de anillo.
+// La usan tanto /liquidar (primera sentencia) como /corregir-sentencia (re-liquidación tras
+// revertir una sentencia equivocada) — debe ejecutarse dentro de la MISMA transacción que el
+// lock/validación previos del caller.
+async function liquidarPeleaConResultado(client, pelea, resultado, operatorId, opts = {}) {
+  const peleaId = pelea.id;
+  const { rows: [evento] } = await client.query(`SELECT * FROM lb_eventos WHERE id = $1`, [pelea.evento_id]);
+  const comisionPct = Number(evento.comision_pct || 10.0);
 
-  if (!['rojo', 'verde', 'tabla', 'cancelada'].includes(ganador)) {
-    throw Errors.badRequest('Resultado inválido. Elige rojo, verde, tabla o cancelada.');
-  }
+  // 1. First refund any remaining unmatched orders if fight wasn't closed yet
+  const devoluciones = await devolverNoCazadasDePelea(client, peleaId, pelea.numero_pelea);
 
-  const result = await db.transaction(async (client) => {
-    const { rows: [pelea] } = await client.query(`SELECT * FROM lb_peleas WHERE id = $1 FOR UPDATE`, [peleaId]);
-    if (!pelea) throw Errors.notFound('Pelea');
-    if (pelea.estado === 'finalizada') {
-      throw Errors.badRequest('Esta pelea ya fue liquidada anteriormente.');
-    }
+  // 2. Fetch all active matched bets (lb_cazadas) for this fight
+  const { rows: cazadasActivas } = await client.query(
+    `SELECT * FROM lb_cazadas WHERE pelea_id = $1 AND estado = 'activa' FOR UPDATE`,
+    [peleaId]
+  );
 
-    const { rows: [evento] } = await client.query(`SELECT * FROM lb_eventos WHERE id = $1`, [pelea.evento_id]);
-    const comisionPct = Number(evento.comision_pct || 10.0);
+  let totalPagadoGanadores = 0;
+  let totalComisionCasa = 0;
+  const usuariosLiquidados = new Set(devoluciones.usuariosReembolsados);
 
-    // 1. First refund any remaining unmatched orders if fight wasn't closed yet
-    const devoluciones = await devolverNoCazadasDePelea(client, peleaId, pelea.numero_pelea);
+  for (const caz of cazadasActivas) {
+    const montoRojo = Number(caz.monto_rojo);
+    const montoVerde = Number(caz.monto_verde);
+    usuariosLiquidados.add(caz.usuario_rojo_id);
+    usuariosLiquidados.add(caz.usuario_verde_id);
 
-    // 2. Fetch all active matched bets (lb_cazadas) for this fight
-    const { rows: cazadasActivas } = await client.query(
-      `SELECT * FROM lb_cazadas WHERE pelea_id = $1 AND estado = 'activa' FOR UPDATE`,
-      [peleaId]
+    // Release saldo_retenido for both Rojo and Verde users
+    await client.query(
+      `UPDATE lb_usuarios SET saldo_retenido = GREATEST(0, saldo_retenido - $1) WHERE id = $2`,
+      [montoRojo, caz.usuario_rojo_id]
+    );
+    await client.query(
+      `UPDATE lb_usuarios SET saldo_retenido = GREATEST(0, saldo_retenido - $1) WHERE id = $2`,
+      [montoVerde, caz.usuario_verde_id]
     );
 
-    let totalPagadoGanadores = 0;
-    let totalComisionCasa = 0;
-    const usuariosLiquidados = new Set(devoluciones.usuariosReembolsados);
+    if (resultado === 'rojo' || resultado === 'verde') {
+      const ganaRojo = resultado === 'rojo';
+      const ganadorUserId = ganaRojo ? caz.usuario_rojo_id : caz.usuario_verde_id;
+      const stakeGanador = ganaRojo ? montoRojo : montoVerde;
+      const gananciaBruta = ganaRojo ? montoVerde : montoRojo; // Rival's stake
 
-    for (const caz of cazadasActivas) {
-      const montoRojo = Number(caz.monto_rojo);
-      const montoVerde = Number(caz.monto_verde);
-      usuariosLiquidados.add(caz.usuario_rojo_id);
-      usuariosLiquidados.add(caz.usuario_verde_id);
+      // FORMA A: 10% brokerage ONLY on net winnings (rival's stake)
+      const comisionCasa = round2(gananciaBruta * (comisionPct / 100));
+      const gananciaNeta = round2(gananciaBruta - comisionCasa);
+      const pagoTotal = round2(stakeGanador + gananciaNeta);
+      const pagoBruto = round2(stakeGanador + gananciaBruta);
 
-      // Release saldo_retenido for both Rojo and Verde users
-      await client.query(
-        `UPDATE lb_usuarios SET saldo_retenido = GREATEST(0, saldo_retenido - $1) WHERE id = $2`,
-        [montoRojo, caz.usuario_rojo_id]
+      const { rows: [uGanador] } = await client.query(
+        `SELECT saldo FROM lb_usuarios WHERE id = $1 FOR UPDATE`,
+        [ganadorUserId]
       );
+      const saldoAnt = Number(uGanador.saldo);
+      const saldoNuevo = round2(saldoAnt + pagoTotal);
+
       await client.query(
-        `UPDATE lb_usuarios SET saldo_retenido = GREATEST(0, saldo_retenido - $1) WHERE id = $2`,
-        [montoVerde, caz.usuario_verde_id]
+        `UPDATE lb_usuarios SET saldo = $1 WHERE id = $2`,
+        [saldoNuevo, ganadorUserId]
       );
 
-      if (ganador === 'rojo' || ganador === 'verde') {
-        const ganaRojo = ganador === 'rojo';
-        const ganadorUserId = ganaRojo ? caz.usuario_rojo_id : caz.usuario_verde_id;
-        const stakeGanador = ganaRojo ? montoRojo : montoVerde;
-        const gananciaBruta = ganaRojo ? montoVerde : montoRojo; // Rival's stake
+      await client.query(
+        `UPDATE lb_cazadas
+         SET estado = $1,
+             ganador_usuario_id = $2,
+             pago_bruto = $3,
+             comision_casa = $4,
+             pago_neto_ganador = $5,
+             ganancia_neta_ganador = $6,
+             settled_at = NOW()
+         WHERE id = $7`,
+        [
+          ganaRojo ? 'gana_rojo' : 'gana_verde',
+          ganadorUserId,
+          pagoBruto,
+          comisionCasa,
+          pagoTotal,
+          gananciaNeta,
+          caz.id
+        ]
+      );
 
-        // FORMA A: 10% brokerage ONLY on net winnings (rival's stake)
-        const comisionCasa = round2(gananciaBruta * (comisionPct / 100));
-        const gananciaNeta = round2(gananciaBruta - comisionCasa);
-        const pagoTotal = round2(stakeGanador + gananciaNeta);
-        const pagoBruto = round2(stakeGanador + gananciaBruta);
+      await client.query(
+        `INSERT INTO lb_transacciones (usuario_id, tipo, monto, saldo_anterior, saldo_nuevo, referencia, pelea_id, created_by)
+         VALUES ($1, 'pago_ganancia', $2, $3, $4, $5, $6, $7)`,
+        [
+          ganadorUserId,
+          pagoTotal,
+          saldoAnt,
+          saldoNuevo,
+          `Premio Pelea #${pelea.numero_pelea} — GANÓ ${resultado.toUpperCase()} (Apuesta $${stakeGanador.toLocaleString('es-MX')} + Ganancia Neta $${gananciaNeta.toLocaleString('es-MX')})`,
+          peleaId,
+          operatorId
+        ]
+      );
 
-        const { rows: [uGanador] } = await client.query(
+      totalPagadoGanadores = round2(totalPagadoGanadores + pagoTotal);
+      totalComisionCasa = round2(totalComisionCasa + comisionCasa);
+    } else {
+      // TABLA or CANCELADA: 100% refund to both sides, $0 commission
+      for (const side of [
+        { uid: caz.usuario_rojo_id, monto: montoRojo, color: 'ROJO' },
+        { uid: caz.usuario_verde_id, monto: montoVerde, color: 'VERDE' }
+      ]) {
+        const { rows: [uSide] } = await client.query(
           `SELECT saldo FROM lb_usuarios WHERE id = $1 FOR UPDATE`,
-          [ganadorUserId]
+          [side.uid]
         );
-        const saldoAnt = Number(uGanador.saldo);
-        const saldoNuevo = round2(saldoAnt + pagoTotal);
+        const sAnt = Number(uSide.saldo);
+        const sNuevo = round2(sAnt + side.monto);
 
-        await client.query(
-          `UPDATE lb_usuarios SET saldo = $1 WHERE id = $2`,
-          [saldoNuevo, ganadorUserId]
-        );
-
-        await client.query(
-          `UPDATE lb_cazadas
-           SET estado = $1,
-               ganador_usuario_id = $2,
-               pago_bruto = $3,
-               comision_casa = $4,
-               pago_neto_ganador = $5,
-               ganancia_neta_ganador = $6,
-               settled_at = NOW()
-           WHERE id = $7`,
-          [
-            ganaRojo ? 'gana_rojo' : 'gana_verde',
-            ganadorUserId,
-            pagoBruto,
-            comisionCasa,
-            pagoTotal,
-            gananciaNeta,
-            caz.id
-          ]
-        );
-
+        await client.query(`UPDATE lb_usuarios SET saldo = $1 WHERE id = $2`, [sNuevo, side.uid]);
         await client.query(
           `INSERT INTO lb_transacciones (usuario_id, tipo, monto, saldo_anterior, saldo_nuevo, referencia, pelea_id, created_by)
-           VALUES ($1, 'pago_ganancia', $2, $3, $4, $5, $6, $7)`,
+           VALUES ($1, 'reembolso_tabla', $2, $3, $4, $5, $6, $7)`,
           [
-            ganadorUserId,
-            pagoTotal,
-            saldoAnt,
-            saldoNuevo,
-            `Premio Pelea #${pelea.numero_pelea} — GANÓ ${ganador.toUpperCase()} (Apuesta $${stakeGanador.toLocaleString('es-MX')} + Ganancia Neta $${gananciaNeta.toLocaleString('es-MX')})`,
+            side.uid,
+            side.monto,
+            sAnt,
+            sNuevo,
+            `Devolución 100% por Pelea ${resultado.toUpperCase()} — Pelea #${pelea.numero_pelea} (${side.color})`,
             peleaId,
-            req.lbOperator?.id || null
+            operatorId
           ]
         );
-
-        totalPagadoGanadores = round2(totalPagadoGanadores + pagoTotal);
-        totalComisionCasa = round2(totalComisionCasa + comisionCasa);
-      } else {
-        // TABLA or CANCELADA: 100% refund to both sides, $0 commission
-        for (const side of [
-          { uid: caz.usuario_rojo_id, monto: montoRojo, color: 'ROJO' },
-          { uid: caz.usuario_verde_id, monto: montoVerde, color: 'VERDE' }
-        ]) {
-          const { rows: [uSide] } = await client.query(
-            `SELECT saldo FROM lb_usuarios WHERE id = $1 FOR UPDATE`,
-            [side.uid]
-          );
-          const sAnt = Number(uSide.saldo);
-          const sNuevo = round2(sAnt + side.monto);
-
-          await client.query(`UPDATE lb_usuarios SET saldo = $1 WHERE id = $2`, [sNuevo, side.uid]);
-          await client.query(
-            `INSERT INTO lb_transacciones (usuario_id, tipo, monto, saldo_anterior, saldo_nuevo, referencia, pelea_id, created_by)
-             VALUES ($1, 'reembolso_tabla', $2, $3, $4, $5, $6, $7)`,
-            [
-              side.uid,
-              side.monto,
-              sAnt,
-              sNuevo,
-              `Devolución 100% por Pelea ${ganador.toUpperCase()} — Pelea #${pelea.numero_pelea} (${side.color})`,
-              peleaId,
-              req.lbOperator?.id || null
-            ]
-          );
-        }
-
-        await client.query(
-          `UPDATE lb_cazadas
-           SET estado = $1,
-               pago_bruto = $2,
-               comision_casa = 0.00,
-               pago_neto_ganador = 0.00,
-               ganancia_neta_ganador = 0.00,
-               settled_at = NOW()
-           WHERE id = $3`,
-          [ganador, round2(montoRojo + montoVerde), caz.id]
-        );
       }
+
+      await client.query(
+        `UPDATE lb_cazadas
+         SET estado = $1,
+             pago_bruto = $2,
+             comision_casa = 0.00,
+             pago_neto_ganador = 0.00,
+             ganancia_neta_ganador = 0.00,
+             settled_at = NOW()
+         WHERE id = $3`,
+        [resultado, round2(montoRojo + montoVerde), caz.id]
+      );
     }
+  }
 
-    // Mark matched orders as 'liquidada'
-    await client.query(
-      `UPDATE lb_ordenes SET estado = 'liquidada' WHERE pelea_id = $1 AND monto_cazado > 0`,
-      [peleaId]
-    );
+  // Mark matched orders as 'liquidada'
+  await client.query(
+    `UPDATE lb_ordenes SET estado = 'liquidada' WHERE pelea_id = $1 AND monto_cazado > 0`,
+    [peleaId]
+  );
 
-    // Calculate final elapsed time for cronometro if running
-    let finalSegundos = pelea.tiempo_segundos || 0;
-    if (pelea.cronometro_estado === 'corriendo' && pelea.cronometro_iniciado_at) {
-      finalSegundos += Math.max(0, Math.floor((Date.now() - new Date(pelea.cronometro_iniciado_at).getTime()) / 1000));
-    }
+  // Calculate final elapsed time for cronometro if running
+  let finalSegundos = pelea.tiempo_segundos || 0;
+  if (pelea.cronometro_estado === 'corriendo' && pelea.cronometro_iniciado_at) {
+    finalSegundos += Math.max(0, Math.floor((Date.now() - new Date(pelea.cronometro_iniciado_at).getTime()) / 1000));
+  }
 
-    // Update fight status
-    const { rows: [peleaFinalizada] } = await client.query(
-      `UPDATE lb_peleas
-       SET estado = 'finalizada',
-           ganador = $1,
-           mostrar_cintillo = false,
-           cerrada_at = COALESCE(cerrada_at, NOW()),
-           finalizada_at = NOW(),
-           cronometro_estado = 'pausado',
-           tiempo_segundos = $3,
-           cronometro_iniciado_at = NULL
-       WHERE id = $2
-       RETURNING *`,
-      [ganador, peleaId, finalSegundos]
-    );
+  // Update fight status
+  await client.query(
+    `UPDATE lb_peleas
+     SET estado = 'finalizada',
+         ganador = $1,
+         mostrar_cintillo = false,
+         cerrada_at = COALESCE(cerrada_at, NOW()),
+         finalizada_at = NOW(),
+         cronometro_estado = 'pausado',
+         tiempo_segundos = $3,
+         cronometro_iniciado_at = NULL
+     WHERE id = $2
+     RETURNING *`,
+    [resultado, peleaId, finalSegundos]
+  );
 
-    // Recalculate Derby Standings (2-1-0 points)
-    await recalcularTablaPosiciones(client, pelea.evento_id);
+  // Recalculate Derby Standings (2-1-0 points)
+  await recalcularTablaPosiciones(client, pelea.evento_id);
 
-    // Bettors with matched bets on this fight reset any prorroga / inactivity lock
+  // Bettors with matched bets on this fight reset any prorroga / inactivity lock, and inactive
+  // bettors who did not bet decrement their grace period. Esto solo debe ocurrir UNA vez por
+  // pelea (ya corrió en la liquidación original) — al reliquidar desde /corregir-sentencia se
+  // omite con opts.skipProrroga para no penalizar dos veces la misma pelea.
+  if (!opts.skipProrroga) {
     await client.query(
       `UPDATE lb_usuarios
        SET prorroga_peleas_restantes = 0,
@@ -4670,35 +4718,64 @@ router.post('/admin/peleas/:id/liquidar', authenticateOperator, asyncHandler(asy
          )`,
       [peleaId, pelea.evento_id]
     );
+  }
 
-    // Clear from active ring pointers
-    await client.query(
-      `UPDATE lb_eventos
-       SET pelea_anillo1_id = CASE WHEN pelea_anillo1_id = $1 THEN NULL ELSE pelea_anillo1_id END,
-           pelea_anillo2_id = CASE WHEN pelea_anillo2_id = $1 THEN NULL ELSE pelea_anillo2_id END
-       WHERE id = $2`,
-      [peleaId, pelea.evento_id]
-    );
+  // Clear from active ring pointers
+  await client.query(
+    `UPDATE lb_eventos
+     SET pelea_anillo1_id = CASE WHEN pelea_anillo1_id = $1 THEN NULL ELSE pelea_anillo1_id END,
+         pelea_anillo2_id = CASE WHEN pelea_anillo2_id = $1 THEN NULL ELSE pelea_anillo2_id END
+     WHERE id = $2`,
+    [peleaId, pelea.evento_id]
+  );
 
-    // Fetch updated points of winning Partido
-    const { rows: [peleaConPuntos] } = await client.query(
-      `SELECT p.*,
-              pr.puntos AS rojo_puntos, pr.es_comodin AS rojo_es_comodin,
-              pv.puntos AS verde_puntos, pv.es_comodin AS verde_es_comodin
-       FROM lb_peleas p
-       LEFT JOIN lb_partidos pr ON pr.id = p.partido_rojo_id
-       LEFT JOIN lb_partidos pv ON pv.id = p.partido_verde_id
-       WHERE p.id = $1`,
-      [peleaId]
-    );
+  // Fetch updated points of winning Partido
+  const { rows: [peleaConPuntos] } = await client.query(
+    `SELECT p.*,
+            pr.puntos AS rojo_puntos, pr.es_comodin AS rojo_es_comodin,
+            pv.puntos AS verde_puntos, pv.es_comodin AS verde_es_comodin
+     FROM lb_peleas p
+     LEFT JOIN lb_partidos pr ON pr.id = p.partido_rojo_id
+     LEFT JOIN lb_partidos pv ON pv.id = p.partido_verde_id
+     WHERE p.id = $1`,
+    [peleaId]
+  );
 
-    return {
-      pelea: peleaConPuntos,
-      totalPagadoGanadores,
-      totalComisionCasa,
-      cazadasLiquidadas: cazadasActivas.length,
-      usuariosLiquidados: Array.from(usuariosLiquidados),
-    };
+  return {
+    pelea: peleaConPuntos,
+    totalPagadoGanadores,
+    totalComisionCasa,
+    cazadasLiquidadas: cazadasActivas.length,
+    usuariosLiquidados: Array.from(usuariosLiquidados),
+  };
+}
+
+// POST /api/v1/live-betting/admin/peleas/:id/liquidar — 🏆 DECLARAR GANADOR & PAGAR FORMA A
+router.post('/admin/peleas/:id/liquidar', authenticateOperator, asyncHandler(async (req, res) => {
+  const peleaId = parseInt(req.params.id, 10);
+  const { ganador } = req.body; // 'rojo' | 'verde' | 'tabla' | 'cancelada'
+
+  if (!['rojo', 'verde', 'tabla', 'cancelada'].includes(ganador)) {
+    throw Errors.badRequest('Resultado inválido. Elige rojo, verde, tabla o cancelada.');
+  }
+
+  const result = await db.transaction(async (client) => {
+    const { rows: [pelea] } = await client.query(`SELECT * FROM lb_peleas WHERE id = $1 FOR UPDATE`, [peleaId]);
+    if (!pelea) throw Errors.notFound('Pelea');
+    if (pelea.estado === 'finalizada') {
+      throw Errors.badRequest('Esta pelea ya fue liquidada anteriormente.');
+    }
+
+    await securityControls.requireRecent(client, req, Errors);
+
+    const liquidacion = await liquidarPeleaConResultado(client, pelea, ganador, req.lbOperator?.id || null);
+
+    await securityControls.record(client, req.lbOperator, 'fight_settled', peleaId, {
+      resultado: ganador,
+      numero_pelea: pelea.numero_pelea
+    });
+
+    return liquidacion;
   });
 
   // Build winner announcement metadata for the bettors' banner
@@ -4761,31 +4838,64 @@ router.post('/admin/peleas/:id/liquidar', authenticateOperator, asyncHandler(asy
   });
 }));
 
-// POST /api/v1/live-betting/admin/peleas/:id/revertir-sentencia — Revert a settled fight due to dispute/review
-router.post('/admin/peleas/:id/revertir-sentencia', authenticateOperator, asyncHandler(async (req, res) => {
+// POST /api/v1/live-betting/admin/peleas/:id/corregir-sentencia — Corrige una sentencia ya
+// dictada (reversión + re-liquidación atómica), SOLO mientras no se hayan abierto apuestas de
+// otra pelea del mismo evento. Pasado ese punto, el fallo del juez es irrevocable en el sistema.
+router.post('/admin/peleas/:id/corregir-sentencia', authenticateOperator, asyncHandler(async (req, res) => {
   const peleaId = parseInt(req.params.id, 10);
-  const evento = await getActiveEvent();
+  const nuevoResultado = req.body.nuevo_resultado;
+  const motivo = String(req.body.motivo || '').trim();
+
+  if (!['rojo', 'verde', 'tabla', 'cancelada'].includes(nuevoResultado)) {
+    throw Errors.badRequest('Resultado inválido. Elige rojo, verde, tabla o cancelada.');
+  }
+  if (motivo.length < 10) {
+    throw Errors.badRequest('Describe el motivo de la corrección (mínimo 10 caracteres).');
+  }
 
   const result = await db.transaction(async (client) => {
     const { rows: [pelea] } = await client.query(`SELECT * FROM lb_peleas WHERE id = $1 FOR UPDATE`, [peleaId]);
     if (!pelea) throw Errors.notFound('Pelea');
     if (pelea.estado !== 'finalizada') {
-      throw Errors.badRequest('Esta pelea no está finalizada. Solo se pueden revertir peleas ya sentenciadas.');
+      throw Errors.badRequest('Esta pelea no está finalizada. Solo se pueden corregir peleas ya sentenciadas.');
     }
 
-    // 1. Fetch settled matched bets
+    // Lock de la fila del evento: serializa esta corrección contra /abrir de cualquier otra pelea
+    // del mismo evento (que también toma este mismo lock), cerrando la condición de carrera entre
+    // "verificar la ventana" y "comprometer la corrección".
+    await client.query(`SELECT id FROM lb_eventos WHERE id = $1 FOR UPDATE`, [pelea.evento_id]);
+
+    // Ventana de corrección: se cierra si OTRA pelea del mismo evento (cualquier anillo) está
+    // actualmente abierta, o si cualquiera de sus timestamps de ciclo de vida (abierta/cerrada/
+    // finalizada) ocurrió después de que ESTA pelea se liquidó — porque desde ese momento el
+    // ganador ya pudo re-apostar su premio. Se usa el estado actual (no solo abierta_at) para
+    // cubrir también peleas que ya estaban abiertas en otro anillo antes de esta liquidación, y
+    // ediciones manuales de estado que no pasan por /abrir.
+    const { rows: [otraActividad] } = await client.query(
+      `SELECT 1 FROM lb_peleas
+       WHERE evento_id = $1 AND id <> $2
+         AND (
+           estado = 'abierta'
+           OR GREATEST(COALESCE(abierta_at, '-infinity'), COALESCE(cerrada_at, '-infinity'), COALESCE(finalizada_at, '-infinity')) > $3
+         )
+       LIMIT 1`,
+      [pelea.evento_id, peleaId, pelea.finalizada_at]
+    );
+    if (otraActividad) {
+      throw Errors.badRequest('Ya hay actividad de apuestas en otra pelea — esta sentencia ya es irrevocable.');
+    }
+
+    await securityControls.requireRecent(client, req, Errors);
+
+    const resultadoAnterior = pelea.ganador;
+
+    // 1. Fetch settled matched bets and reverse their payouts/refunds exactly.
     const { rows: cazadas } = await client.query(
       `SELECT * FROM lb_cazadas WHERE pelea_id = $1 AND estado IN ('gana_rojo', 'gana_verde', 'tabla', 'cancelada') FOR UPDATE`,
       [peleaId]
     );
 
-    let totalPremiosRevertidos = 0;
-    const usuariosAfectados = new Set();
-
     for (const caz of cazadas) {
-      usuariosAfectados.add(caz.usuario_rojo_id);
-      usuariosAfectados.add(caz.usuario_verde_id);
-
       if (caz.estado === 'gana_rojo' || caz.estado === 'gana_verde') {
         const ganadorUserId = caz.ganador_usuario_id;
         const pagoNeto = Number(caz.pago_neto_ganador || 0);
@@ -4796,13 +4906,15 @@ router.post('/admin/peleas/:id/revertir-sentencia', authenticateOperator, asyncH
             [ganadorUserId]
           );
           const saldoAnt = Number(u.saldo);
-          const saldoNuevo = round2(Math.max(0, saldoAnt - pagoNeto));
+          const saldoNuevo = round2(saldoAnt - pagoNeto);
+          // Dentro de la ventana de corrección el ganador no pudo haber gastado el premio en otra
+          // pelea (no había ninguna abierta). Si esto fuera negativo de todos modos, es un estado
+          // inesperado: abortamos la transacción entera en vez de truncar el saldo a 0 en silencio.
+          if (saldoNuevo < 0) {
+            throw Errors.internal(`Saldo insuficiente para corregir la Pelea #${pelea.numero_pelea}. Esto no debería ocurrir dentro de la ventana de corrección — contacta a soporte técnico antes de continuar.`);
+          }
 
-          await client.query(
-            `UPDATE lb_usuarios SET saldo = $1 WHERE id = $2`,
-            [saldoNuevo, ganadorUserId]
-          );
-
+          await client.query(`UPDATE lb_usuarios SET saldo = $1 WHERE id = $2`, [saldoNuevo, ganadorUserId]);
           await client.query(
             `INSERT INTO lb_transacciones (usuario_id, tipo, monto, saldo_anterior, saldo_nuevo, referencia, pelea_id, created_by)
              VALUES ($1, 'reversion_sentencia', $2, $3, $4, $5, $6, $7)`,
@@ -4811,13 +4923,11 @@ router.post('/admin/peleas/:id/revertir-sentencia', authenticateOperator, asyncH
               -pagoNeto,
               saldoAnt,
               saldoNuevo,
-              `Reversión de Premio por Revisión de Sentencia — Pelea #${pelea.numero_pelea}`,
+              `Reversión de Premio por Corrección de Sentencia — Pelea #${pelea.numero_pelea}`,
               peleaId,
               req.lbOperator?.id || null
             ]
           );
-
-          totalPremiosRevertidos = round2(totalPremiosRevertidos + pagoNeto);
         }
       } else if (caz.estado === 'tabla' || caz.estado === 'cancelada') {
         for (const uid of [caz.usuario_rojo_id, caz.usuario_verde_id]) {
@@ -4827,13 +4937,12 @@ router.post('/admin/peleas/:id/revertir-sentencia', authenticateOperator, asyncH
             [uid]
           );
           const saldoAnt = Number(u.saldo);
-          const saldoNuevo = round2(Math.max(0, saldoAnt - monto));
+          const saldoNuevo = round2(saldoAnt - monto);
+          if (saldoNuevo < 0) {
+            throw Errors.internal(`Saldo insuficiente para corregir la Pelea #${pelea.numero_pelea}. Esto no debería ocurrir dentro de la ventana de corrección — contacta a soporte técnico antes de continuar.`);
+          }
 
-          await client.query(
-            `UPDATE lb_usuarios SET saldo = $1 WHERE id = $2`,
-            [saldoNuevo, uid]
-          );
-
+          await client.query(`UPDATE lb_usuarios SET saldo = $1 WHERE id = $2`, [saldoNuevo, uid]);
           await client.query(
             `INSERT INTO lb_transacciones (usuario_id, tipo, monto, saldo_anterior, saldo_nuevo, referencia, pelea_id, created_by)
              VALUES ($1, 'reversion_sentencia', $2, $3, $4, $5, $6, $7)`,
@@ -4842,7 +4951,7 @@ router.post('/admin/peleas/:id/revertir-sentencia', authenticateOperator, asyncH
               -monto,
               saldoAnt,
               saldoNuevo,
-              `Reversión de Devolución por Revisión de Sentencia — Pelea #${pelea.numero_pelea}`,
+              `Reversión de Devolución por Corrección de Sentencia — Pelea #${pelea.numero_pelea}`,
               peleaId,
               req.lbOperator?.id || null
             ]
@@ -4850,7 +4959,8 @@ router.post('/admin/peleas/:id/revertir-sentencia', authenticateOperator, asyncH
         }
       }
 
-      // Re-hold the stakes in saldo_retenido for both sides
+      // Re-hold the stakes and revert the cazada back to 'activa' so liquidarPeleaConResultado
+      // can re-settle it cleanly with the corrected result.
       await client.query(
         `UPDATE lb_usuarios SET saldo_retenido = saldo_retenido + $1 WHERE id = $2`,
         [Number(caz.monto_rojo), caz.usuario_rojo_id]
@@ -4859,8 +4969,6 @@ router.post('/admin/peleas/:id/revertir-sentencia', authenticateOperator, asyncH
         `UPDATE lb_usuarios SET saldo_retenido = saldo_retenido + $1 WHERE id = $2`,
         [Number(caz.monto_verde), caz.usuario_verde_id]
       );
-
-      // Revert cazada status back to 'activa'
       await client.query(
         `UPDATE lb_cazadas
          SET estado = 'activa',
@@ -4875,52 +4983,69 @@ router.post('/admin/peleas/:id/revertir-sentencia', authenticateOperator, asyncH
       );
     }
 
-    // Revert orders status back to 'cazada'
+    // Revert orders + fight status back to the pre-liquidación state so the shared settlement
+    // function can run again cleanly with the corrected result.
     await client.query(
       `UPDATE lb_ordenes SET estado = 'cazada' WHERE pelea_id = $1 AND monto_cazado > 0`,
       [peleaId]
     );
-
-    // Revert fight back to 'cerrada'
-    const { rows: [peleaRevertida] } = await client.query(
-      `UPDATE lb_peleas
-       SET estado = 'cerrada',
-           ganador = NULL,
-           finalizada_at = NULL
-       WHERE id = $1
-       RETURNING *`,
+    const { rows: [peleaParaReliquidar] } = await client.query(
+      `UPDATE lb_peleas SET estado = 'cerrada', ganador = NULL, finalizada_at = NULL WHERE id = $1 RETURNING *`,
       [peleaId]
     );
 
-    // Recalculate standings
-    await recalcularTablaPosiciones(client, pelea.evento_id);
+    // 2. Re-liquidar con el resultado correcto (cubre 'cancelada' = anular toda la pelea, con
+    // reembolso 100% sin comisión — ya incluido en liquidarPeleaConResultado).
+    const liquidacion = await liquidarPeleaConResultado(client, peleaParaReliquidar, nuevoResultado, req.lbOperator?.id || null, { skipProrroga: true });
 
-    return {
-      pelea: peleaRevertida,
-      cazadasRevertidas: cazadas.length,
-      totalPremiosRevertidos,
-      usuariosAfectados: Array.from(usuariosAfectados)
-    };
+    await securityControls.record(client, req.lbOperator, 'fight_sentence_corrected', peleaId, {
+      numero_pelea: pelea.numero_pelea,
+      resultado_anterior: resultadoAnterior,
+      resultado_nuevo: nuevoResultado,
+      motivo
+    });
+
+    return liquidacion;
   });
+
+  const p = result.pelea;
+  const anuncioGanador = {
+    peleaId: p.id,
+    numeroPelea: p.numero_pelea,
+    ganador: p.ganador,
+    tituloColor:
+      p.ganador === 'rojo' ? '¡CORRECCIÓN: GANÓ EL COLOR ROJO!' :
+      p.ganador === 'verde' ? '¡CORRECCIÓN: GANÓ EL COLOR VERDE!' :
+      p.ganador === 'tabla' ? 'CORRECCIÓN: PELEA TABLA (EMPATE)' : 'CORRECCIÓN: PELEA ANULADA',
+    partidoGanadorNombre:
+      p.ganador === 'rojo' ? p.partido_rojo_nombre :
+      p.ganador === 'verde' ? p.partido_verde_nombre :
+      `${p.partido_rojo_nombre} vs ${p.partido_verde_nombre}`,
+    puntosGanador:
+      p.ganador === 'rojo' ? p.rojo_puntos :
+      p.ganador === 'verde' ? p.verde_puntos : null,
+    puntosSumados:
+      p.ganador === 'rojo' || p.ganador === 'verde' ? '+2 PUNTOS' :
+      p.ganador === 'tabla' ? '+1 PUNTO CADA PARTIDO' : 'SIN PUNTOS',
+  };
 
   await broadcastEventState({
-    lastAction: 'fight_sentence_reverted',
-    peleaId: result.pelea.id,
-    numeroPelea: result.pelea.numero_pelea
+    lastAction: 'fight_sentence_corrected',
+    anuncioGanador,
   });
 
-  for (const uid of result.usuariosAfectados) {
+  for (const uid of result.usuariosLiquidados) {
     sendToUser(DEFAULT_EVENT_CODE, uid, {
       type: 'user_update',
-      reason: 'fight_sentence_reverted',
-      peleaId: result.pelea.id
+      reason: 'fight_sentence_corrected',
+      anuncioGanador,
     });
   }
 
   res.json({
     success: true,
-    data: result,
-    mensaje: `Sentencia revertida para la Pelea #${result.pelea.numero_pelea}. Ahora puedes declarar el ganador correcto.`
+    data: { ...result, anuncioGanador },
+    mensaje: `Sentencia corregida en la Pelea #${p.numero_pelea}: ${anuncioGanador.tituloColor}`
   });
 }));
 
@@ -5053,92 +5178,92 @@ router.post('/admin/peleas/:id/cronometro', authenticateOperator, asyncHandler(a
   const { accion, segundos } = req.body;
   const evento = await getActiveEvent();
 
-  const { rows: [pelea] } = await db.query(`SELECT * FROM lb_peleas WHERE id = $1`, [peleaId]);
-  if (!pelea) throw Errors.notFound('Pelea');
+  const updated = await db.transaction(async (client) => {
+    const { rows: [pelea] } = await client.query(`SELECT * FROM lb_peleas WHERE id = $1 FOR UPDATE`, [peleaId]);
+    if (!pelea) throw Errors.notFound('Pelea');
 
-  let nuevoEstado = pelea.cronometro_estado || 'detenido';
-  let nuevoSegundos = pelea.tiempo_segundos || 0;
-  let nuevoIniciado = pelea.cronometro_iniciado_at;
-  let cambioNavajasActivo = Boolean(pelea.cambio_navajas_activo);
-  let cambioNavajasIniciadoAt = pelea.cambio_navajas_iniciado_at;
-  let cambioNavajasDuracionSeg = Number(pelea.cambio_navajas_duracion_seg || 120);
-  let motivoAlterno = pelea.motivo_alterno || null;
+    let nuevoEstado = pelea.cronometro_estado || 'detenido';
+    let nuevoSegundos = pelea.tiempo_segundos || 0;
+    let nuevoIniciado = pelea.cronometro_iniciado_at;
+    let cambioNavajasActivo = Boolean(pelea.cambio_navajas_activo);
+    let cambioNavajasIniciadoAt = pelea.cambio_navajas_iniciado_at;
+    let cambioNavajasDuracionSeg = Number(pelea.cambio_navajas_duracion_seg || 120);
+    let motivoAlterno = pelea.motivo_alterno || null;
 
-  if (accion === 'iniciar') {
-    if (pelea.estado === 'abierta') {
-      return res.status(400).json({
-        success: false,
-        message: 'No se puede iniciar el cronómetro con apuestas abiertas. Debes cantar ¡PUERTAS! (Cerrar Apuestas) primero.'
-      });
-    }
-    nuevoEstado = 'corriendo';
-    nuevoIniciado = new Date();
-    cambioNavajasActivo = false;
-    motivoAlterno = null;
-  } else if (accion === 'pausar') {
-    nuevoEstado = 'pausado';
-    if (pelea.cronometro_iniciado_at) {
-      const transcurrido = Math.floor((Date.now() - new Date(pelea.cronometro_iniciado_at).getTime()) / 1000);
-      nuevoSegundos += transcurrido;
-    }
-    nuevoIniciado = null;
-  } else if (accion === 'cambio_navajas' || accion === 'levantada') {
-    // Pausar el cronómetro oficial de combate y acumular segundos
-    if (pelea.cronometro_iniciado_at) {
-      const transcurrido = Math.floor((Date.now() - new Date(pelea.cronometro_iniciado_at).getTime()) / 1000);
-      nuevoSegundos += transcurrido;
-    }
-    nuevoEstado = 'pausado';
-    nuevoIniciado = null;
-    if (accion === 'cambio_navajas') {
-      motivoAlterno = 'navaja';
-      cambioNavajasActivo = true;
-      cambioNavajasIniciadoAt = new Date();
-      cambioNavajasDuracionSeg = typeof segundos === 'number' && segundos > 0 ? segundos : 120;
-    } else {
-      // Levantada por observación: sin tiempo fijo, la cierra el juez al reanudar
-      motivoAlterno = 'levantada';
+    if (accion === 'iniciar') {
+      if (pelea.estado === 'abierta') {
+        throw Errors.badRequest('No se puede iniciar el cronómetro con apuestas abiertas. Debes cantar ¡PUERTAS! (Cerrar Apuestas) primero.');
+      }
+      nuevoEstado = 'corriendo';
+      nuevoIniciado = new Date();
+      cambioNavajasActivo = false;
+      motivoAlterno = null;
+    } else if (accion === 'pausar') {
+      nuevoEstado = 'pausado';
+      if (pelea.cronometro_iniciado_at) {
+        const transcurrido = Math.floor((Date.now() - new Date(pelea.cronometro_iniciado_at).getTime()) / 1000);
+        nuevoSegundos += transcurrido;
+      }
+      nuevoIniciado = null;
+    } else if (accion === 'cambio_navajas' || accion === 'levantada') {
+      // Pausar el cronómetro oficial de combate y acumular segundos
+      if (pelea.cronometro_iniciado_at) {
+        const transcurrido = Math.floor((Date.now() - new Date(pelea.cronometro_iniciado_at).getTime()) / 1000);
+        nuevoSegundos += transcurrido;
+      }
+      nuevoEstado = 'pausado';
+      nuevoIniciado = null;
+      if (accion === 'cambio_navajas') {
+        motivoAlterno = 'navaja';
+        cambioNavajasActivo = true;
+        cambioNavajasIniciadoAt = new Date();
+        cambioNavajasDuracionSeg = typeof segundos === 'number' && segundos > 0 ? segundos : 120;
+      } else {
+        // Levantada por observación: sin tiempo fijo, la cierra el juez al reanudar
+        motivoAlterno = 'levantada';
+        cambioNavajasActivo = false;
+        cambioNavajasIniciadoAt = null;
+      }
+    } else if (accion === 'cancelar_cambio_navajas') {
       cambioNavajasActivo = false;
       cambioNavajasIniciadoAt = null;
+      motivoAlterno = null;
+    } else if (accion === 'reiniciar') {
+      nuevoEstado = 'detenido';
+      nuevoSegundos = 0;
+      nuevoIniciado = null;
+      cambioNavajasActivo = false;
+      cambioNavajasIniciadoAt = null;
+      motivoAlterno = null;
+    } else if (accion === 'ajustar' && typeof segundos === 'number') {
+      nuevoSegundos = Math.max(0, segundos);
     }
-  } else if (accion === 'cancelar_cambio_navajas') {
-    cambioNavajasActivo = false;
-    cambioNavajasIniciadoAt = null;
-    motivoAlterno = null;
-  } else if (accion === 'reiniciar') {
-    nuevoEstado = 'detenido';
-    nuevoSegundos = 0;
-    nuevoIniciado = null;
-    cambioNavajasActivo = false;
-    cambioNavajasIniciadoAt = null;
-    motivoAlterno = null;
-  } else if (accion === 'ajustar' && typeof segundos === 'number') {
-    nuevoSegundos = Math.max(0, segundos);
-  }
 
-  const { rows: [updated] } = await db.query(
-    `UPDATE lb_peleas
-     SET cronometro_estado = $1, tiempo_segundos = $2, cronometro_iniciado_at = $3,
-         cambio_navajas_activo = $4, cambio_navajas_iniciado_at = $5, cambio_navajas_duracion_seg = $6,
-         motivo_alterno = $8
-     WHERE id = $7
-     RETURNING *`,
-    [nuevoEstado, nuevoSegundos, nuevoIniciado, cambioNavajasActivo, cambioNavajasIniciadoAt, cambioNavajasDuracionSeg, peleaId, motivoAlterno]
-  );
+    const { rows: [updatedRow] } = await client.query(
+      `UPDATE lb_peleas
+       SET cronometro_estado = $1, tiempo_segundos = $2, cronometro_iniciado_at = $3,
+           cambio_navajas_activo = $4, cambio_navajas_iniciado_at = $5, cambio_navajas_duracion_seg = $6,
+           motivo_alterno = $8
+       WHERE id = $7
+       RETURNING *`,
+      [nuevoEstado, nuevoSegundos, nuevoIniciado, cambioNavajasActivo, cambioNavajasIniciadoAt, cambioNavajasDuracionSeg, peleaId, motivoAlterno]
+    );
+    return updatedRow;
+  });
 
   await broadcastEventState({
     lastAction: accion === 'cambio_navajas' ? 'cambio_navajas_iniciado' : (accion === 'levantada' ? 'levantada_iniciada' : (accion === 'cancelar_cambio_navajas' ? 'cambio_navajas_cancelado' : 'timer_updated')),
     peleaId,
     cronometro: {
-      estado: nuevoEstado,
-      segundos: nuevoSegundos,
-      iniciadoAt: nuevoIniciado
+      estado: updated.cronometro_estado,
+      segundos: updated.tiempo_segundos,
+      iniciadoAt: updated.cronometro_iniciado_at
     },
     cambioNavajas: {
-      activo: cambioNavajasActivo,
-      iniciadoAt: cambioNavajasIniciadoAt,
-      duracion: cambioNavajasDuracionSeg,
-      motivo: motivoAlterno,
+      activo: updated.cambio_navajas_activo,
+      iniciadoAt: updated.cambio_navajas_iniciado_at,
+      duracion: updated.cambio_navajas_duracion_seg,
+      motivo: updated.motivo_alterno,
       peleaId
     }
   });
@@ -5146,7 +5271,7 @@ router.post('/admin/peleas/:id/cronometro', authenticateOperator, asyncHandler(a
   res.json({
     success: true,
     data: updated,
-    mensaje: accion === 'cambio_navajas' ? `Tiempo de Cambio de Navajas activado (${cambioNavajasDuracionSeg}s)` : (accion === 'levantada' ? 'Pelea levantada por observación' : (accion === 'cancelar_cambio_navajas' ? 'Cambio de Navajas cancelado' : 'Cronómetro actualizado'))
+    mensaje: accion === 'cambio_navajas' ? `Tiempo de Cambio de Navajas activado (${updated.cambio_navajas_duracion_seg}s)` : (accion === 'levantada' ? 'Pelea levantada por observación' : (accion === 'cancelar_cambio_navajas' ? 'Cambio de Navajas cancelado' : 'Cronómetro actualizado'))
   });
 }));
 

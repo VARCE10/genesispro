@@ -140,6 +140,14 @@ app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 // Event share page with Open Graph meta tags (must be before API routes)
 const db = require('./config/database');
 
+// Escapes values interpolated into the HTML templates below. These public share pages render
+// operator-entered fields (evento.nombre, lugar, organizador_nombre, nombres de partido) without
+// authentication, so an operator account that types/injects HTML in those fields could otherwise
+// run script in any visitor's browser.
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
 app.get('/evento/:codigoAcceso', async (req, res) => {
   try {
     const { codigoAcceso } = req.params;
@@ -169,8 +177,12 @@ app.get('/evento/:codigoAcceso', async (req, res) => {
     });
     const horaStr = evento.hora_inicio ? evento.hora_inicio.slice(0, 5) : '';
     const shareUrl = `https://api.genesispro.vip/evento/${evento.codigo_acceso}`;
-    const ogImage = evento.cartel_url || 'https://api.genesispro.vip/uploads/og-default.png';
-    const ogDescription = `Evento de palenque - ${fechaFormatted}${horaStr ? ' a las ' + horaStr : ''}${evento.lugar ? ' - ' + evento.lugar : ''}`;
+    const ogImage = escapeHtml(evento.cartel_url || 'https://api.genesispro.vip/uploads/og-default.png');
+    const nombreSafe = escapeHtml(evento.nombre);
+    const lugarSafe = escapeHtml(evento.lugar);
+    const organizadorSafe = escapeHtml(evento.organizador_nombre);
+    const tipoDerbySafe = escapeHtml(evento.tipo_derby);
+    const ogDescription = `Evento de palenque - ${fechaFormatted}${horaStr ? ' a las ' + horaStr : ''}${evento.lugar ? ' - ' + lugarSafe : ''}`;
     const deepLink = `genesispro://palenque/live?code=${evento.codigo_acceso}`;
 
     const estadoLabel = {
@@ -194,11 +206,11 @@ app.get('/evento/:codigoAcceso', async (req, res) => {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${evento.nombre} - GenesisPro</title>
+  <title>${nombreSafe} - GenesisPro</title>
 
   <!-- Open Graph -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="${evento.nombre}">
+  <meta property="og:title" content="${nombreSafe}">
   <meta property="og:description" content="${ogDescription}">
   <meta property="og:image" content="${ogImage}">
   <meta property="og:url" content="${shareUrl}">
@@ -207,7 +219,7 @@ app.get('/evento/:codigoAcceso', async (req, res) => {
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="${evento.nombre}">
+  <meta name="twitter:title" content="${nombreSafe}">
   <meta name="twitter:description" content="${ogDescription}">
   <meta name="twitter:image" content="${ogImage}">
 
@@ -250,12 +262,12 @@ app.get('/evento/:codigoAcceso', async (req, res) => {
   <div class="card">
     <div class="logo">GenesisPro</div>
     <div class="badge">${estadoLabel}</div>
-    <div class="event-name">${evento.nombre}</div>
+    <div class="event-name">${nombreSafe}</div>
     <div class="meta">${fechaFormatted}${horaStr ? ' - ' + horaStr : ''}</div>
-    ${evento.lugar ? `<div class="meta">${evento.lugar}</div>` : ''}
-    ${evento.tipo_derby ? `<div class="meta">${evento.tipo_derby}${evento.total_peleas ? ' - ' + evento.total_peleas + ' peleas' : ''}</div>` : ''}
-    ${evento.organizador_nombre ? `<div class="meta">Organiza: ${evento.organizador_nombre}</div>` : ''}
-    ${evento.cartel_url ? `<img class="cartel" src="${evento.cartel_url}" alt="Cartel del evento">` : ''}
+    ${evento.lugar ? `<div class="meta">${lugarSafe}</div>` : ''}
+    ${evento.tipo_derby ? `<div class="meta">${tipoDerbySafe}${evento.total_peleas ? ' - ' + Number(evento.total_peleas) + ' peleas' : ''}</div>` : ''}
+    ${evento.organizador_nombre ? `<div class="meta">Organiza: ${organizadorSafe}</div>` : ''}
+    ${evento.cartel_url ? `<img class="cartel" src="${ogImage}" alt="Cartel del evento">` : ''}
     <a class="btn-open" href="${deepLink}" id="openApp">Abrir en GenesisPro</a>
     <div class="download">
       No tienes la app? <a href="https://apps.apple.com/app/genesispro" target="_blank">App Store</a>
@@ -311,8 +323,9 @@ app.get('/resultado/:eventoCode/:numeroPelea', async (req, res) => {
     }
 
     const p = rows[0];
-    const rojoName = p.partido_rojo_nombre || p.placa_rojo || p.anillo_rojo || 'ROJO';
-    const verdeName = p.partido_verde_nombre || p.placa_verde || p.anillo_verde || 'VERDE';
+    const rojoName = escapeHtml(p.partido_rojo_nombre || p.placa_rojo || p.anillo_rojo || 'ROJO');
+    const verdeName = escapeHtml(p.partido_verde_nombre || p.placa_verde || p.anillo_verde || 'VERDE');
+    const eventoNombreSafe = escapeHtml(p.evento_nombre);
     const shareUrl = `https://api.genesispro.vip/resultado/${p.codigo_acceso}/${p.numero_pelea}`;
     const deepLink = `genesispro://palenque/live?code=${p.codigo_acceso}`;
 
@@ -324,8 +337,8 @@ app.get('/resultado/:eventoCode/:numeroPelea', async (req, res) => {
     else if (p.resultado === 'tabla' || p.resultado === 'empate') { resultLabel = 'TABLAS'; resultColor = '#F59E0B'; resultEmoji = '🟡'; }
     else if (p.estado === 'programada') { resultLabel = 'PROXIMA'; resultColor = '#3B82F6'; resultEmoji = ''; }
 
-    const ogTitle = `${resultEmoji} Pelea ${p.numero_pelea} - ${p.evento_nombre}`;
-    const ogDesc = `${rojoName} (${p.peso_rojo || '?'}g) vs ${verdeName} (${p.peso_verde || '?'}g) - ${resultLabel}`;
+    const ogTitle = `${resultEmoji} Pelea ${Number(p.numero_pelea)} - ${eventoNombreSafe}`;
+    const ogDesc = `${rojoName} (${p.peso_rojo ? Number(p.peso_rojo) : '?'}g) vs ${verdeName} (${p.peso_verde ? Number(p.peso_verde) : '?'}g) - ${resultLabel}`;
 
     res.send(`<!DOCTYPE html>
 <html lang="es">
@@ -366,19 +379,19 @@ app.get('/resultado/:eventoCode/:numeroPelea', async (req, res) => {
 <body>
   <div class="card">
     <div class="logo">GenesisPro</div>
-    <div class="event-name">${p.evento_nombre}</div>
-    <div class="fight-num">Pelea ${p.numero_pelea}${p.total_peleas ? ' de ' + p.total_peleas : ''}${p.numero_ronda ? '  &middot;  Ronda ' + p.numero_ronda : ''}</div>
+    <div class="event-name">${eventoNombreSafe}</div>
+    <div class="fight-num">Pelea ${Number(p.numero_pelea)}${p.total_peleas ? ' de ' + Number(p.total_peleas) : ''}${p.numero_ronda ? '  &middot;  Ronda ' + Number(p.numero_ronda) : ''}</div>
     <div class="matchup">
       <div class="corner">
         <span class="corner-dot" style="background:#EF4444"></span>
         <span class="corner-name ${p.resultado === 'rojo' ? 'winner' : ''}" style="color:#EF4444">${rojoName}</span>
-        ${p.peso_rojo ? `<span class="corner-peso">${p.peso_rojo}g</span>` : ''}
+        ${p.peso_rojo ? `<span class="corner-peso">${Number(p.peso_rojo)}g</span>` : ''}
       </div>
       <span class="vs">VS</span>
       <div class="corner">
         <span class="corner-dot" style="background:#10B981"></span>
         <span class="corner-name ${p.resultado === 'verde' ? 'winner' : ''}" style="color:#10B981">${verdeName}</span>
-        ${p.peso_verde ? `<span class="corner-peso">${p.peso_verde}g</span>` : ''}
+        ${p.peso_verde ? `<span class="corner-peso">${Number(p.peso_verde)}g</span>` : ''}
       </div>
     </div>
     <div class="result-badge">${resultLabel}</div>
