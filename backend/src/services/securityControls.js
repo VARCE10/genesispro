@@ -25,7 +25,6 @@ function authorize(req,res,next){
  let roles=['admin'];
  if(/^\/admin\/(session|dashboard|stream-token|realtime-ticket|security\/reauth)$/.test(path))roles=['admin','juez','cajero'];
  else if(/^\/admin\/cajero\//.test(path)||/^\/admin\/contabilidad(?:\/|$)/.test(path)||path==='/admin/usuarios'||path==='/admin/evento/ventana-caja')roles=['admin','cajero'];
- else if(path==='/admin/private-preview')roles=['admin','juez'];
  else if(/^\/admin\/(partidos|cotejo|peleas)(?:\/|$)/.test(path)||path==='/admin/evento/camara-principal')roles=['admin','juez'];
  if(roles.includes(role))return next();
  const e=Object.assign(Error('Tu rol no tiene permiso para esta operación.'),{statusCode:403,code:'FORBIDDEN',isOperational:true});return next(e);

@@ -2007,12 +2007,11 @@
         </div>
       </div>
     </div>
-    <div class="header-live-ticker" id="headerLiveTicker"><span id="controlEventStatus">Evento: cargando</span><span id="controlSignalStatus" role="status">Monitores: sin señal</span><span><span id="headerViewerCount">0</span> espectadores</span></div>
+    <div class="header-live-ticker" id="headerLiveTicker"><span id="controlEventStatus">Evento: cargando</span><span id="controlModoTestBadge" style="display:none; background:#78350f; color:#fef08a; border:1px solid #f59e0b; padding:2px 8px; border-radius:6px; font-weight:800; font-size:11px;">🧪 MODO TEST (Sin WhatsApp)</span><span id="controlSignalStatus" role="status">Monitores: sin señal</span><span><span id="headerViewerCount">0</span> espectadores</span></div>
     <button type="button" class="compact-toggle-actions" aria-expanded="false" aria-controls="headerActions" onclick="toggleCompactPanel(this, 'compact-actions-open')">Acciones</button>
     <div class="header-actions" id="headerActions">
       <a class="btn outline" href="/palenque/live" target="_blank" rel="noopener">📺 <span>Ver /live</span></a>
       <button type="button" class="btn outline" onclick="loadDashboard()">🔄 <span>Sincronizar</span></button>
-      <button type="button" class="btn outline" onclick="openPrivatePreview()">Prueba privada</button>
       <button type="button" class="btn outline" id="btnDrawerTrigger" onclick="openLateralDrawer()" aria-label="Ajustes y herramientas">⚙️ <span>Ajustes</span></button>
     </div>
     <div style="display:none;" aria-hidden="true">
@@ -4076,6 +4075,17 @@
                   <span><b>Publicar aviso oficial del nuevo Derby en el Grupo de WhatsApp al guardar</b></span>
                 </label>
               </div>
+              <div style="margin-top:10px; padding:10px 12px; background:rgba(245, 158, 11, 0.08); border:1px solid rgba(245, 158, 11, 0.35); border-radius:8px;">
+                <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; font-size:12px; color:#fef08a;">
+                  <input type="checkbox" id="nuevoDerbyModoTest" style="accent-color:#f59e0b; width:18px; height:18px; margin-top:2px;">
+                  <span>
+                    <b style="color:#fde047; font-size:13px;">🧪 Modo TEST / Pruebas Internas</b>
+                    <div style="font-size:11px; color:#cbd5e1; margin-top:3px; line-height:1.4;">
+                      <b>SIN AVISOS DE WHATSAPP:</b> Si este modo está activo, el sistema <b>NUNCA</b> disparará notificaciones ni difusiones al grupo de WhatsApp ni a apostadores (ni al guardar, ni al arrancar transmisión, ni aperturas/cierres). Diseñado para probar todo el sistema (cámaras Larix Anillo 1 y 2, reloj, cotejo y apuestas) antes de salir en vivo.
+                    </div>
+                  </span>
+                </label>
+              </div>
             </div>
 
             <div style="margin-top:16px;">
@@ -5352,6 +5362,7 @@
       if (titleEl) titleEl.innerHTML = '📝 Datos Oficiales para el Nuevo Evento o Derby';
       const btnEl = document.getElementById('btnSubmitDerby');
       if (btnEl) btnEl.innerHTML = '💾 Guardar y Crear Derby';
+      if (document.getElementById('nuevoDerbyModoTest')) document.getElementById('nuevoDerbyModoTest').checked = false;
 
       const modoSel = document.getElementById('nuevoDerbyModoAnillos');
       const modo2 = modoSel ? modoSel.value === '2' : true;
@@ -5380,6 +5391,7 @@
       if (document.getElementById('nuevoDerbyHoraPesaje')) document.getElementById('nuevoDerbyHoraPesaje').value = evt.hora_pesaje || '';
       if (document.getElementById('nuevoDerbyHoraInicio')) document.getElementById('nuevoDerbyHoraInicio').value = evt.hora_inicio || '';
       if (document.getElementById('nuevoDerbyGrupoJid')) document.getElementById('nuevoDerbyGrupoJid').value = evt.whatsapp_grupo_jid || '';
+      if (document.getElementById('nuevoDerbyModoTest')) document.getElementById('nuevoDerbyModoTest').checked = !!evt.modo_test;
       if (document.getElementById('nuevoDerbyPesos')) document.getElementById('nuevoDerbyPesos').value = evt.pesos_obligatorios || '';
       if (document.getElementById('nuevoDerbyTolerancia')) document.getElementById('nuevoDerbyTolerancia').value = evt.tolerancia_peso || '';
       if (document.getElementById('nuevoDerbyEntrada')) document.getElementById('nuevoDerbyEntrada').value = evt.entrada_partido || 10000;
@@ -5421,6 +5433,7 @@
       const hora_inicio = document.getElementById('nuevoDerbyHoraInicio')?.value.trim() || '17:00 hrs';
       const whatsapp_grupo_jid = document.getElementById('nuevoDerbyGrupoJid')?.value.trim() || '';
       const notificar_whatsapp_grupo = !!document.getElementById('nuevoDerbyNotificarGrupo')?.checked;
+      const modo_test = !!document.getElementById('nuevoDerbyModoTest')?.checked;
 
       const estado = document.getElementById('nuevoDerbyEstado')?.value || 'programado';
       const modo_dos_anillos = document.getElementById('nuevoDerbyModoAnillos')?.value === '2';
@@ -5451,6 +5464,7 @@
         hora_inicio,
         whatsapp_grupo_jid,
         notificar_whatsapp_grupo,
+        modo_test,
         estado,
         modo_dos_anillos,
         cantidad_camaras,
@@ -6096,6 +6110,16 @@
       // Header Live Ticker HUD (Sin montos expuestos)
       const hViewers = document.getElementById('headerTickerViewers');
       if (hViewers) hViewers.textContent = `${viewers || 1} mirando`;
+
+      const evSt = document.getElementById('controlEventStatus');
+      if (evSt && evento) {
+        evSt.textContent = `Evento: ${evento.nombre || evento.codigo} (${evento.estado || 'sin estado'})`;
+      }
+
+      const modoTestBadge = document.getElementById('controlModoTestBadge');
+      if (modoTestBadge) {
+        modoTestBadge.style.display = evento?.modo_test ? 'inline-block' : 'none';
+      }
 
       // Estado del botón de Transmitir Tabla al Público
       const btnTablaPub = document.getElementById('btnBroadcastLeaderboard');
@@ -8779,100 +8803,5 @@
     <button type="button" class="btn red" id="actionConfirmOkBtn">Confirmar</button>
   </div>
 </dialog>
-<dialog id="privatePreviewDialog" style="margin:auto;width:min(880px,94vw);max-height:92dvh;overflow:auto;padding:24px;background:#191e23;color:#edf0f2;border:1px solid #52616b;border-radius:14px;">
-  <h2 style="font-size:20px">Prueba privada de conexión</h2>
-  <p style="margin:12px 0;color:#bac6ce">Solo tu sesión · Sin anuncios · No inicia el evento · Duración máxima: 15 minutos</p>
-  <p>En Larix del S24 crea una conexión SRT llamada «Prueba privada». Usa únicamente esta dirección y desactiva las demás conexiones antes de transmitir.</p>
-  <label for="privatePreviewUrl" style="margin-top:14px">Dirección temporal para Larix</label>
-  <input id="privatePreviewUrl" readonly class="input" style="width:100%;min-height:44px" value="">
-  <button type="button" class="btn outline" onclick="copyPrivatePreviewUrl()" style="margin:8px 0;min-height:44px">Copiar dirección</button>
-  <p>SRT: Caller · Latencia: 200 ms · Sin contraseña. No uses Anillo 1 ni Anillo 2 para esta prueba.</p>
-  <video id="privatePreviewVideo" autoplay playsinline muted controls style="display:block;width:100%;aspect-ratio:16/9;background:#090d10;margin:16px 0;border-radius:8px"></video>
-  <p id="privatePreviewStatus" role="status" aria-live="polite">Preparando conexión privada…</p>
-  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
-    <button type="button" class="btn outline" onclick="connectPrivatePreview()" style="min-height:44px">Conectar / Reconectar</button>
-    <button type="button" class="btn gold" onclick="endPrivatePreview()" style="min-height:44px">Terminar prueba</button>
-  </div>
-  <p style="margin-top:14px;color:#bac6ce">Para escuchar, activa el audio del reproductor. Al terminar, detén también la transmisión en Larix. Para emitir públicamente tendrás que seleccionar de nuevo tu conexión habitual.</p>
-</dialog>
-<script>
-let privatePreviewSession = null, privatePreviewWs = null, privatePreviewPc = null, privatePreviewTimer = null, privatePreviewSeq = 0;
-let privatePreviewBusy = false;
-function privatePreviewStatus(text) { document.getElementById('privatePreviewStatus').textContent = text; }
-function disconnectPrivatePreview() {
-  ++privatePreviewSeq;
-  if (privatePreviewWs) { privatePreviewWs.onclose = null; privatePreviewWs.close(); privatePreviewWs = null; }
-  if (privatePreviewPc) { privatePreviewPc.onconnectionstatechange = null; privatePreviewPc.close(); privatePreviewPc = null; }
-  const video = document.getElementById('privatePreviewVideo');
-  if (video.srcObject) video.srcObject.getTracks().forEach(track => track.stop());
-  video.srcObject = null;
-}
-async function openPrivatePreview() {
-  if (privatePreviewBusy || privatePreviewSession) return;
-  privatePreviewBusy = true;
-  try {
-    privatePreviewSession = (await apiAdmin('/admin/private-preview','POST',{})).data;
-    document.getElementById('privatePreviewUrl').value = privatePreviewSession.srtUrl;
-    document.getElementById('privatePreviewDialog').showModal();
-    privatePreviewStatus('Selecciona esta conexión en Larix, inicia la señal y pulsa Conectar.');
-    privatePreviewTimer = setTimeout(() => endPrivatePreview(), Math.max(0, privatePreviewSession.expiresAt - Date.now()));
-  } catch (e) { toast(e.message,'error'); }
-  finally { privatePreviewBusy = false; }
-}
-async function copyPrivatePreviewUrl() {
-  try { await navigator.clipboard.writeText(document.getElementById('privatePreviewUrl').value); privatePreviewStatus('Dirección copiada. Pégala en la conexión privada de Larix.'); }
-  catch (_) { document.getElementById('privatePreviewUrl').select(); privatePreviewStatus('Selecciona y copia la dirección manualmente.'); }
-}
-async function connectPrivatePreview() {
-  if (!privatePreviewSession) return;
-  disconnectPrivatePreview();
-  const seq = privatePreviewSeq;
-  privatePreviewStatus('Conectando a la señal privada…');
-  try {
-    const json = await apiAdmin('/admin/stream-token?key=' + encodeURIComponent(privatePreviewSession.key));
-    if (seq !== privatePreviewSeq) return;
-    const ws = new WebSocket(json.data.wsUrl); privatePreviewWs = ws;
-    ws.onopen = () => { if(seq === privatePreviewSeq) ws.send(JSON.stringify({command:'request_offer'})); };
-    ws.onclose = () => { if(seq === privatePreviewSeq) privatePreviewStatus('Conexión cerrada. Comprueba Larix y pulsa Reconectar.'); };
-    ws.onerror = () => { if(seq === privatePreviewSeq) privatePreviewStatus('No se pudo conectar. Comprueba la red y Larix.'); };
-    ws.onmessage = async event => {
-      if (seq !== privatePreviewSeq) return;
-      try {
-        const msg = JSON.parse(event.data);
-        if (msg.error || msg.code >= 400) { disconnectPrivatePreview(); privatePreviewStatus('Sin señal todavía. Inicia la conexión privada en Larix y pulsa Reconectar.'); return; }
-        if (msg.command !== 'offer' || privatePreviewPc) return;
-        const pc = new RTCPeerConnection({iceServers:msg.ice_servers || [{urls:'stun:stun.l.google.com:19302'}]}); privatePreviewPc = pc;
-        const video = document.getElementById('privatePreviewVideo'), media = new MediaStream(); video.srcObject = media;
-        pc.ontrack = e => { if(seq !== privatePreviewSeq)return; media.addTrack(e.track); video.play().catch(()=>{}); privatePreviewStatus('Señal recibida · Prueba privada · Sin anuncios'); };
-        pc.onicecandidate = e => { if(seq === privatePreviewSeq && e.candidate && ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({command:'candidate',id:msg.id,peer_id:msg.peer_id,candidates:[e.candidate]})); };
-        pc.onconnectionstatechange = () => { if(seq === privatePreviewSeq && ['failed','disconnected'].includes(pc.connectionState))privatePreviewStatus('Señal interrumpida. Comprueba Larix y pulsa Reconectar.'); };
-        await pc.setRemoteDescription(msg.sdp);
-        if(seq !== privatePreviewSeq)return;
-        for(const candidate of msg.candidates || []) { try { await pc.addIceCandidate(candidate); } catch(_){} }
-        const answer = await pc.createAnswer();
-        if(seq !== privatePreviewSeq)return;
-        await pc.setLocalDescription(answer);
-        if(seq === privatePreviewSeq && ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({command:'answer',id:msg.id,peer_id:msg.peer_id,sdp:pc.localDescription}));
-      } catch(e) { if(seq === privatePreviewSeq){disconnectPrivatePreview();privatePreviewStatus('No se pudo reproducir la señal. Pulsa Reconectar.');} }
-    };
-  } catch(e) { if(seq === privatePreviewSeq)privatePreviewStatus(e.message); }
-}
-async function endPrivatePreview() {
-  if(privatePreviewBusy)return;
-  privatePreviewBusy = true;
-  clearTimeout(privatePreviewTimer); disconnectPrivatePreview();
-  try {
-    await apiAdmin('/admin/private-preview','DELETE');
-    privatePreviewSession = null;
-    document.getElementById('privatePreviewUrl').value='';
-    document.getElementById('privatePreviewDialog').close();
-    toast('Prueba terminada. Detén también la señal en Larix.','success');
-  } catch(e) { privatePreviewStatus('Reproducción detenida. No se pudo revocar la sesión: pulsa Terminar prueba de nuevo. Caduca automáticamente en 15 minutos.'); }
-  finally {privatePreviewBusy=false;}
-}
-document.getElementById('privatePreviewDialog').addEventListener('cancel', e=>{e.preventDefault();endPrivatePreview();});
-window.addEventListener('pagehide',()=>{disconnectPrivatePreview();if(privatePreviewSession)fetch(API_BASE+'/admin/private-preview',{method:'DELETE',credentials:'same-origin',keepalive:true}).catch(()=>{});});
-</script>
-
 </body>
 </html>

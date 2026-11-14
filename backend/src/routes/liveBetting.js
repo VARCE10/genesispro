@@ -11,7 +11,6 @@
 
 const express = require('express');
 const router = express.Router();
-const privatePreview = require('../services/privateStreamPreview').createStore();
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -261,6 +260,7 @@ async function initLiveBettingSchema() {
       ALTER TABLE lb_peleas ADD COLUMN IF NOT EXISTS cambio_navajas_duracion_seg INTEGER NOT NULL DEFAULT 120;
       ALTER TABLE lb_peleas ADD COLUMN IF NOT EXISTS motivo_alterno VARCHAR(20) DEFAULT NULL;
       ALTER TABLE lb_eventos ADD COLUMN IF NOT EXISTS principal_dos_camaras BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE lb_eventos ADD COLUMN IF NOT EXISTS modo_test BOOLEAN NOT NULL DEFAULT FALSE;
       ALTER TABLE lb_usuarios ADD COLUMN IF NOT EXISTS saldo_retiro_pendiente NUMERIC(14,2) NOT NULL DEFAULT 0.00;
       ALTER TABLE lb_usuarios ADD COLUMN IF NOT EXISTS preview_started_at TIMESTAMPTZ;
       ALTER TABLE lb_usuarios ADD COLUMN IF NOT EXISTS email VARCHAR(120);
@@ -1567,7 +1567,6 @@ router.get('/stream-token', authenticateBettor, asyncHandler(async (req, res) =>
 
   const rawKey = String(req.query.key || evento?.stream_key || 'anillo1');
   const cleanKey = await resolveActiveStreamKey(rawKey);
-  if (privatePreview.isPrivate(cleanKey)) throw Errors.forbidden('Cámara privada.');
 
   // Generate 1-time cryptographic nonce (valid for 25 seconds, consumed on WebSocket upgrade)
   const nonce = crypto.randomBytes(24).toString('base64url');
@@ -1658,7 +1657,6 @@ router.get('/internal/verify-stream', asyncHandler(async (req, res) => {
 
   const camera=origUri.slice(0,qIndex).match(/\/(?:ws|stream)\/live\/([a-zA-Z0-9_-]{1,64})$/)?.[1];
   if(camera!==entry.cleanKey||!await realtimeAccess.validate(db,entry.authRecord))return res.status(403).end();
-  if (privatePreview.isPrivate(camera) && !privatePreview.allowed(camera, entry.authRecord)) return res.status(403).end();
   return res.status(200).end();
 }));
 
@@ -2147,23 +2145,26 @@ router.post('/cajero/solicitar', authenticateBettor, asyncHandler(async (req, re
     broadcast(DEFAULT_EVENT_CODE,{type:'cashier_alert',solicitud:{id:result.solicitud.id,folio:req.lbUser.folio,tipo:'retiro'},ts:Date.now()});
     sendToUser(DEFAULT_EVENT_CODE,userId,{type:'user_update',reason:'withdrawal_requested'});
 
-    // Notificar instantáneamente por WhatsApp a Admin y a David Michel (Bancomer)
+    // Notificar instantáneamente por WhatsApp a Admin y a David Michel (Bancomer) (omitir en Modo TEST)
     try {
-      fetch('http://genesispro-whatsapp:4000/api/whatsapp/notify-withdrawal', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          solicitudId: result.solicitud.id,
-          folio: req.lbUser.folio,
-          nombre: req.lbUser.nombre,
-          telefono: req.lbUser.telefono,
-          monto: result.solicitud.monto_neto || result.solicitud.monto,
-          banco: result.solicitud.banco,
-          clabeDestino: result.solicitud.clabe_destino,
-          beneficiario: result.solicitud.beneficiario,
-          origen: 'Panel Web Apostador'
-        })
-      }).catch(e => console.warn('[notify-withdrawal fetch warn]:', e.message));
+      const activeEvt = await getActiveEvent();
+      if (!activeEvt?.modo_test) {
+        fetch('http://genesispro-whatsapp:4000/api/whatsapp/notify-withdrawal', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            solicitudId: result.solicitud.id,
+            folio: req.lbUser.folio,
+            nombre: req.lbUser.nombre,
+            telefono: req.lbUser.telefono,
+            monto: result.solicitud.monto_neto || result.solicitud.monto,
+            banco: result.solicitud.banco,
+            clabeDestino: result.solicitud.clabe_destino,
+            beneficiario: result.solicitud.beneficiario,
+            origen: 'Panel Web Apostador'
+          })
+        }).catch(e => console.warn('[notify-withdrawal fetch warn]:', e.message));
+      }
     } catch (_) {}
   }
   return res.status(result.repetida?200:201).json({success:true,data:result.solicitud,repetida:result.repetida,mensaje:result.repetida?'La solicitud ya estaba registrada. No se apartó dinero nuevamente.':'Solicitud registrada. El importe quedó apartado y el retiro se tramitará en un máximo de 24 horas.'});
@@ -2216,21 +2217,23 @@ router.post('/cajero/solicitar', authenticateBettor, asyncHandler(async (req, re
       ts: Date.now(),
     });
 
-    // Notificar instantáneamente al WhatsApp del Administrador
+    // Notificar instantáneamente al WhatsApp del Administrador (omitir en Modo TEST)
     try {
-      fetch('http://genesispro-whatsapp:4000/api/whatsapp/notify-admin-deposit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          folio: req.lbUser.folio,
-          nombre: req.lbUser.nombre,
-          monto: montoNum,
-          banco: banco || 'BBVA Bancomer',
-          referencia: referencia_spei || '',
-          comprobanteUrl,
-          solicitudId: solicitud.id
-        })
-      }).catch(e => console.warn('[AdminDepositAlert fetch warn]:', e.message));
+      if (!evento?.modo_test) {
+        fetch('http://genesispro-whatsapp:4000/api/whatsapp/notify-admin-deposit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            folio: req.lbUser.folio,
+            nombre: req.lbUser.nombre,
+            monto: montoNum,
+            banco: banco || 'BBVA Bancomer',
+            referencia: referencia_spei || '',
+            comprobanteUrl,
+            solicitudId: solicitud.id
+          })
+        }).catch(e => console.warn('[AdminDepositAlert fetch warn]:', e.message));
+      }
     } catch (e) {}
 
     return res.status(201).json({
@@ -2249,22 +2252,11 @@ router.post('/cajero/solicitar', authenticateBettor, asyncHandler(async (req, re
 
 router.use('/admin',authenticateOperator,securityControls.authorize);
 
-// Private connection check: no event mutations, broadcasts, deposits or announcements.
-router.post('/admin/private-preview', authenticateOperator, asyncHandler(async (req, res) => {
-  const data = privatePreview.create({id:req.lbOperator.id,auth:req.lbAuthentication});
-  res.json({success:true,data});
-}));
-router.delete('/admin/private-preview', authenticateOperator, asyncHandler(async (req, res) => {
-  privatePreview.stop({id:req.lbOperator.id,auth:req.lbAuthentication});
-  res.json({success:true});
-}));
-
 // GET /api/v1/live-betting/admin/stream-token — WebRTC stream nonce for Judge Program Return Monitor
 router.get('/admin/stream-token', authenticateOperator, asyncHandler(async (req, res) => {
   const evento = await getActiveEvent();
   const rawKey = String(req.query.key || evento?.stream_key || 'anillo1');
   const cleanKey = await resolveActiveStreamKey(rawKey);
-  if (privatePreview.isPrivate(cleanKey) && !privatePreview.allowed(cleanKey, {id:req.lbOperator.id,auth:req.lbAuthentication})) throw Errors.forbidden('Prueba privada no disponible para esta sesión.');
   const nonce = crypto.randomBytes(24).toString('base64url');
   streamNonceStore.set(nonce, {
     userId: req.lbOperator.id,
@@ -2294,7 +2286,7 @@ async function getActiveOmeStreams() {
     });
     if (!res.ok) return [];
     const json = await res.json();
-    return Array.isArray(json.response) ? json.response.filter(key => !privatePreview.isPrivate(typeof key === 'string' ? key : key.name)) : [];
+    return Array.isArray(json.response) ? json.response : [];
   } catch (_) {
     return [];
   }
@@ -2542,8 +2534,22 @@ router.put('/admin/evento', authenticateOperator, asyncHandler(async (req, res) 
 // ─── DERBY & EVENT LIFECYCLE MANAGEMENT ───
 
 // Helpers for WhatsApp Group Announcements
-async function broadcastToWhatsAppGroup(groupId, text) {
+async function broadcastToWhatsAppGroup(groupId, text, options = {}) {
   if (!groupId || !text) return false;
+  try {
+    let isTest = false;
+    if (options.eventoId) {
+      const { rows: [evt] } = await db.query('SELECT modo_test FROM lb_eventos WHERE id = $1 LIMIT 1', [options.eventoId]);
+      isTest = !!evt?.modo_test;
+    } else {
+      const { rows: [evt] } = await db.query('SELECT modo_test FROM lb_eventos WHERE is_active = true LIMIT 1');
+      isTest = !!evt?.modo_test;
+    }
+    if (isTest) {
+      console.log(`[WhatsApp Group Broadcast OMITIDO]: Evento en MODO TEST (grupo: ${groupId}).`);
+      return false;
+    }
+  } catch (_) {}
   try {
     const res = await fetch('http://genesispro-whatsapp:4000/api/whatsapp/broadcast-group', {
       method: 'POST',
@@ -2703,6 +2709,7 @@ router.post('/admin/eventos', authenticateOperator, asyncHandler(async (req, res
   const finalStreamKey1 = stream_key ? String(stream_key).trim() : (primaryRing1?.stream_key || 'anillo1');
   const finalStreamKey2 = primaryRing2?.stream_key || 'anillo2';
   const finalCantidadCamaras = cantidad_camaras ? parseInt(cantidad_camaras, 10) : (cleanCamarasConfig.length || 2);
+  const cleanModoTest = Boolean(req.body.modo_test);
 
   const { rows: [newEvent] } = await db.query(`
     INSERT INTO lb_eventos (
@@ -2711,14 +2718,14 @@ router.post('/admin/eventos', authenticateOperator, asyncHandler(async (req, res
       deposito_minimo, entrada_partido, por_pelea, pesos_obligatorios, tolerancia_peso,
       reglas_derby, modo_dos_anillos, estado, depositos_abiertos, retiros_abiertos,
       hora_pesaje, hora_inicio, fecha_evento, whatsapp_grupo_jid,
-      cantidad_camaras, camaras_config, stream_key_anillo2
+      cantidad_camaras, camaras_config, stream_key_anillo2, modo_test
     ) VALUES (
       $1, $2, $3, $4, $5, $6,
       $7, $8, $9, $10, $11,
       $12, $13, $14, $15, $16,
       $17, $18, $19, true, false,
       $20, $21, $22, $23,
-      $24, $25, $26
+      $24, $25, $26, $27
     ) RETURNING *
   `, [
     slug,
@@ -2746,7 +2753,8 @@ router.post('/admin/eventos', authenticateOperator, asyncHandler(async (req, res
     whatsapp_grupo_jid ? String(whatsapp_grupo_jid).trim() : '',
     finalCantidadCamaras,
     JSON.stringify(cleanCamarasConfig),
-    finalStreamKey2
+    finalStreamKey2,
+    cleanModoTest
   ]);
 
   // Orquestación automática de cámaras por Event ID (e{id}_anillo1, e{id}_anillo2, e{id}_cam...)
@@ -2791,9 +2799,9 @@ router.post('/admin/eventos', authenticateOperator, asyncHandler(async (req, res
   newEvent.camara_activa_defecto = finalKey1;
   newEvent.camaras_config = formattedCamarasConfig;
 
-  // If group notification requested and group JID provided, broadcast to WhatsApp Group
-  if (notificar_whatsapp_grupo && newEvent.whatsapp_grupo_jid) {
-    broadcastToWhatsAppGroup(newEvent.whatsapp_grupo_jid, formatNewDerbyAnnouncement(newEvent)).catch(err => {
+  // If group notification requested and group JID provided, broadcast to WhatsApp Group (solo si NO está en modo TEST)
+  if (!newEvent.modo_test && notificar_whatsapp_grupo && newEvent.whatsapp_grupo_jid) {
+    broadcastToWhatsAppGroup(newEvent.whatsapp_grupo_jid, formatNewDerbyAnnouncement(newEvent), { eventoId: newEvent.id }).catch(err => {
       console.error('[WhatsApp Broadcast New Derby Error]:', err.message);
     });
   }
@@ -2824,6 +2832,7 @@ router.put('/admin/eventos/:id', authenticateOperator, asyncHandler(async (req, 
   let streamKeyRing2 = null;
   let jsonCamarasConfig = null;
   let numCantidadCamaras = cantidad_camaras !== undefined ? parseInt(cantidad_camaras, 10) : null;
+  const modo_test = req.body.modo_test !== undefined ? Boolean(req.body.modo_test) : null;
 
   if (camaras_config !== undefined) {
     const rawList = Array.isArray(camaras_config) ? camaras_config : [];
@@ -2882,8 +2891,9 @@ router.put('/admin/eventos/:id', authenticateOperator, asyncHandler(async (req, 
         whatsapp_grupo_jid = COALESCE($21, whatsapp_grupo_jid),
         cantidad_camaras = COALESCE($22, cantidad_camaras),
         camaras_config = COALESCE($23::jsonb, camaras_config),
-        stream_key_anillo2 = COALESCE($24, stream_key_anillo2)
-    WHERE id = $25
+        stream_key_anillo2 = COALESCE($24, stream_key_anillo2),
+        modo_test = COALESCE($25, modo_test)
+    WHERE id = $26
     RETURNING *
   `, [
     nombre !== undefined ? String(nombre).trim() : null,
@@ -2910,6 +2920,7 @@ router.put('/admin/eventos/:id', authenticateOperator, asyncHandler(async (req, 
     numCantidadCamaras,
     jsonCamarasConfig,
     streamKeyRing2,
+    modo_test,
     eventoId
   ]);
 
@@ -2938,9 +2949,9 @@ router.post('/admin/eventos/:id/iniciar', authenticateOperator, asyncHandler(asy
     RETURNING *
   `, [eventoId]);
 
-  // If WhatsApp group configured, send HOT announcement!
-  if (started.whatsapp_grupo_jid) {
-    broadcastToWhatsAppGroup(started.whatsapp_grupo_jid, formatHotDerbyStartedAnnouncement(started)).catch(err => {
+  // If WhatsApp group configured, send HOT announcement! (solo si NO está en modo TEST)
+  if (!started.modo_test && started.whatsapp_grupo_jid) {
+    broadcastToWhatsAppGroup(started.whatsapp_grupo_jid, formatHotDerbyStartedAnnouncement(started), { eventoId: started.id }).catch(err => {
       console.error('[WhatsApp Broadcast HOT Error]:', err.message);
     });
   }
@@ -3005,7 +3016,7 @@ router.post('/admin/eventos/:id/finalizar', authenticateOperator, asyncHandler(a
 
   // If group announcement requested, find next scheduled event and broadcast to WhatsApp group
   let proximoNotificado = null;
-  if (notificar_proximo_evento_grupo && evt.whatsapp_grupo_jid) {
+  if (!evt.modo_test && notificar_proximo_evento_grupo && evt.whatsapp_grupo_jid) {
     try {
       const { rows: [nextEvt] } = await db.query(`
         SELECT * FROM lb_eventos
@@ -3013,9 +3024,9 @@ router.post('/admin/eventos/:id/finalizar', authenticateOperator, asyncHandler(a
         ORDER BY id ASC
         LIMIT 1
       `, [eventoId]);
-      if (nextEvt) {
+      if (nextEvt && !nextEvt.modo_test) {
         proximoNotificado = nextEvt.nombre;
-        broadcastToWhatsAppGroup(evt.whatsapp_grupo_jid, formatNewDerbyAnnouncement(nextEvt)).catch(err => {
+        broadcastToWhatsAppGroup(evt.whatsapp_grupo_jid, formatNewDerbyAnnouncement(nextEvt), { eventoId: nextEvt.id }).catch(err => {
           console.error('[WhatsApp Broadcast Next Derby on Finalize Error]:', err.message);
         });
       }
@@ -5696,6 +5707,13 @@ router.post('/admin/usuarios/:id/reset-password', authenticateOperator, asyncHan
 
 async function sendWhatsAppDirectMessage(phone, text) {
   if (!phone || !text) return false;
+  try {
+    const { rows: [evt] } = await db.query('SELECT modo_test FROM lb_eventos WHERE is_active = true LIMIT 1');
+    if (evt?.modo_test) {
+      logger.info(`[WhatsApp Direct OMITIDO]: Evento en MODO TEST (destino: ${phone}).`);
+      return false;
+    }
+  } catch (_) {}
   try {
     const res = await fetch('http://genesispro-whatsapp:4000/api/whatsapp/send', {
       method: 'POST',
