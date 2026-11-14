@@ -7442,7 +7442,7 @@
         ganador === 'cancelada' ? `ANULAR PELEA (100% REEMBOLSO)` :
         `PELEA TABLA (EMPATE)`;
       const detalle = ganador === 'cancelada' ? 'Se reembolsarán las apuestas sin comisión ni puntos.' : ganador === 'tabla' ? 'Se reembolsarán las apuestas y se sumarán los puntos correspondientes.' : 'Se liquidarán las apuestas (Forma A) y se sumarán los puntos correspondientes.';
-      if (!confirm(`¿Confirmas declarar: ${label} en la Pelea #${p.numero_pelea} (Anillo 1)?\n\n${detalle}`)) {
+      if (!(await confirmAction('Declarar Ganador — Anillo 1', `${label} en la Pelea #${p.numero_pelea}\n\n${detalle}`))) {
         return;
       }
       try {
@@ -8304,7 +8304,7 @@
         ganador === 'cancelada' ? `ANULAR PELEA (100% REEMBOLSO)` :
         `PELEA TABLA (EMPATE)`;
       const detalle = ganador === 'cancelada' ? 'Se reembolsarán las apuestas sin comisión ni puntos.' : ganador === 'tabla' ? 'Se reembolsarán las apuestas y se sumarán los puntos correspondientes.' : 'Se liquidarán las apuestas y se sumarán los puntos correspondientes.';
-      if (!confirm(`¿Confirmas declarar: ${label} en la Pelea #${p.numero_pelea} (Anillo 2)?\n\n${detalle}`)) return;
+      if (!(await confirmAction('Declarar Ganador — Anillo 2', `${label} en la Pelea #${p.numero_pelea}\n\n${detalle}`))) return;
       try {
         await confirmOperatorIdentity();
         const res = await apiAdmin(`/admin/peleas/${p.id}/liquidar`, 'POST', { ganador });

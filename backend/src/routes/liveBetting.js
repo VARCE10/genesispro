@@ -2280,7 +2280,7 @@ async function getActiveOmeStreams() {
   try {
     const res = await fetch('http://genesispro-ome:8081/v1/vhosts/default/apps/live/streams', {
       headers: {
-        'Authorization': 'Basic ' + Buffer.from(process.env.OME_API_SECRET).toString('base64')
+        'Authorization': 'Basic ' + Buffer.from(process.env.OME_API_SECRET || process.env.OME_API_TOKEN || 'genesispro_ome_api_2024').toString('base64')
       },
       signal: AbortSignal.timeout(1200)
     });

@@ -149,7 +149,7 @@ services:
       DB_USER: ${DB_USER:-genesispro_user}
       DB_PASSWORD: ${DB_PASSWORD}
       UPLOADS_DIR: /app/uploads/comprobantes
-      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-AQ.Ab8RN6Ih4zTmtdS4dQAyEhkCcfUze7A3REQsEcmiOK_LOkyYVw}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
     volumes:
       - ./whatsapp-bot/src:/app/src

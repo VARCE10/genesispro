@@ -10,6 +10,9 @@ Esta carpeta es el **registro histórico e inmutable** de todas las intervencion
 
 | Fecha | Agente | Archivo de Detalle | Descripción Resumida |
 | :--- | :--- | :--- | :--- |
+| **2026-11-14** | 🤖 Claude | [`2026-11-14_claude_fase0-staging-react.md`](./2026-11-14_claude_fase0-staging-react.md) | Fase 0 completada: scaffold Vite+React, staging protegido en `/staging/*` funcionando end-to-end. Se encontró y corrigió desincronización del bind mount de `nginx/active.conf` (afectaba ediciones previas de cualquier agente). |
+| **2026-11-14** | 🤖 Claude | [`2026-11-14_claude_inicio-migracion-react.md`](./2026-11-14_claude_inicio-migracion-react.md) | Inicio de migración de control.html/live.html/caja.html a React+Vite. Plan de 3 fases, staging protegido autorizado, congelamiento de edición declarado por archivo en migración. EN PROCESO. |
+| **2026-11-14** | 🤖 Claude | [`2026-11-14_claude_diseno-confirmaciones-y-consistencia-secretos.md`](./2026-11-14_claude_diseno-confirmaciones-y-consistencia-secretos.md) | Diálogos de confirmación unificados (reemplazo de `confirm()` nativo), toasts error/éxito diferenciados, reauth en eliminar Derby, consistencia de fallbacks de secretos según Reglas de Oro. |
 | **2026-11-14** | 🤖 Antigravity | [`2026-11-14_antigravity_modo-test-y-limpieza-preview.md`](./2026-11-14_antigravity_modo-test-y-limpieza-preview.md) | Eliminación de Prueba Privada; Implementación de Modo TEST en eventos con silenciado total de WhatsApp; badge visual en control. |
 | **2026-11-14** | 🤖 Antigravity | [`2026-11-14_antigravity_restauracion-monitores-y-anillo2.md`](./2026-11-14_antigravity_restauracion-monitores-y-anillo2.md) | Restauración de monitores de video de juez (190px simétricos 16:9), retiro de caja obstructiva de Anillo 2, corrección de redirección en saldos. |
 | **2026-11-14** | 🤖 Claude | *(Registrado por auditoría)* | Saneamiento de variables de entorno `.env` y endpoints de autenticación. |
